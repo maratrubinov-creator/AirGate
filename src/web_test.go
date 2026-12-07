@@ -25,6 +25,7 @@ func TestFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &server{dir: dir, data: d, sessions: map[string]session{}}
+	s.mon = newMonitor()
 	var cookie *http.Cookie
 	req := func(method, path string, form url.Values) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
@@ -43,12 +44,18 @@ func TestFlow(t *testing.T) {
 	if w := req("POST", base+"add", url.Values{"name": {"x"}}); len(s.data.Devices) != 0 || !strings.Contains(w.Body.String(), "Вход") {
 		t.Fatal("anonymous add")
 	}
+	if strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history"`) {
+		t.Fatal("stats need a login")
+	}
 	if w := req("POST", base+"login", url.Values{"password": {"bad"}}); len(w.Result().Cookies()) != 0 {
 		t.Fatal("bad password accepted")
 	}
 	cookie = req("POST", base+"login", url.Values{"password": {"pw"}}).Result().Cookies()[0]
 	if req("POST", base+"add", url.Values{"name": {"x"}, "csrf": {"no"}}).Code != 403 {
 		t.Fatal("csrf")
+	}
+	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history":[]`) {
+		t.Fatal("stats")
 	}
 	body := req("GET", base, nil).Body.String()
 	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]

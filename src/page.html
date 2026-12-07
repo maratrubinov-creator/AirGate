@@ -29,6 +29,10 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--o
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
 details.card{margin-bottom:.6rem}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
+.load{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.load .card{padding:.8rem}.load b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.load small{display:block;color:var(--muted);min-height:1.4em}.load svg{display:block;width:100%;height:2.6rem;margin-top:.4rem;overflow:visible}
+.load polyline{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.load polyline.tx{stroke:var(--ok)}
+.bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
 .login{max-width:21rem;margin:18vh auto 0}
 </style>
 </head>
@@ -67,6 +71,13 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
 <div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>устройств включено</span></div>
 </div>
+<h2>Нагрузка сервера</h2>
+<div class="load" id="load" data-url="{{.Base}}stats">
+<div class="card"><span class="muted">CPU</span><b id="cpu">…</b><small>график до часа</small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-cpu"/></svg></div>
+<div class="card"><span class="muted">RAM</span><b id="ram">…</b><small id="ram-d"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-ram"/></svg></div>
+<div class="card"><span class="muted">Диск (ROM)</span><b id="disk">…</b><small id="disk-d"></small><div class="bar"><i id="g-disk"></i></div></div>
+<div class="card"><span class="muted">Сеть</span><b id="rx">…</b><small id="tx"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-rx"/><polyline class="tx" id="g-tx"/></svg></div>
+</div>
 <h2>Устройства</h2>
 {{if .Data.Devices}}<div class="card list">
 {{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
@@ -97,6 +108,25 @@ var t=document.getElementById(b.dataset.copy),old=b.textContent;
 function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}
 if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');done()}
 }});
+(function(){
+var box=document.getElementById('load');if(!box)return;
+function el(id){return document.getElementById(id)}
+function size(n){var u=['Б','КБ','МБ','ГБ','ТБ'],i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i&&n<10?1:0)+' '+u[i]}
+function bits(n){n*=8;return n>=1e6?(n/1e6).toFixed(1)+' Мбит/с':(n/1e3).toFixed(0)+' Кбит/с'}
+function line(id,h,key,max){
+el(id).setAttribute('points',h.map(function(s,i){return (100-(h.length-1-i)*100/(Math.max(h.length,12)-1)).toFixed(2)+','+(30-Math.min(s[key]/max,1)*29).toFixed(2)}).join(' '))}
+function update(){
+if(document.hidden)return;
+fetch(box.dataset.url,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+var h=d.history;if(!h.length)return;var s=h[h.length-1];
+el('cpu').textContent=s.cpu.toFixed(0)+' %';el('ram').textContent=s.ram.toFixed(0)+' %';el('disk').textContent=s.disk.toFixed(0)+' %';
+el('ram-d').textContent=size(d.ram_used)+' из '+size(d.ram_total);el('disk-d').textContent=size(d.disk_used)+' из '+size(d.disk_total);
+el('rx').textContent='↓ '+bits(s.rx);el('tx').textContent='↑ '+bits(s.tx);
+var max=h.reduce(function(m,x){return Math.max(m,x.rx,x.tx)},12500);
+line('g-cpu',h,'cpu',100);line('g-ram',h,'ram',100);el('g-disk').style.width=s.disk+'%';line('g-rx',h,'rx',max);line('g-tx',h,'tx',max);
+}).catch(function(){})}
+update();setInterval(update,5000);document.addEventListener('visibilitychange',update);
+})();
 </script>
 </body>
 </html>
