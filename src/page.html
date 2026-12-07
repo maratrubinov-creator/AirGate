@@ -1,6 +1,10 @@
 {{define "theme"}}<details class="menu"><summary>{{.ThemeTitle}}</summary>
 <form method="post" action="{{.Base}}theme"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
-</details>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}<!doctype html>
+</details>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+<form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
+<form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
+<div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
+</div>{{end}}<!doctype html>
 <html lang="ru" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
@@ -38,6 +42,12 @@ button{border:1px solid var(--line);background:var(--card);border-radius:10px;pa
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}button.danger{color:var(--bad)}
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem}.chip.on{background:var(--soft);font-weight:600}
+.stack>input[type=hidden]+*{margin-top:0}
+.panels .card+.card{margin-top:.75rem}
+.pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.25rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0006}
+.pop::backdrop{background:#0008}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
+.pop h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
+.gear{padding:.55rem .75rem}.grid .row{gap:.6rem}.grid.protos{grid-template-columns:repeat(auto-fill,minmax(min(100%,26rem),1fr))}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:17rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
@@ -59,14 +69,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .side a{padding:.65rem .75rem;border-radius:10px;color:var(--muted)}.side a:hover{color:var(--text)}.side a[aria-current]{background:var(--soft);color:var(--text);font-weight:600}
 .side form{margin-top:auto;padding-top:1rem}.side form button{width:100%}
 .title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
-.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
+.grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:16px}
 .add{margin-top:.75rem;max-width:36rem}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(min-width:800px){
 .stats{grid-template-columns:repeat(3,1fr)}.stats .wide{grid-column:auto}
 body.app{display:flex}
-.side{position:sticky;top:0;inset:auto;height:100vh;flex:none;transform:none;visibility:visible;transition:none}
+.side{position:sticky;inset:auto;top:0;align-self:flex-start;height:100vh;flex:none;transform:none;visibility:visible;transition:none}
 #nav:checked~.side{box-shadow:none}
 .burger,#nav,.shade,#nav:checked~.shade{display:none}
 main{padding:1.5rem 2rem 3rem}
@@ -149,61 +159,52 @@ main{padding:1.5rem 2rem 3rem}
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
-<div class="panels">
-<div>
-<h2 class="first">Протоколы</h2>
-<div class="card list">{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if not .On}} idle{{end}}"></i><div class="name{{if not .On}} dim{{end}}"><b>{{.Name}}</b><small>{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}</small></div><form method="post" action="{{$.Base}}protocol"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button{{if not .On}} class="primary"{{end}}>{{if .On}}Выключить{{else}}Включить{{end}}</button></form></div>{{end}}</div>
-<p class="muted">Выключенный протокол пропадает из подписки. После переключения обновите подписку на устройствах. Панель и сайт работают всегда.</p>
+{{template "task" .}}
+<div class="grid protos">
+{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small>{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
+{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button{{if not .On}} class="primary"{{end}}>{{if .On}}Выключить{{else}}Включить{{end}}</button></form>{{end}}</div>{{end}}
 </div>
-<div>
-<h2 class="first">Настройки</h2>
-<details class="card"><summary>VLESS: XHTTP, отпечаток, ключи</summary><div class="stack">
-<form class="stack" method="post" action="{{.Base}}xhttp"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Путь XHTTP<input type="text" name="path" value="{{.Data.XHTTPPath}}" required></label>
-<label>Режим XHTTP<select name="mode">{{range .Modes}}<option {{if eq . $.Data.XHTTPMode}}selected{{end}}>{{.}}</option>{{end}}</select></label>
-<label>Соединений XHTTP (1–16)<input type="number" name="mux" min="1" max="16" value="{{.Data.XHTTPMux}}" required></label>
+<p class="muted">Выключенный протокол пропадает из подписки. После переключения и смены настроек обновите подписку на устройствах. Панель и сайт работают всегда.</p>
+
+{{range .Services}}<div class="pop" id="p-{{.ID}}" popover>
+<div class="pophead"><b>{{.Name}}</b><button type="button" popovertarget="p-{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+{{if eq .ID "xhttp"}}<form class="stack" method="post" action="{{$.Base}}xhttp"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Путь XHTTP<input type="text" name="path" value="{{$.Data.XHTTPPath}}" required></label>
+<label>Режим XHTTP<select name="mode">{{range $.Modes}}<option {{if eq . $.Data.XHTTPMode}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Соединений XHTTP (1–16)<input type="number" name="mux" min="1" max="16" value="{{$.Data.XHTTPMux}}" required></label>
 <button class="primary">Сохранить</button></form>
-<form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
-<form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
-<div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
-</div></details>
-<details class="card"><summary>Hysteria 2: порт, обфускация, скорость</summary>
-<form class="stack" method="post" action="{{.Base}}hysteria"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>UDP-порт<input type="number" name="port" min="443" max="65535" value="{{.Data.HyPort}}"></label>
-<label>Смена портов (диапазон, пусто: выключена)<input type="text" name="hop" value="{{.Data.HyHop}}" placeholder="20000-30000"></label>
-<label class="check"><input type="checkbox" name="obfs" value="yes"{{if .Data.HyObfs}} checked{{end}}> Обфускация Salamander. Трафик перестаёт быть похож на HTTP/3.</label>
-<label>Предел загрузки на устройство, Мбит/с (0: без предела)<input type="number" name="up" min="0" max="100000" value="{{.Data.HyUp}}"></label>
-<label>Предел отдачи с устройства, Мбит/с<input type="number" name="down" min="0" max="100000" value="{{.Data.HyDown}}"></label>
+{{template "vless" $}}
+{{else if eq .ID "vision"}}<div class="muted">У профиля Vision своих настроек нет.</div>
+{{template "vless" $}}
+{{else if eq .ID "hy2"}}<form class="stack" method="post" action="{{$.Base}}hysteria"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>UDP-порт<input type="number" name="port" min="443" max="65535" value="{{$.Data.HyPort}}"></label>
+<label>Смена портов (диапазон, пусто: выключена)<input type="text" name="hop" value="{{$.Data.HyHop}}" placeholder="20000-30000"></label>
+<label class="check"><input type="checkbox" name="obfs" value="yes"{{if $.Data.HyObfs}} checked{{end}}> Обфускация Salamander. Трафик перестаёт быть похож на HTTP/3.</label>
+<label>Предел загрузки на устройство, Мбит/с (0: без предела)<input type="number" name="up" min="0" max="100000" value="{{$.Data.HyUp}}"></label>
+<label>Предел отдачи с устройства, Мбит/с<input type="number" name="down" min="0" max="100000" value="{{$.Data.HyDown}}"></label>
 <button class="primary">Сохранить</button>
-<div class="muted">После сохранения обновите подписку на устройствах. Порты должны быть открыты и в файрволе хостинга.</div>
-</form></details>
-<details class="card"{{if eq .Task.Name "awg"}} open{{end}}><summary>AmneziaWG{{if .AWGReady}}: порт и обфускация{{else}}: не установлен{{end}}</summary>
-{{if and .AWGReady .Data.AWG}}<form class="stack" method="post" action="{{.Base}}awg"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Версия протокола<select name="version"><option value="3.1"{{if eq .Data.AWG.Version "3.1"}} selected{{end}}>3.1 — новая, нужны свежие приложения</option><option value="2.0"{{if eq .Data.AWG.Version "2.0"}} selected{{end}}>2.0 — для старых приложений</option></select></label>
-<label>UDP-порт<input type="number" name="port" min="443" max="65535" value="{{.Data.AWG.Port}}" required></label>
-<label>DNS для устройств<input type="text" name="dns" value="{{.Data.AWG.DNS}}" required></label>
-<label>MTU<input type="number" name="mtu" min="1200" max="1420" value="{{.Data.AWG.MTU}}" required></label>
-<label>Пакет-приманка I1 (необязательно)<input type="text" name="i1" value="{{.Data.AWG.I1}}" placeholder="&lt;b 0x...&gt;&lt;r 32&gt;"></label>
-<label class="check"><input type="checkbox" name="shuffle" value="yes"> Выбрать новые параметры обфускации</label>
-<button class="primary">Сохранить</button>
-<div class="muted">После изменений заново добавьте конфигурацию на устройствах.</div></form>
-{{else}}<form class="stack" method="post" action="{{.Base}}awginstall"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="muted">Новые порты должны быть открыты и в файрволе хостинга.</div></form>
+{{else if eq .ID "awg"}}{{if .Absent}}<form class="stack" method="post" action="{{$.Base}}awginstall"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <div class="muted">Ставит модуль ядра из официального репозитория Amnezia. Это занимает несколько минут.</div>
 <label>Версия протокола<select name="version"><option value="3.1">3.1 — новая, нужны свежие приложения</option><option value="2.0">2.0 — для старых приложений или если 3.1 не установилась</option></select></label>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить на сервер</label><button class="primary">Установить AmneziaWG</button></form>{{end}}
-</details>
-<details class="card"{{if eq .Task.Name "telegram"}} open{{end}}><summary>Telegram: прокси и домены</summary>
-{{if .Data.TgWeb}}<form class="stack" method="post" action="{{.Base}}telegram"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="off">
-<div class="muted">Установлены: web proxy {{.Data.TgWeb}}, Fake TLS {{.Data.TgTLS}}. Ссылки есть на странице каждого устройства.</div>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить прокси. VPN прервётся на несколько секунд, в панель нужно будет войти заново.</label><button class="danger">Удалить прокси</button></form>
-{{else}}<form class="stack" method="post" action="{{.Base}}telegram"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="on">
-<div class="muted">Нужны два дополнительных имени с A-записью на этот сервер.</div>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить на сервер</label><button class="primary">Установить AmneziaWG</button></form>
+{{else}}<form class="stack" method="post" action="{{$.Base}}awg"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Версия протокола<select name="version"><option value="3.1"{{if eq $.Data.AWG.Version "3.1"}} selected{{end}}>3.1 — новая, нужны свежие приложения</option><option value="2.0"{{if eq $.Data.AWG.Version "2.0"}} selected{{end}}>2.0 — для старых приложений</option></select></label>
+<label>UDP-порт<input type="number" name="port" min="443" max="65535" value="{{$.Data.AWG.Port}}" required></label>
+<label>DNS для устройств<input type="text" name="dns" value="{{$.Data.AWG.DNS}}" required></label>
+<label>MTU<input type="number" name="mtu" min="1200" max="1420" value="{{$.Data.AWG.MTU}}" required></label>
+<label>Пакет-приманка I1 (необязательно)<input type="text" name="i1" value="{{$.Data.AWG.I1}}" placeholder="&lt;b 0x...&gt;&lt;r 32&gt;"></label>
+<label class="check"><input type="checkbox" name="shuffle" value="yes"> Выбрать новые параметры обфускации</label>
+<button class="primary">Сохранить</button>
+<div class="muted">После изменений заново добавьте конфигурацию на устройствах. Порт должен быть открыт и в файрволе хостинга.</div></form>{{end}}
+{{else if .Absent}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="on">
+<div class="muted">Web proxy и MTProto Fake TLS. Нужны два дополнительных имени с A-записью на этот сервер.</div>
 <input type="text" name="web" placeholder="Домен web proxy" required><input type="text" name="tls" placeholder="Домен Fake TLS" required>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут, в панель нужно будет войти заново.</label><button class="primary">Установить прокси</button></form>{{end}}
-</details>
-{{template "task" .}}
-</div>
-</div>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут, в панель нужно будет войти заново.</label><button class="primary">Установить прокси</button></form>
+{{else}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="off">
+<div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого устройства. Чтобы сменить домены, удалите прокси и установите заново.</div>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить оба прокси Telegram. VPN прервётся на несколько секунд, в панель нужно будет войти заново.</label><button class="danger">Удалить прокси</button></form>{{end}}
+</div>{{end}}
 {{else if eq .Tab "site"}}
 <div class="panels">
 <div>
