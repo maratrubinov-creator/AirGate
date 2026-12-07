@@ -17,7 +17,7 @@ install_site() {
   (cd "$SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$SITE_SUM"
 }
 
-write_caddyfile() { # домен секретный-путь
+write_caddyfile() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
   cat >/etc/caddy/Caddyfile <<CADDY
 {
 	admin off
@@ -56,6 +56,45 @@ https://$1:8444 {
 	}
 }
 CADDY
+  if [ -n "${3:-}" ]; then
+    cat >>/etc/caddy/Caddyfile <<CADDY
+
+# Telegram web proxy: HTTPS кончается здесь, дальше запросы идут в telemt.
+http://$3 {
+	redir https://$3{uri} 308
+}
+
+https://$3:8444 {
+	bind 127.0.0.1
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	reverse_proxy 127.0.0.1:18080 {
+		header_up X-Forwarded-For {remote_host}
+		flush_interval -1
+		stream_close_delay 5m
+	}
+}
+
+# Fake TLS: telemt показывает посторонним этот сайт.
+http://$4 {
+	redir https://$4{uri} 308
+}
+
+https://$4:8444 {
+	bind 127.0.0.1
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	root * $SITE
+	file_server
+}
+CADDY
+  fi
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
 }
 

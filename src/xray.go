@@ -53,6 +53,10 @@ func serverConfig(d *Data) []byte {
 		// VPN clients must not reach services bound to the server itself.
 		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
 	}
+	if d.tgOn() {
+		in := c["inbounds"].([]m)[0]
+		in["listen"], in["port"] = "127.0.0.1", xrayBehindNginx
+	}
 	b, _ := json.MarshalIndent(c, "", "  ")
 	return b
 }
@@ -88,6 +92,9 @@ func render(dir string, d *Data) error {
 		return fmt.Errorf("Xray rejected the config: %s", strings.TrimSpace(string(out)))
 	}
 	if err := os.Rename(tmp, filepath.Join(dir, "xray.json")); err != nil {
+		return err
+	}
+	if err := renderTelegram(dir, d); err != nil {
 		return err
 	}
 	return renderHy2(dir, d)

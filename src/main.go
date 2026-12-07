@@ -15,7 +15,7 @@ func main() {
 		dir = "/var/lib/vpnpanel"
 	}
 	if len(os.Args) < 2 {
-		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info | render")
+		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info | render | telegram [WEB FAKETLS IP | off]")
 	}
 	cmd, arg := os.Args[1], ""
 	if len(os.Args) > 2 {
@@ -62,6 +62,22 @@ func main() {
 			fmt.Println("Перезапустите панель: systemctl restart vpnpanel")
 		case "render":
 			check(render(dir, d))
+		case "telegram":
+			switch {
+			case len(os.Args) == 2:
+				if d.tgOn() {
+					fmt.Println(d.TgWeb, d.TgTLS, d.TgIP)
+				}
+				return
+			case len(os.Args) == 3 && arg == "off":
+				check(d.SetTelegram("", "", ""))
+			case len(os.Args) == 5:
+				check(d.SetTelegram(os.Args[2], os.Args[3], os.Args[4]))
+			default:
+				log.Fatal("usage: vpnpanel telegram [WEB FAKETLS IP | off]")
+			}
+			check(render(dir, d))
+			check(save(dir, d))
 		case "info":
 			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
 		case "selftest":

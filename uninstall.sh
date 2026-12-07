@@ -10,6 +10,13 @@ rm -f /etc/systemd/system/vpnpanel*.service /etc/systemd/system/vpnpanel-reload.
 rm -f /usr/local/bin/hysteria /usr/local/sbin/vpnpanel-hy2-reload
 rm -rf /var/lib/vpnpanel-cert /usr/local/sbin/vpnpanel-cert /etc/sysctl.d/90-vpnpanel.conf
 rm -f /usr/local/sbin/vpnpanel-reload /usr/local/bin/vpnpanel
+if [ -e /etc/vpnpanel.telegram ]; then
+  systemctl disable --now nginx vpnpanel-telemt-reload.path vpnpanel-telemt 2>/dev/null
+  rm -f /etc/systemd/system/vpnpanel-telemt-reload.path /usr/local/sbin/vpnpanel-telemt-reload /usr/local/bin/telemt
+  DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq nginx nginx-common libnginx-mod-stream
+  rm -rf /etc/nginx /var/lib/vpnpanel-telemt /var/lib/private/vpnpanel-telemt /etc/vpnpanel.telegram
+  userdel vpnpanel-telemt 2>/dev/null
+fi
 systemctl daemon-reload
 if [ -x /usr/local/bin/xray ]; then
   t="$(mktemp)"

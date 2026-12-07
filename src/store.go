@@ -38,6 +38,9 @@ type Data struct {
 	XHTTPPath   string   `json:"xhttp_path"`
 	Fingerprint string   `json:"fingerprint"`
 	Devices     []Device `json:"devices"`
+	TgWeb       string   `json:"telegram_web,omitempty"` // empty: Telegram proxies are off
+	TgTLS       string   `json:"telegram_tls,omitempty"`
+	TgIP        string   `json:"telegram_ip,omitempty"`
 }
 
 var fingerprints = []string{"firefox", "chrome", "safari", "edge"}
@@ -115,6 +118,12 @@ func (d *Data) Validate() error {
 	for _, x := range d.Devices {
 		if !hexRe.MatchString(x.ID) || !hexRe.MatchString(x.Token) || x.UUID == "" {
 			return errors.New("invalid device")
+		}
+	}
+	if d.TgWeb != "" || d.TgTLS != "" || d.TgIP != "" {
+		c := *d
+		if err := c.SetTelegram(d.TgWeb, d.TgTLS, d.TgIP); err != nil {
+			return err
 		}
 	}
 	return nil
