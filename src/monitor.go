@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,6 +28,7 @@ type sample struct {
 
 type stats struct {
 	History   []sample `json:"history"`
+	Cores     int      `json:"cores"`
 	RAMUsed   uint64   `json:"ram_used"`
 	RAMTotal  uint64   `json:"ram_total"`
 	DiskUsed  uint64   `json:"disk_used"`
@@ -47,7 +49,7 @@ type monitor struct {
 }
 
 func newMonitor() *monitor {
-	return &monitor{proc: "/proc", st: stats{History: []sample{}, Step: int(sampleEvery / time.Second)}}
+	return &monitor{proc: "/proc", st: stats{History: []sample{}, Cores: runtime.NumCPU(), Step: int(sampleEvery / time.Second)}}
 }
 
 func (mon *monitor) run() {

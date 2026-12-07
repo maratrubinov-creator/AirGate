@@ -70,5 +70,5 @@ if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
 fi
 echo
 echo "ГОТОВО. Ключи, пароль и адрес прежние."
-echo "На каждом устройстве обновите подписку: появится профиль Hysteria 2 (UDP 443)."
+echo "Что нового: см. CHANGELOG.md"
 echo "Копия прежней версии (в ней секретные ключи): $BACKUP"
