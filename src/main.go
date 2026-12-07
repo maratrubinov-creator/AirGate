@@ -80,7 +80,13 @@ func main() {
 			check(save(dir, d))
 		case "ports": // for the root helper: Hysteria port and hopping range
 			from, to := d.hop()
-			fmt.Println(d.HyPort(), from, to)
+			awg, mtu := 0, 0
+			if d.AWG != nil && d.On("awg") {
+				awg, mtu = d.AWG.Port, d.AWG.MTU
+			}
+			fmt.Println(d.HyPort(), from, to, awg, mtu)
+		case "awgconf": // for the root helper
+			os.Stdout.Write(awgServerConfig(d))
 		case "info":
 			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
 		case "selftest":

@@ -92,6 +92,9 @@ func render(dir string, d *Data) error {
 	if err := renderXray(dir, d); err != nil {
 		return err
 	}
+	if err := renderAWG(dir, d); err != nil {
+		return err
+	}
 	if err := renderTelegram(dir, d); err != nil {
 		return err
 	}
