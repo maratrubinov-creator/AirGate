@@ -10,9 +10,11 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <img src="docs/server.png" alt="Server tab: status and load" width="100%">
 
-| Protocols | Devices |
+| Protocols | Site |
 | --- | --- |
-| <img src="docs/protocols.png" alt="Protocol switches, dark theme"> | <img src="docs/devices.png" alt="Device list, Ocean theme"> |
+| <img src="docs/protocols.png" alt="Protocols and settings, dark theme"> | <img src="docs/site.png" alt="Site tab, Sunset theme"> |
+
+<img src="docs/devices.png" alt="Device list, Ocean theme" width="100%">
 
 <p align="center">
   <img src="docs/mobile-server.png" alt="Phone: server load" width="30%">
@@ -24,13 +26,14 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 ## Features
 
-- **Three profiles:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2.
-- **Protocols:** each can be switched off and on in the protocols tab.
-- **Devices:** add, rename, disable, delete, show a QR code and a subscription link.
-- **Camouflage:** a visitor to the domain sees a notes website. The panel hides behind a random address.
+- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
+- **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
+- **Devices:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
+- **Traffic:** per device, this month and total.
+- **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
+- **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 - **Server load:** CPU (with core count), RAM, disk and network with one-hour graphs.
-- **Themes:** seven, picked from the menu at the top and remembered by the browser.
-- **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443.
+- **Panel:** password change, seven themes, hidden behind a random address.
 - **In-place update:** keys, devices and the password are kept; on failure the previous version is restored.
 - **Migration:** settings export to a single file.
 
@@ -53,7 +56,7 @@ flowchart LR
 
 You need a clean Ubuntu 26.04 or 24.04 server (amd64) and a domain with an A record pointing to it
 (no Cloudflare proxying, no AAAA record unless IPv6 is set up). Ports 80 and 443 must be free;
-UDP 443 must also be open in the hosting firewall.
+UDP 443 must also be open in the hosting firewall, as must any other UDP port chosen in the panel.
 
 **1.** On the server, create a read-only key for this repository:
 
@@ -109,9 +112,14 @@ While the proxies are on, nginx takes port 443 and routes connections by server 
 | Task | Command |
 | --- | --- |
 | Panel address | `sudo -u vpnpanel vpnpanel info` |
-| New password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
+| Reset a forgotten password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
 | Move to a new server | `sudo bash install.sh your.domain vpnpanel-backup.json` |
 | Remove everything | `sudo bash uninstall.sh` |
+
+## Privileges
+
+The panel runs without root. Installing Telegram proxies and AmneziaWG, opening ports and restarting the web
+server are done by a separate helper that accepts only these commands and validates their arguments itself.
 
 ## Not verified yet, and limitations
 
@@ -119,10 +127,11 @@ While the proxies are on, nginx takes port 443 and routes connections by server 
 - The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
+- Not yet tested on a server: AmneziaWG, Hysteria 2 port hopping and obfuscation, traffic accounting, installing Telegram from the panel, the Site tab.
+- The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
 - The self-test runs inside the server. Check reachability from your own network with a device.
-- The domain and the transport cannot be changed from the panel.
-- The website in `site/` is the same in every copy. Add your own texts and photos in `/var/www/vpnpanel-site`:
-  an update does not overwrite a modified site.
+- The panel domain and the VLESS port cannot be changed from the panel.
+- The default website is the same in every copy. Replace it in the Site tab: an update does not overwrite a modified site.
 
 ## Layout
 
