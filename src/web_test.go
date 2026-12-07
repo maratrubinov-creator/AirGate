@@ -213,6 +213,68 @@ func TestFlow(t *testing.T) {
 	pass("0123456789", "pw-pw-pw-pw", "pw-pw-pw-pw")
 	s.data.SetPassword("pw")
 	save(dir, s.data)
+	taskDir = t.TempDir()
+	post := func(path string, kv ...string) string {
+		v := url.Values{"csrf": {csrf}}
+		for i := 0; i < len(kv); i += 2 {
+			v.Set(kv[i], kv[i+1])
+		}
+		return req("POST", base+path, v).Body.String()
+	}
+	queued := func() string {
+		b, _ := os.ReadFile(dir + "/task")
+		os.Remove(dir + "/task")
+		return string(b)
+	}
+	post("hysteria", "port", "8443", "hop", "20000-30000", "obfs", "yes", "up", "100", "down", "50")
+	hyc, _ := os.ReadFile(dir + "/hy2.yaml")
+	hl := hy2Link(s.data, b)
+	if queued() != "net\n" || !strings.Contains(string(hyc), `":8443"`) || !strings.Contains(string(hyc), "salamander") || !strings.Contains(string(hyc), "100 mbps") ||
+		!strings.Contains(hl, ":8443/") || !strings.Contains(hl, "obfs=salamander") || !strings.Contains(hl, "mport=20000-30000") {
+		t.Fatal("hysteria settings", hl)
+	}
+	for _, bad := range [][]string{{"port", "22"}, {"hop", "30000-20000"}, {"hop", "1;reboot"}, {"up", "x"}} {
+		if !strings.Contains(post("hysteria", bad...), "Не применено") || s.data.HyPort() != 8443 {
+			t.Fatal("bad hysteria setting accepted", bad)
+		}
+	}
+	post("hysteria", "port", "443")
+	if s.data.HyPortSet != 0 || s.data.HyObfs != "" || queued() != "net\n" {
+		t.Fatal("hysteria defaults")
+	}
+	old := s.data.XHTTPPath
+	post("xhttp", "path", "/api/v2", "mode", "packet-up", "mux", "4")
+	if l := links(s.data, b)[0].URL; !strings.Contains(l, "mode=packet-up") || !strings.Contains(l, "path=%2Fapi%2Fv2") || !strings.Contains(l, "maxConnections%22%3A4") {
+		t.Fatal("xhttp", l)
+	}
+	for _, bad := range [][]string{{"path", "x", "mode", "auto", "mux", "2"}, {"path", "/abc", "mode", "zzz", "mux", "2"}, {"path", "/abc", "mode", "auto", "mux", "99"}} {
+		if !strings.Contains(post("xhttp", bad...), "Не применено") || s.data.XHTTPPath != "/api/v2" {
+			t.Fatal("bad xhttp accepted", bad)
+		}
+	}
+	post("xhttp", "path", old, "mode", "stream-one", "mux", "2")
+	s.data.XMode, s.data.XMux = "", 0
+	render(dir, s.data)
+	save(dir, s.data)
+	cfg, _ = os.ReadFile(dir + "/xray.json")
+	for _, bad := range [][2]string{{"a.example.org;id", "b.example.org"}, {"example.org", "b.example.org"}} {
+		post("telegram", "do", "on", "web", bad[0], "tls", bad[1], "sure", "yes")
+		if queued() != "" {
+			t.Fatal("bad domain queued", bad)
+		}
+	}
+	post("telegram", "do", "on", "web", "w.example.org", "tls", "t.example.org", "sure", "yes")
+	if queued() != "telegram on w.example.org t.example.org\n" {
+		t.Fatal("telegram task")
+	}
+	os.WriteFile(taskDir+"/result", []byte("running telegram\n"), 0o600)
+	if !strings.Contains(post("restartweb"), "ещё выполняется") || queued() != "" {
+		t.Fatal("one task at a time")
+	}
+	if !strings.Contains(req("GET", base+"protocols", nil).Body.String(), "выполняется") {
+		t.Fatal("task card")
+	}
+	os.Remove(taskDir + "/result")
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")

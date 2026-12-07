@@ -63,7 +63,7 @@ func try(d *Data, dev *Device, profile string) error {
 	if profile == "основной" {
 		enc = encryption(d)
 		stream["network"] = "xhttp"
-		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": "stream-one"}
+		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": d.XHTTPMode()}
 	}
 	out := m{"protocol": "vless", "streamSettings": stream, "settings": m{
 		"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}

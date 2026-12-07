@@ -51,15 +51,29 @@ func hy2Config(d *Data) []byte {
 		"100.64.0.0/10", "0.0.0.0/8", "::1/128", "fc00::/7", "fe80::/10"} {
 		acl = append(acl, "reject("+n+")")
 	}
-	b, _ := json.MarshalIndent(m{
-		"listen":     fmt.Sprintf(":%d", portPublic),
+	c := m{
+		"listen":     fmt.Sprintf(":%d", d.HyPort()),
 		"tls":        m{"cert": filepath.Join(certDir, "cert.pem"), "key": filepath.Join(certDir, "key.pem")},
 		"auth":       m{"type": "userpass", "userpass": users},
 		"masquerade": m{"type": "file", "file": m{"dir": siteDir}},
 		"acl":        m{"inline": append(acl, "direct(all)")},
 		// Per-user counters for the panel; reachable only from the server itself.
 		"trafficStats": m{"listen": hy2API, "secret": hy2APISecret(d)},
-	}, "", "  ")
+	}
+	if d.HyObfs != "" {
+		c["obfs"] = m{"type": "salamander", "salamander": m{"password": d.HyObfs}}
+	}
+	limit := m{}
+	if d.HyUp > 0 {
+		limit["up"] = fmt.Sprintf("%d mbps", d.HyUp)
+	}
+	if d.HyDown > 0 {
+		limit["down"] = fmt.Sprintf("%d mbps", d.HyDown)
+	}
+	if len(limit) > 0 {
+		c["bandwidth"] = limit
+	}
+	b, _ := json.MarshalIndent(c, "", "  ")
 	if !d.On("hy2") {
 		// The first line stops systemd from starting the service (ExecCondition).
 		return append([]byte("# off\n"), b...)
@@ -80,17 +94,29 @@ func renderHy2(dir string, d *Data) error {
 }
 
 func hy2Link(d *Data, x Device) string {
-	u := url.URL{Scheme: "hysteria2", User: url.UserPassword(x.ID, x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, portPublic),
-		Path: "/", RawQuery: url.Values{"sni": {d.Domain}}.Encode(), Fragment: x.Name + " Hysteria 2"}
+	q := url.Values{"sni": {d.Domain}}
+	if d.HyObfs != "" {
+		q.Set("obfs", "salamander")
+		q.Set("obfs-password", d.HyObfs)
+	}
+	if d.HyHop != "" {
+		q.Set("mport", d.HyHop)
+	}
+	u := url.URL{Scheme: "hysteria2", User: url.UserPassword(x.ID, x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, d.HyPort()),
+		Path: "/", RawQuery: q.Encode(), Fragment: x.Name + " Hysteria 2"}
 	return u.String()
 }
 
 func hy2Client(d *Data, dev *Device, port int) []byte {
-	b, _ := json.Marshal(m{
-		"server": fmt.Sprintf("127.0.0.1:%d", portPublic),
+	c := m{
+		"server": fmt.Sprintf("127.0.0.1:%d", d.HyPort()),
 		"auth":   dev.ID + ":" + dev.UUID,
 		"tls":    m{"sni": d.Domain},
 		"http":   m{"listen": fmt.Sprintf("127.0.0.1:%d", port)},
-	})
+	}
+	if d.HyObfs != "" {
+		c["obfs"] = m{"type": "salamander", "salamander": m{"password": d.HyObfs}}
+	}
+	b, _ := json.Marshal(c)
 	return b
 }

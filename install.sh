@@ -182,6 +182,7 @@ step "Hysteria 2"
 setup_hysteria "$DOMAIN" "$HERE"
 panel render
 start_hysteria
+setup_helper "$HERE"
 
 step "Самопроверка трёх профилей"
 systemctl restart vpnpanel-xray

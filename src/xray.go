@@ -144,8 +144,8 @@ func links(d *Data, x Device) []link {
 	}
 	var out []link
 	if d.On("xhttp") {
-		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
-			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"))
+		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {d.XHTTPMode()},
+			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "основной"))
 	}
 	if d.On("vision") {
 		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"))

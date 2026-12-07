@@ -78,6 +78,9 @@ func main() {
 			}
 			check(render(dir, d))
 			check(save(dir, d))
+		case "ports": // for the root helper: Hysteria port and hopping range
+			from, to := d.hop()
+			fmt.Println(d.HyPort(), from, to)
 		case "info":
 			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
 		case "selftest":

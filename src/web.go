@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"io"
 	"log"
@@ -13,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -86,6 +88,8 @@ type view struct {
 	TgLinks                                 []linkView
 	Use                                     map[string]useView
 	Total, Notice                           string
+	Task                                    task
+	Modes                                   []string
 }
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
@@ -194,6 +198,9 @@ func (s *server) apply(change func(*Data)) error {
 	next := &Data{}
 	json.Unmarshal(b, next)
 	change(next)
+	if err := next.Validate(); err != nil {
+		return err
+	}
 	if err := render(s.dir, next); err != nil {
 		return err
 	}
@@ -361,6 +368,60 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, s.base()+"settings?changed", http.StatusSeeOther)
 				return
 			}
+		case "hysteria":
+			number := func(k string) int {
+				v := strings.TrimSpace(r.PostFormValue(k))
+				if v == "" {
+					return 0
+				}
+				n, e := strconv.Atoi(v)
+				if e != nil {
+					return -1
+				}
+				return n
+			}
+			ports := func(d *Data) string { return fmt.Sprint(d.HyPort(), d.HyHop) }
+			before := ports(s.data)
+			err = s.apply(func(d *Data) {
+				d.HyUp, d.HyDown = number("up"), number("down")
+				if d.HyPortSet = number("port"); d.HyPortSet == portPublic {
+					d.HyPortSet = 0
+				}
+				d.HyHop = strings.TrimSpace(r.PostFormValue("hop"))
+				switch {
+				case r.PostFormValue("obfs") != "yes":
+					d.HyObfs = ""
+				case d.HyObfs == "":
+					d.HyObfs = randHex(12)
+				}
+			})
+			// New ports have to be opened and redirected by the root helper.
+			if err == nil && ports(s.data) != before {
+				err = request(s.dir, "net")
+			}
+		case "xhttp":
+			mux, e := strconv.Atoi(r.PostFormValue("mux"))
+			if e != nil {
+				mux = -1
+			}
+			err = s.apply(func(d *Data) {
+				d.XHTTPPath = strings.TrimSpace(r.PostFormValue("path"))
+				d.XMode, d.XMux = r.PostFormValue("mode"), mux
+			})
+		case "telegram":
+			web, tls := strings.TrimSpace(r.PostFormValue("web")), strings.TrimSpace(r.PostFormValue("tls"))
+			switch {
+			case r.PostFormValue("sure") != "yes":
+			case r.PostFormValue("do") == "off" && s.data.tgOn():
+				err = request(s.dir, "telegram", "off")
+			case r.PostFormValue("do") == "on" && !s.data.tgOn():
+				c := *s.data
+				if err = c.SetTelegram(web, tls, "192.0.2.1"); err == nil {
+					err = request(s.dir, "telegram", "on", web, tls)
+				}
+			}
+		case "restartweb":
+			err = request(s.dir, "web")
 		case "fingerprint":
 			if f := r.PostFormValue("fp"); slices.Contains(fingerprints, f) {
 				err = s.apply(func(d *Data) { d.Fingerprint = f })
@@ -381,14 +442,18 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if err != nil {
 			log.Print(err)
-			s.main(w, r, sess, "", "Не применено: "+err.Error())
+			tab := ""
+			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram"}, path) {
+				tab = "protocols"
+			}
+			s.main(w, r, sess, tab, "Не применено: "+err.Error())
 			return
 		}
 		to := s.base()
 		if path == "add" || path == "toggle" || path == "delete" {
 			to += "devices"
 		}
-		if path == "fingerprint" || path == "rotate" || path == "protocol" {
+		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram"}, path) {
 			to += "protocols"
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
@@ -444,7 +509,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
 		add("vision", "VLESS + Vision + REALITY", "запасной профиль, TCP 443", x)
-		add("hy2", "Hysteria 2", "UDP 443", hy2Ready() && active("vpnpanel-hy2"))
+		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
 			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
@@ -455,7 +520,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" && r.URL.Query().Has("changed") {
 		notice = "Пароль изменён. Другие входы в панель завершены."
 	}
-	s.show(w, r, view{Notice: notice, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
