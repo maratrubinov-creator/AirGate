@@ -36,6 +36,9 @@ func TestTelegram(t *testing.T) {
 		t.Fatal("only enabled devices may use the proxy")
 	}
 	t.Log(c)
+	if !strings.Contains(c, "proxy_protocol = true") || !strings.Contains(string(serverConfig(d)), "acceptProxyProtocol") {
+		t.Fatal("nginx sends the client address, both sides must expect it")
+	}
 	var x struct {
 		Inbounds []struct {
 			Listen string
@@ -59,7 +62,7 @@ func TestTelegram(t *testing.T) {
 		t.Fatal("no users")
 	}
 	d.SetTelegram("", "", "")
-	if strings.Contains(string(serverConfig(d)), "8446") || d.Validate() != nil {
+	if strings.Contains(string(serverConfig(d)), "8446") || strings.Contains(string(serverConfig(d)), "acceptProxyProtocol") || d.Validate() != nil {
 		t.Fatal("off")
 	}
 }

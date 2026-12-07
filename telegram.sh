@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
 MARKER=/etc/vpnpanel.telegram
-TELEMT_VERSION=3.5.17
+TELEMT_VERSION=3.5.16
 . "$HERE/lib.sh"
 
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
@@ -32,7 +32,7 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   [ -n "$OLD_WEB" ] || die "прокси Telegram и так выключены"
   step "Выключаю прокси Telegram"
   systemctl stop vpnpanel
-  systemctl disable --now nginx vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
+  systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
   systemctl restart vpnpanel-xray
   write_caddyfile "$DOMAIN" "$PANEL_PATH"
@@ -46,6 +46,7 @@ fi
 
 [ $# = 2 ] || die "использование: bash telegram.sh web.домен tls.домен  |  bash telegram.sh off"
 WEB="$1" TLS="$2"
+cmp -s "$HERE/vpnpanel" /usr/local/bin/vpnpanel || die "панель старой версии, сначала запустите update.sh"
 [ -z "$OLD_WEB" ] || die "прокси уже включены ($OLD_WEB, $OLD_TLS); сначала bash telegram.sh off"
 for d in "$WEB" "$TLS"; do
   [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || die "имя $d: нужны строчные латинские буквы"
@@ -58,7 +59,7 @@ for d in "$WEB" "$TLS"; do
   [ "$got" = "$IP" ] || die "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)"
 done
 if [ ! -e "$MARKER" ] && command -v nginx >/dev/null; then die "nginx уже установлен не этим скриптом"; fi
-for p in 8445 8446 18080; do
+for p in 7444 8445 8446 18080; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "порт $p занят (ss -tlnp)"
 done
 
@@ -148,6 +149,41 @@ PathChanged=/var/lib/vpnpanel/telemt.toml
 [Install]
 WantedBy=multi-user.target
 UNIT
+cat >/usr/local/sbin/vpnpanel-tg-cert <<'SH'
+#!/bin/sh
+# Копирует сертификат web proxy из Caddy для nginx и перечитывает nginx, если он изменился.
+set -eu
+domain="$1"
+out=/etc/vpnpanel-tg
+crt=$(find /var/lib/caddy/.local/share/caddy/certificates -name "$domain.crt" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+[ -n "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
+install -d -m 0700 "$out"
+if cmp -s "$crt" "$out/cert.pem"; then exit 0; fi
+install -m 0600 "${crt%.crt}.key" "$out/key.pem"
+install -m 0600 "$crt" "$out/cert.pem"
+if systemctl is-active --quiet nginx; then systemctl reload nginx; fi
+SH
+chmod 0755 /usr/local/sbin/vpnpanel-tg-cert
+cat >/etc/systemd/system/vpnpanel-tg-cert.service <<UNIT
+[Unit]
+Description=Copy TLS certificate for the Telegram web proxy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vpnpanel-tg-cert $WEB
+UNIT
+cat >/etc/systemd/system/vpnpanel-tg-cert.timer <<'UNIT'
+[Unit]
+Description=Daily certificate check for the Telegram web proxy
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=3h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 
 BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
@@ -161,7 +197,7 @@ rollback() {
   journalctl -u vpnpanel-telemt -n 25 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
   echo "Возвращаю как было..."
   systemctl stop vpnpanel
-  systemctl disable --now nginx vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
+  systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
   cp -a "$BACKUP/data.json" "$BACKUP/xray.json" "$DATA/"
   rm -f "$DATA/telemt.toml"
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
@@ -184,8 +220,11 @@ for d in "$WEB" "$TLS"; do
   [ -n "$ok" ] || { echo "Нет сертификата для $d. Проверьте A-запись и порт 80."; false; }
 done
 
+/usr/local/sbin/vpnpanel-tg-cert "$WEB"
+
 cat >"$BACKUP/nginx.conf" <<NGINX
-# Создано telegram.sh. Порт 443 разводится по имени сервера (SNI), TLS здесь не расшифровывается.
+# Создано telegram.sh. Порт 443 разводится по имени сервера (SNI).
+# Настоящий адрес клиента передаётся дальше заголовком PROXY protocol.
 user www-data;
 worker_processes auto;
 worker_rlimit_nofile 65536;
@@ -198,8 +237,10 @@ events {
 }
 
 stream {
+	# Без адресов клиентов: только имя, куда ушло, объём и длительность.
+	log_format sni '\$time_iso8601 \$ssl_preread_server_name \$upstream_addr in=\$bytes_received out=\$bytes_sent t=\$session_time st=\$status';
 	map \$ssl_preread_server_name \$backend {
-		$WEB 127.0.0.1:8444;
+		$WEB 127.0.0.1:7444;
 		$TLS 127.0.0.1:8445;
 		default 127.0.0.1:8446;
 	}
@@ -207,9 +248,43 @@ stream {
 		listen 443;
 $(grep -q . /proc/net/if_inet6 2>/dev/null && echo "		listen [::]:443;")
 		ssl_preread on;
+		proxy_protocol on;
 		proxy_pass \$backend;
 		proxy_connect_timeout 10s;
 		proxy_timeout 1h;
+		access_log /var/log/nginx/stream.log sni;
+	}
+}
+
+# Telegram web proxy: HTTPS кончается здесь, дальше запросы идут в telemt.
+http {
+	server_tokens off;
+	upstream telemt_web {
+		server 127.0.0.1:18080;
+		keepalive 32;
+	}
+	server {
+		listen 127.0.0.1:7444 ssl http2 proxy_protocol;
+		server_name $WEB;
+		set_real_ip_from 127.0.0.1;
+		real_ip_header proxy_protocol;
+		access_log off;
+		ssl_certificate /etc/vpnpanel-tg/cert.pem;
+		ssl_certificate_key /etc/vpnpanel-tg/key.pem;
+		ssl_protocols TLSv1.2 TLSv1.3;
+		client_max_body_size 2m;
+		location / {
+			proxy_pass http://telemt_web;
+			proxy_http_version 1.1;
+			proxy_set_header Host \$host;
+			proxy_set_header X-Forwarded-For \$remote_addr;
+			proxy_set_header Connection "";
+			proxy_read_timeout 90s;
+			proxy_send_timeout 90s;
+			proxy_request_buffering off;
+			proxy_buffering off;
+			proxy_next_upstream off;
+		}
 	}
 }
 NGINX
@@ -222,6 +297,7 @@ panel telegram "$WEB" "$TLS" "$IP"
 systemctl restart vpnpanel-xray
 systemctl enable vpnpanel-telemt vpnpanel-telemt-reload.path nginx >/dev/null 2>&1
 systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx
+systemctl enable --now vpnpanel-tg-cert.timer >/dev/null 2>&1
 systemctl start vpnpanel
 
 step "Проверка"
@@ -243,11 +319,11 @@ wait_port() { # порт
   echo "никто не слушает порт $1 (ждали 60 секунд)"
   return 1
 }
-for p in 443 8445 8446 18080; do wait_port "$p"; done
+for p in 443 7444 8445 8446 18080; do wait_port "$p"; done
 systemctl is-active --quiet vpnpanel-telemt
 systemctl is-active --quiet nginx
 for _ in $(seq 15); do page "$WEB" 2>/dev/null && break; sleep 2; done
-page "$WEB"; echo "  $WEB: сайт отвечает (nginx -> Caddy -> telemt)"
+page "$WEB"; echo "  $WEB: сайт отвечает (nginx -> telemt)"
 for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
 page "$TLS"; echo "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)"
 panel selftest

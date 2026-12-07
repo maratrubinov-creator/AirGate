@@ -86,7 +86,7 @@ sudo bash ~/vpnpanel/telegram.sh off                  # выключить
 
 | Имя | Куда идёт |
 | --- | --- |
-| `tg.домен` | Caddy, затем telemt (web proxy) |
+| `tg.домен` | nginx (HTTPS), затем telemt (web proxy) |
 | `tgs.домен` | telemt (Fake TLS), посторонним показывается сайт |
 | всё остальное | Xray |
 

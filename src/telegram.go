@@ -2,7 +2,8 @@ package main
 
 // Telegram proxies are served by telemt. When they are on, nginx owns TCP 443
 // and splits connections by server name: Fake TLS goes to telemt, WEB goes to
-// Caddy (which forwards it to telemt), everything else goes to Xray.
+// an nginx HTTPS server that forwards it to telemt, everything else goes to Xray.
+// All three receive the real client address through the PROXY protocol.
 
 import (
 	"bytes"
@@ -83,8 +84,13 @@ tls = true
 [general.links]
 show = []
 
+[network]
+ipv4 = true
+ipv6 = false
+
 [server]
 port = %d
+proxy_protocol_trusted_cidrs = ["127.0.0.1/32"]
 
 [server.api]
 enabled = false
@@ -95,6 +101,7 @@ inline_conntrack_control = false
 [[server.listeners]]
 ip = "127.0.0.1"
 port = %d
+proxy_protocol = true
 
 [[server.listeners]]
 ip = "127.0.0.1"
@@ -116,11 +123,6 @@ unknown_sni_action = "mask"
 [web]
 enabled = true
 carrier = "https"
-
-[web.limits]
-# Behind nginx every client arrives from 127.0.0.1.
-max_sessions_per_ip = 128
-max_bootstraps_per_ip = 128
 
 [[web.vhosts]]
 host = %q

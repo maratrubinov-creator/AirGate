@@ -23,6 +23,11 @@ cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Cad
 cp -a "$SITE" "$BACKUP/site"
 if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
 
+# Если прокси Telegram включены старой схемой, новая версия панели с ней не сработает.
+if grep -q '"telegram_web"' "$DATA/data.json" && ! grep -q "proxy_protocol on" /etc/nginx/nginx.conf 2>/dev/null; then
+  die "сначала выключите прокси (bash telegram.sh off), потом update.sh и включите их снова"
+fi
+
 HAD_HY2=0
 if [ -f "$DATA/hy2.yaml" ]; then HAD_HY2=1; fi
 
