@@ -1,30 +1,102 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Панель</title>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Панель</title>
 <style>
-:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem}
-input,select,button{font:inherit;padding:.5rem .7rem;margin:.2rem 0}.row{display:flex;gap:.5rem;align-items:center;justify-content:space-between;border-bottom:1px solid #8884;padding:.4rem 0}
-.row form{margin:0}.off{opacity:.5}.err{color:#d33}textarea{width:100%;box-sizing:border-box;height:5rem;font:12px monospace}
-svg{width:100%;max-width:20rem;height:auto;background:#fff}pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
-</style></head><body>
-{{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+:root{color-scheme:light dark;--bg:#f4f5f9;--card:#fff;--text:#161a23;--muted:#6b7285;--line:#e4e6ee;--accent:#5b5bf0;--on:#fff;--ok:#12a46b;--bad:#e0445a;--soft:#eeeefe}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1016;--card:#171a23;--text:#eceef5;--muted:#969db1;--line:#272b38;--accent:#7c7cff;--soft:#22243a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
+h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.75rem .25rem .6rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 1px 2px #0000000d}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.stat b{display:block;font-size:1.35rem}.stat span{color:var(--muted);font-size:.85rem}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem;background:var(--bad)}.dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+.list{padding:0;overflow:hidden}.row{display:flex;align-items:center;gap:.8rem;padding:.8rem 1rem;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.avatar{width:2.4rem;height:2.4rem;border-radius:12px;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700;flex:none;text-transform:uppercase}
+.name{flex:1;min-width:0}.name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name small{color:var(--muted)}.off .avatar,.off .name{opacity:.45}
+form{margin:0}input,select,button,textarea{font:inherit;color:inherit}
+input[type=text],input[type=password],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.55rem .9rem;cursor:pointer;white-space:nowrap}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}button.danger{color:var(--bad)}
+.inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
+.alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}
+.qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:17rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
+textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
+details.card{margin-bottom:.6rem}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
+.login{max-width:21rem;margin:18vh auto 0}
+</style>
+</head>
+<body>
+<main>
+{{if .Error}}<div class="card alert">{{.Error}}</div>{{end}}
 {{if .Login}}
-<form method="post" action="{{.Base}}login"><h2>Вход</h2><input type="password" name="password" required autocomplete="current-password"> <button>Войти</button></form>
+<form class="card login stack" method="post" action="{{.Base}}login">
+<h1>Вход</h1>
+<input type="password" name="password" placeholder="Пароль" required autocomplete="current-password" autofocus>
+<button class="primary">Войти</button>
+</form>
 {{else if .Device}}
-<p><a href="{{.Base}}">← Назад</a></p><h2>{{.Device.Name}}</h2>
-{{if .Device.Disabled}}<p class="err">Устройство отключено: ссылки не работают.</p>{{end}}
-<h3>Подписка (рекомендуется)</h3>{{.SubQR}}<textarea readonly>{{.Sub}}</textarea>
-{{range .Links}}<details><summary>Профиль: {{.Title}}</summary>{{.QR}}<textarea readonly>{{.URL}}</textarea></details>{{end}}
-<h3>Удалить</h3><form method="post" action="{{.Base}}delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><label><input type="checkbox" name="sure" value="yes" required> да, удалить</label> <button>Удалить</button></form>
+<div class="top"><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>
+{{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
+<div class="card">
+<div class="qr">{{.SubQR}}</div>
+<textarea readonly id="sub">{{.Sub}}</textarea>
+<button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
+<div class="muted">Подписка добавляет все профили сразу и обновляет их.</div>
+</div>
+<h2>Профили по отдельности</h2>
+{{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
+<h2>Удаление</h2>
+<form class="card stack" method="post" action="{{.Base}}delete">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Да, удалить это устройство</label>
+<button class="danger">Удалить</button>
+</form>
 {{else}}
-<h2>Устройства</h2><p>VPN {{.Status}} · {{.Data.Domain}}</p>
-{{range .Data.Devices}}<div class="row"><a class="{{if .Disabled}}off{{end}}" href="{{$.Base}}device/{{.ID}}">{{.Name}}</a>
-<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button>{{if .Disabled}}Включить{{else}}Отключить{{end}}</button></form></div>{{end}}
-<form method="post" action="{{.Base}}add"><input type="hidden" name="csrf" value="{{.CSRF}}"><input name="name" placeholder="Имя устройства" maxlength="40" required> <button>Добавить</button></form>
-<details><summary>Настройки</summary>
-<form method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}">Отпечаток браузера <select name="fp">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select> <button>Применить</button></form>
-<form method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><input type="checkbox" name="sure" value="yes" required> сменить ключи (обновите потом подписку на устройствах)</label> <button>Сменить</button></form>
-<form method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Скачать настройки</button> (в файле секретные ключи)</form>
-</details>
-{{if .Log}}<details><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
+<div class="top">
+<div><h1>Панель</h1><div class="muted">{{.Data.Domain}}</div></div>
 <form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form>
+</div>
+<div class="stats">
+<div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
+<div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>устройств включено</span></div>
+</div>
+<h2>Устройства</h2>
+{{if .Data.Devices}}<div class="card list">
+{{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
+<div class="avatar">{{printf "%.1s" .Name}}</div>
+<a class="name" href="{{$.Base}}device/{{.ID}}"><b>{{.Name}}</b><small>{{if .Disabled}}отключено{{else}}QR и ссылки →{{end}}</small></a>
+<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button{{if .Disabled}} class="primary"{{end}}>{{if .Disabled}}Включить{{else}}Отключить{{end}}</button></form>
+</div>{{end}}
+</div>{{end}}
+<form class="card inline" method="post" action="{{.Base}}add" style="margin-top:.75rem">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового устройства" maxlength="40" required><button class="primary">Добавить</button>
+</form>
+<h2>Настройки</h2>
+<details class="card"><summary>Маскировка и ключи</summary>
+<div class="stack">
+<form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
+<form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
+</div>
+</details>
+<details class="card"><summary>Резервная копия</summary>
+<form class="stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+</details>
+{{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{end}}
-</body></html>
+</main>
+<script nonce="{{.Nonce}}">
+document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
+var t=document.getElementById(b.dataset.copy),old=b.textContent;
+function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}
+if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');done()}
+}});
+</script>
+</body>
+</html>

@@ -23,6 +23,9 @@ cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Cad
 cp -a "$SITE" "$BACKUP/site"
 if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
 
+HAD_HY2=0
+if [ -f "$DATA/hy2.yaml" ]; then HAD_HY2=1; fi
+
 rollback() {
   trap - ERR
   set +e
@@ -32,15 +35,23 @@ rollback() {
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
   if [ -f "$BACKUP/site.sha256" ]; then cp -a "$BACKUP/site.sha256" "$SITE_SUM"; else rm -f "$SITE_SUM"; fi
+  if [ "$HAD_HY2" = 0 ]; then
+    systemctl disable --now vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-cert.timer 2>/dev/null
+    rm -f "$DATA/hy2.yaml"
+  fi
   systemctl restart caddy vpnpanel vpnpanel-xray
   echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
   exit 1
 }
 trap rollback ERR
 
+echo "== Hysteria 2 (официальный сервер)"
+setup_hysteria "$DOMAIN" "$HERE"
+
 echo "== Новая версия панели и настройки Xray"
 install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
 panel render
+start_hysteria
 
 echo "== Сайт и веб-сервер"
 install_site "$HERE"
@@ -50,7 +61,7 @@ sleep 3
 curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
   --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/"
 
-echo "== Самопроверка обоих профилей на порту 443"
+echo "== Самопроверка трёх профилей на порту 443"
 panel selftest
 
 trap - ERR
@@ -59,5 +70,5 @@ if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
 fi
 echo
 echo "ГОТОВО. Ключи, пароль и адрес прежние."
-echo "На каждом устройстве обновите подписку: запасной профиль переехал на порт 443."
+echo "На каждом устройстве обновите подписку: появится профиль Hysteria 2 (UDP 443)."
 echo "Копия прежней версии (в ней секретные ключи): $BACKUP"
