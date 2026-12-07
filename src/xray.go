@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -34,6 +35,15 @@ func serverConfig(d *Data) []byte {
 			users = append(users, m{"id": x.UUID, "email": x.ID, "flow": "xtls-rprx-vision"})
 		}
 	}
+	// The front inbound always stays: the website and the panel are behind it.
+	// Switching Vision off only removes its users.
+	front := m{"users": []m{}, "decryption": "none"}
+	if d.On("vision") {
+		front["users"] = users
+	}
+	if d.On("xhttp") {
+		front["fallbacks"] = []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort)}}
+	}
 	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
 	c := m{
 		"log": m{"loglevel": "warning", "access": "none", "error": "/var/log/vpnpanel/xray-error.log"},
@@ -42,8 +52,7 @@ func serverConfig(d *Data) []byte {
 		// to the local inbound. Everyone without a key sees the website.
 		"inbounds": []m{
 			{"tag": "vision", "port": portPublic, "protocol": "vless", "sniffing": sniff,
-				"settings": m{"users": users, "decryption": "none",
-					"fallbacks": []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort)}}},
+				"settings":       front,
 				"streamSettings": m{"network": "raw", "security": "reality", "realitySettings": reality(d)}},
 			{"tag": "xhttp", "listen": xhttpAddr, "port": xhttpPort, "protocol": "vless", "sniffing": sniff,
 				"settings":       m{"users": users, "decryption": decryption(d)},
@@ -52,6 +61,9 @@ func serverConfig(d *Data) []byte {
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
 		// VPN clients must not reach services bound to the server itself.
 		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
+	}
+	if !d.On("xhttp") {
+		c["inbounds"] = c["inbounds"].([]m)[:1]
 	}
 	if d.tgOn() {
 		in := c["inbounds"].([]m)[0]
@@ -70,11 +82,27 @@ func xrayBin() string {
 	return "/usr/local/bin/xray"
 }
 
-// render validates the config with Xray before replacing the live one.
-// systemd watches the live file and restarts Xray when it changes.
+// render updates every service config. A file is replaced only when its content
+// changes, so a change to one protocol does not restart the others.
 func render(dir string, d *Data) error {
+	if err := renderXray(dir, d); err != nil {
+		return err
+	}
+	if err := renderTelegram(dir, d); err != nil {
+		return err
+	}
+	return renderHy2(dir, d)
+}
+
+// renderXray validates the config with Xray before replacing the live one.
+// systemd watches the live file and restarts Xray when it changes.
+func renderXray(dir string, d *Data) error {
+	live, config := filepath.Join(dir, "xray.json"), serverConfig(d)
+	if old, err := os.ReadFile(live); err == nil && bytes.Equal(old, config) {
+		return nil
+	}
 	tmp := filepath.Join(dir, "xray.candidate.json")
-	if err := os.WriteFile(tmp, serverConfig(d), 0o640); err != nil {
+	if err := os.WriteFile(tmp, config, 0o640); err != nil {
 		return err
 	}
 	if err := os.Chmod(tmp, 0o640); err != nil {
@@ -83,7 +111,7 @@ func render(dir string, d *Data) error {
 	// The test must not open the live error log, so it logs to stderr.
 	test := filepath.Join(dir, "xray.test.json")
 	var c m
-	json.Unmarshal(serverConfig(d), &c)
+	json.Unmarshal(config, &c)
 	c["log"] = m{"loglevel": "warning"}
 	b, _ := json.Marshal(c)
 	if err := os.WriteFile(test, b, 0o600); err != nil {
@@ -93,13 +121,7 @@ func render(dir string, d *Data) error {
 	if out, err := exec.Command(xrayBin(), "run", "-test", "-c", test).CombinedOutput(); err != nil {
 		return fmt.Errorf("Xray rejected the config: %s", strings.TrimSpace(string(out)))
 	}
-	if err := os.Rename(tmp, filepath.Join(dir, "xray.json")); err != nil {
-		return err
-	}
-	if err := renderTelegram(dir, d); err != nil {
-		return err
-	}
-	return renderHy2(dir, d)
+	return os.Rename(tmp, live)
 }
 
 type link struct{ Title, URL string }
@@ -116,12 +138,15 @@ func links(d *Data, x Device) []link {
 			RawQuery: strings.ReplaceAll(q.Encode(), "+", "%20"), Fragment: x.Name + " " + title}
 		return link{title, u.String()}
 	}
-	out := []link{
-		mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
-			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"),
-		mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"),
+	var out []link
+	if d.On("xhttp") {
+		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
+			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"))
 	}
-	if hy2Ready() {
+	if d.On("vision") {
+		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"))
+	}
+	if hy2Ready() && d.On("hy2") {
 		out = append(out, link{"Hysteria 2", hy2Link(d, x)})
 	}
 	return out

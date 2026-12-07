@@ -150,6 +150,48 @@ func TestFlow(t *testing.T) {
 			t.Fatal("back", back, got)
 		}
 	}
+	set1 := func(p, on string) {
+		if got := req("POST", base+"protocol", url.Values{"p": {p}, "on": {on}, "csrf": {csrf}}).Header().Get("Location"); got != base+"protocols" {
+			t.Fatal("protocol redirect", got)
+		}
+	}
+	titles := func() (s_ []string) {
+		for _, l := range links(s.data, b) {
+			s_ = append(s_, l.Title)
+		}
+		return
+	}
+	xray0, _ := os.Stat(dir + "/xray.json")
+	set1("hy2", "0")
+	if h, _ := os.ReadFile(dir + "/hy2.yaml"); !strings.HasPrefix(string(h), "# off\n") || strings.Contains(string(h), b.UUID) {
+		t.Fatal("hysteria off")
+	}
+	if x, _ := os.Stat(dir + "/xray.json"); !os.SameFile(xray0, x) {
+		t.Fatal("switching Hysteria must not restart Xray")
+	}
+	set1("vision", "0")
+	c := string(serverConfig(s.data))
+	if !strings.Contains(c, "fallbacks") || strings.Count(c, b.UUID) != 1 || strings.Join(titles(), ",") != "основной" {
+		t.Fatal("vision off", titles())
+	}
+	set1("xhttp", "0")
+	c = string(serverConfig(s.data))
+	if strings.Contains(c, "fallbacks") || strings.Contains(c, b.UUID) || strings.Contains(c, `"xhttp"`) || len(titles()) != 0 {
+		t.Fatal("xhttp off")
+	}
+	if p := req("GET", base+"protocols", nil).Body.String(); !strings.Contains(p, "выключен ·") {
+		t.Fatal("protocols page")
+	}
+	set1("bogus", "0")
+	if saved, _ := load(dir); len(saved.Off) != 3 {
+		t.Fatal("off list", saved.Off)
+	}
+	for _, p := range []string{"hy2", "vision", "xhttp"} {
+		set1(p, "1")
+	}
+	if now, _ := os.ReadFile(dir + "/xray.json"); string(now) != string(cfg) || len(titles()) != 3 || len(s.data.Off) != 0 {
+		t.Fatal("switching back must restore the config")
+	}
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")

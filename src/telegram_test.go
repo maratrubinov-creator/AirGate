@@ -66,3 +66,29 @@ func TestTelegram(t *testing.T) {
 		t.Fatal("off")
 	}
 }
+
+func TestTelegramSwitches(t *testing.T) {
+	d := NewData("vpn.example.org", "pw")
+	a := Device{ID: "aa", Name: "a", UUID: newUUID(), Token: "ab"}
+	d.Devices = []Device{a}
+	if err := d.SetTelegram("web.example.org", "tls.example.org", "192.0.2.1"); err != nil {
+		t.Fatal(err)
+	}
+	d.SetProtocol("tgweb", false)
+	c := string(telemtConfig(d))
+	if strings.Contains(c, `user = "aa"`) || !strings.Contains(c, `user = "nobody"`) || !strings.Contains(c, "tls = true") {
+		t.Fatal("web off", c)
+	}
+	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "MTProto Fake TLS" {
+		t.Fatal("links", l)
+	}
+	d.SetProtocol("tgweb", true)
+	d.SetProtocol("tgtls", false)
+	c = string(telemtConfig(d))
+	if !strings.Contains(c, `user = "aa"`) || strings.Contains(c, "nobody") || !strings.Contains(c, "tls = false") {
+		t.Fatal("fake tls off", c)
+	}
+	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "Web proxy" {
+		t.Fatal("links", l)
+	}
+}
