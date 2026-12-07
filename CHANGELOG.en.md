@@ -1,0 +1,56 @@
+# Changelog
+
+[Русский](CHANGELOG.md) · **English**
+
+Changes from 7–8 December 2026.
+
+## Beta 11
+- Protocols tab: each protocol can be switched off and on. A disabled one leaves the subscription; the website and panel keep working.
+- A disabled Hysteria 2 does not occupy UDP 443.
+- Xray restarts only when its config really changes.
+- New screenshots; project description in Russian and English.
+- Update: `update.sh` is enough.
+
+## Beta 10
+- Web proxy: nginx terminates HTTPS, telemt receives the real client address.
+- telemt 3.5.16.
+- Update: first `telegram.sh off`, then `update.sh`, then `telegram.sh` again.
+
+## Beta 9
+- Telegram proxies (telemt 3.5.17): web proxy and MTProto Fake TLS on port 443
+  (`telegram.sh`, not yet tested on a server).
+- Tabs: Server, Protocols, Devices, Settings.
+- Fixed: enabling the proxies with Caddy 2.6 from Ubuntu.
+- Fixed: the script waits for telemt to open its ports.
+
+## Beta 8
+- Side menu instead of tabs (opened with ☰ on a phone).
+- The interface uses the full screen width.
+
+## Beta 7
+- Tabs: Devices, Server, Settings.
+- Theme choice moved to a drop-down menu at the top.
+
+## Beta 6
+- Device renaming (without a VPN restart).
+- CPU core count in the load block.
+- Themes: Auto, Light, Dark, Black, Ocean, Forest, Sunset.
+
+## Beta 5
+- Two-column layout on wide screens.
+- New repository presentation.
+
+## Beta 4
+- Server load: CPU, RAM, disk, network.
+
+## Beta 3
+- Hysteria 2 on the official server (UDP 443).
+- New panel interface, copy buttons.
+
+## Beta 2
+- Both VLESS profiles on port 443.
+- A full camouflage website.
+- In-place update with rollback (`update.sh`).
+
+## Beta 1
+- Devices, QR codes, subscription, settings export, installer.
