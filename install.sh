@@ -9,6 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
 MARKER=/etc/vpnpanel.installed
+. "$HERE/lib.sh"
 
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
@@ -25,12 +26,12 @@ for c in xray caddy nginx x-ui; do
   ! command -v "$c" >/dev/null || die "уже установлен $c; нужен чистый сервер"
 done
 [ ! -d /usr/local/x-ui ] || die "найдена 3x-ui; нужен чистый сервер"
-for p in 80 443 8443 8444 2096; do
+for p in 80 443 8444 2096 2097; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "порт $p занят (sudo ss -tlnp)"
 done
 if [ -n "$BACKUP" ]; then
   [ -f "$BACKUP" ] || die "нет файла $BACKUP"
-  grep -qF "\"domain\":\"$DOMAIN\"" "$BACKUP" || die "в файле настроек другой домен"
+  grep -qE "\"domain\": ?\"$DOMAIN\"" "$BACKUP" || die "в файле настроек другой домен"
 fi
 RESOLVED="$(getent ahostsv4 "$DOMAIN" | awk '{print $1; exit}')" || true
 [ -n "$RESOLVED" ] || die "домен $DOMAIN не найден в DNS (проверьте A-запись)"
@@ -76,47 +77,10 @@ fi
 PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
 
 step "Сайт и сертификат"
-install -d -m 0755 /var/www/vpnpanel-site
-cat > /var/www/vpnpanel-site/index.html <<'HTML'
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Notes</title>
-<body style="font:18px/1.6 Georgia,serif;max-width:36rem;margin:3rem auto;padding:0 1rem">
-<h1>Notes</h1><p>A small personal page. New entries will appear here.</p>
-HTML
-cat > /etc/caddy/Caddyfile <<CADDY
-{
-	admin off
-	auto_https disable_redirects
-	servers {
-		protocols h1 h2
-	}
-}
-
-http://$DOMAIN {
-	redir https://$DOMAIN{uri} 308
-}
-
-https://$DOMAIN:8444 {
-	bind 127.0.0.1
-	tls {
-		issuer acme {
-			disable_tlsalpn_challenge
-		}
-	}
-	handle /$PANEL_PATH/* {
-		reverse_proxy 127.0.0.1:2096
-	}
-	handle /s/* {
-		reverse_proxy 127.0.0.1:2096
-	}
-	handle {
-		root * /var/www/vpnpanel-site
-		file_server
-	}
-}
-CADDY
-caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
+install_site "$HERE"
+write_caddyfile "$DOMAIN" "$PANEL_PATH"
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
-  for p in 80 443 8443; do ufw allow "$p/tcp" >/dev/null; done
+  for p in 80 443; do ufw allow "$p/tcp" >/dev/null; done
 fi
 systemctl enable caddy >/dev/null 2>&1
 systemctl restart caddy

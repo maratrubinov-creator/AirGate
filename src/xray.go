@@ -12,9 +12,10 @@ import (
 )
 
 const (
-	portMain   = 443
-	portBackup = 8443
+	portPublic = 443
 	siteAddr   = "127.0.0.1:8444"
+	xhttpAddr  = "127.0.0.1"
+	xhttpPort  = 2097
 )
 
 type m = map[string]any
@@ -36,14 +37,17 @@ func serverConfig(d *Data) []byte {
 	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
 	c := m{
 		"log": m{"loglevel": "warning", "access": "none", "error": "/var/log/vpnpanel/xray-error.log"},
+		// One public port. Authenticated REALITY connections that carry plain
+		// VLESS are the Vision profile; anything else is XHTTP and falls back
+		// to the local inbound. Everyone without a key sees the website.
 		"inbounds": []m{
-			{"tag": "xhttp", "port": portMain, "protocol": "vless", "sniffing": sniff,
-				"settings": m{"users": users, "decryption": decryption(d)},
-				"streamSettings": m{"network": "xhttp", "security": "reality", "realitySettings": reality(d),
-					"xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"}}},
-			{"tag": "vision", "port": portBackup, "protocol": "vless", "sniffing": sniff,
-				"settings":       m{"users": users, "decryption": "none"},
+			{"tag": "vision", "port": portPublic, "protocol": "vless", "sniffing": sniff,
+				"settings": m{"users": users, "decryption": "none",
+					"fallbacks": []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort)}}},
 				"streamSettings": m{"network": "raw", "security": "reality", "realitySettings": reality(d)}},
+			{"tag": "xhttp", "listen": xhttpAddr, "port": xhttpPort, "protocol": "vless", "sniffing": sniff,
+				"settings":       m{"users": users, "decryption": decryption(d)},
+				"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"}}},
 		},
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
 		// VPN clients must not reach services bound to the server itself.
@@ -89,21 +93,21 @@ func render(dir string, d *Data) error {
 type link struct{ Title, URL string }
 
 func links(d *Data, x Device) []link {
-	mk := func(port int, q url.Values, title string) link {
+	mk := func(q url.Values, title string) link {
 		q.Set("security", "reality")
 		q.Set("flow", "xtls-rprx-vision")
 		q.Set("sni", d.Domain)
 		q.Set("fp", d.Fingerprint)
 		q.Set("pbk", d.RealityPub)
 		q.Set("sid", d.ShortID)
-		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, port),
+		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, portPublic),
 			RawQuery: strings.ReplaceAll(q.Encode(), "+", "%20"), Fragment: x.Name + " " + title}
 		return link{title, u.String()}
 	}
 	return []link{
-		mk(portMain, url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
+		mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
 			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"),
-		mk(portBackup, url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"),
+		mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"),
 	}
 }
 

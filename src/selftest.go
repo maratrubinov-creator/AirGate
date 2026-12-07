@@ -46,11 +46,11 @@ func try(d *Data, uuid string, main bool) error {
 	}
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
-	enc, srvPort := "none", portBackup
+	enc := "none"
 	stream := m{"network": "raw", "security": "reality", "realitySettings": m{
 		"serverName": d.Domain, "fingerprint": d.Fingerprint, "password": d.RealityPub, "shortId": d.ShortID}}
 	if main {
-		enc, srvPort = encryption(d), portMain
+		enc = encryption(d)
 		stream["network"] = "xhttp"
 		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": "stream-one"}
 	}
@@ -58,7 +58,7 @@ func try(d *Data, uuid string, main bool) error {
 		"log":      m{"loglevel": "warning"},
 		"inbounds": []m{{"listen": "127.0.0.1", "port": port, "protocol": "http"}},
 		"outbounds": []m{{"protocol": "vless", "streamSettings": stream, "settings": m{
-			"address": "127.0.0.1", "port": srvPort, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}},
+			"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}},
 	}
 	dir, err := os.MkdirTemp("", "selftest")
 	if err != nil {

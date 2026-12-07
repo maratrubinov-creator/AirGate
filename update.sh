@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Обновляет установленную панель. Ключи, устройства, пароль и адрес сохраняются.
+# При ошибке возвращает прежнюю версию.
+set -Eeuo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+DATA=/var/lib/vpnpanel
+ASSET=/usr/local/share/xray
+. "$HERE/lib.sh"
+
+die() { echo "ОШИБКА: $*" >&2; exit 1; }
+panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" /usr/local/bin/vpnpanel "$@"; }
+
+[ "$(id -u)" = 0 ] || die "запустите от root или через sudo"
+[ -e /etc/vpnpanel.installed ] && [ -f "$DATA/data.json" ] || die "панель не установлена, используйте install.sh"
+
+INFO="$(panel info)"
+DOMAIN="$(sed -E 's#.*https://([^/]+)/.*#\1#' <<<"$INFO")"
+PANEL_PATH="$(sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#' <<<"$INFO")"
+
+BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
+(umask 077 && mkdir "$BACKUP")
+cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
+cp -a "$SITE" "$BACKUP/site"
+if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
+
+rollback() {
+  trap - ERR
+  set +e
+  echo; echo "Обновление не удалось, возвращаю прежнюю версию..."
+  install -m 0755 "$BACKUP/vpnpanel" /usr/local/bin/vpnpanel
+  cp -a "$BACKUP/data.json" "$BACKUP/xray.json" "$DATA/"
+  cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
+  rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
+  if [ -f "$BACKUP/site.sha256" ]; then cp -a "$BACKUP/site.sha256" "$SITE_SUM"; else rm -f "$SITE_SUM"; fi
+  systemctl restart caddy vpnpanel vpnpanel-xray
+  echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
+  exit 1
+}
+trap rollback ERR
+
+echo "== Новая версия панели и настройки Xray"
+install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
+panel render
+
+echo "== Сайт и веб-сервер"
+install_site "$HERE"
+write_caddyfile "$DOMAIN" "$PANEL_PATH"
+systemctl restart caddy vpnpanel vpnpanel-xray
+sleep 3
+curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
+  --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/"
+
+echo "== Самопроверка обоих профилей на порту 443"
+panel selftest
+
+trap - ERR
+if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
+  ufw delete allow 8443/tcp >/dev/null 2>&1 || true
+fi
+echo
+echo "ГОТОВО. Ключи, пароль и адрес прежние."
+echo "На каждом устройстве обновите подписку: запасной профиль переехал на порт 443."
+echo "Копия прежней версии (в ней секретные ключи): $BACKUP"

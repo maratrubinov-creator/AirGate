@@ -18,5 +18,5 @@ DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq caddy
 rm -rf /var/lib/vpnpanel /var/log/vpnpanel /var/www/vpnpanel-site /etc/caddy
 userdel vpnpanel 2>/dev/null
 userdel vpnpanel-xray 2>/dev/null
-rm -f /etc/vpnpanel.installed
+rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256
 echo "Удалено."
