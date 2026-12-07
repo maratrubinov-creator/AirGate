@@ -4,6 +4,12 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 13
+- VLESS settings: XHTTP path, mode and connection count.
+- Hysteria 2 settings: port, port hopping, Salamander obfuscation, speed limits.
+- Telegram proxies are installed and removed from the panel.
+- A root helper accepts only a fixed set of commands from the panel.
+
 ## Beta 12
 - Change the panel password in settings; other sessions are signed out.
 - Per-device traffic: this month and total (VLESS and Hysteria 2).

@@ -71,6 +71,8 @@ echo "== Самопроверка включённых профилей на п�
 panel selftest
 
 trap - ERR
+echo "== Помощник панели"
+setup_helper "$HERE"
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
   ufw delete allow 8443/tcp >/dev/null 2>&1 || true
 fi

@@ -43,6 +43,14 @@ type Data struct {
 	TgTLS       string   `json:"telegram_tls,omitempty"`
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
+	// Protocol settings; the zero value of each is the default.
+	HyObfs    string `json:"hy2_obfs,omitempty"` // Salamander password, empty: off
+	HyUp      int    `json:"hy2_up,omitempty"`   // limit per device, Mbit/s: server to device
+	HyDown    int    `json:"hy2_down,omitempty"` // device to server
+	HyPortSet int    `json:"hy2_port,omitempty"`
+	HyHop     string `json:"hy2_hop,omitempty"` // "20000-30000": UDP ports redirected to Hysteria
+	XMode     string `json:"xhttp_mode,omitempty"`
+	XMux      int    `json:"xhttp_mux,omitempty"`
 }
 
 // Protocols that can be switched off in the panel. Everything is on by default.
@@ -133,6 +141,9 @@ func (d *Data) Validate() error {
 		if !hexRe.MatchString(x.ID) || !hexRe.MatchString(x.Token) || x.UUID == "" {
 			return errors.New("invalid device")
 		}
+	}
+	if err := d.validateSettings(); err != nil {
+		return err
 	}
 	if d.TgWeb != "" || d.TgTLS != "" || d.TgIP != "" {
 		c := *d

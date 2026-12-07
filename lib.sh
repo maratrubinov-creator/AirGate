@@ -216,3 +216,119 @@ start_hysteria() {
   systemctl enable vpnpanel-hy2 vpnpanel-hy2-reload.path >/dev/null 2>&1
   systemctl restart vpnpanel-hy2-reload.path vpnpanel-hy2
 }
+
+# Помощник с правами root. Панель кладёт одну строку в файл task, а помощник
+# принимает только перечисленные ниже команды и сам проверяет их.
+LIBDIR=/usr/local/lib/vpnpanel
+
+setup_helper() { # папка репозитория
+  if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
+  if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
+    rm -rf "$LIBDIR"
+    install -d -m 0755 "$LIBDIR"
+    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$LIBDIR/"
+    install -m 0644 "$1/lib.sh" "$LIBDIR/"
+    cp -r "$1/site" "$LIBDIR/site"
+    chmod -R u=rwX,go=rX "$LIBDIR/site"
+  fi
+  install -d -m 0750 -o root -g vpnpanel /var/lib/vpnpanel-task
+
+  cat >/usr/local/sbin/vpnpanel-task <<'SH'
+#!/bin/bash
+set -u
+req=/var/lib/vpnpanel/task
+out=/var/lib/vpnpanel-task
+[ -e "$req" ] || [ -L "$req" ] || exit 0
+# Читаем от имени панели: подменённая ссылка не откроет чужие файлы.
+line="$(runuser -u vpnpanel -- head -c 200 "$req" 2>/dev/null | head -n 1)"
+rm -f "$req"
+read -r cmd a b c extra <<<"$line"
+name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+run=()
+case "$cmd" in
+  net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
+  web) [ -z "$a" ] && run=(systemctl restart caddy) ;;
+  telegram)
+    if [ "$a" = off ] && [ -z "$b" ]; then
+      run=(bash /usr/local/lib/vpnpanel/telegram.sh off)
+    elif [ "$a" = on ] && [[ "$b" =~ $name ]] && [[ "$c" =~ $name ]] && [ -z "$extra" ]; then
+      run=(bash /usr/local/lib/vpnpanel/telegram.sh "$b" "$c")
+    fi ;;
+esac
+umask 027
+status() { echo "$1 $cmd" >"$out/result"; chgrp vpnpanel "$out/result"; }
+[ "${#run[@]}" -gt 0 ] || { echo "неизвестная заявка отклонена" >&2; exit 0; }
+: >"$out/log"; chgrp vpnpanel "$out/log"
+status running
+sleep 2 # панель успевает ответить браузеру
+if "${run[@]}" 2>&1 | sed -uE 's/[0-9a-f]{32,}/<скрыто>/g' >>"$out/log"; [ "${PIPESTATUS[0]}" = 0 ]; then
+  status ok
+else
+  status error
+fi
+SH
+
+  cat >/usr/local/sbin/vpnpanel-net <<'SH'
+#!/bin/bash
+# Открывает порт Hysteria и перенаправляет на него диапазон для смены портов.
+set -euo pipefail
+read -r hy from to <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel ports)"
+[[ "$hy $from $to" =~ ^[0-9]+\ [0-9]+\ [0-9]+$ ]]
+rule=""
+if [ "$from" -gt 0 ]; then rule="udp dport $from-$to redirect to :$hy"; fi
+nft -f - <<NFT
+table inet vpnpanel
+delete table inet vpnpanel
+table inet vpnpanel {
+	chain pre {
+		type nat hook prerouting priority dstnat; policy accept;
+		$rule
+	}
+}
+NFT
+if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
+  ufw allow "$hy/udp" >/dev/null
+fi
+echo "порт Hysteria $hy${rule:+, смена портов $from-$to}"
+SH
+  chmod 0755 /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net
+
+  cat >/etc/systemd/system/vpnpanel-task.service <<'UNIT'
+[Unit]
+Description=Root helper for VPN panel requests
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vpnpanel-task
+TimeoutStartSec=15min
+UNIT
+  cat >/etc/systemd/system/vpnpanel-task.path <<'UNIT'
+[Unit]
+Description=Watch VPN panel requests
+
+[Path]
+PathExists=/var/lib/vpnpanel/task
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  cat >/etc/systemd/system/vpnpanel-net.service <<'UNIT'
+[Unit]
+Description=UDP ports for VPN panel
+After=network-online.target ufw.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vpnpanel-net
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  rm -f /var/lib/vpnpanel-task/result
+  systemctl daemon-reload
+  systemctl enable --now vpnpanel-task.path >/dev/null 2>&1
+  systemctl enable vpnpanel-net >/dev/null 2>&1
+  systemctl restart vpnpanel-net
+}

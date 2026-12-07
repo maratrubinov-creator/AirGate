@@ -1,0 +1,104 @@
+package main
+
+// Protocol settings and requests to the root helper.
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+var (
+	xhttpModes = []string{"stream-one", "stream-up", "packet-up", "auto"}
+	pathRe     = regexp.MustCompile(`^/[A-Za-z0-9_/-]{3,64}$`)
+	hopRe      = regexp.MustCompile(`^([0-9]{4,5})-([0-9]{4,5})$`)
+	taskDir    = "/var/lib/vpnpanel-task" // written only by the root helper
+)
+
+func (d *Data) HyPort() int {
+	if d.HyPortSet == 0 {
+		return portPublic
+	}
+	return d.HyPortSet
+}
+
+func (d *Data) XHTTPMode() string {
+	if d.XMode == "" {
+		return "stream-one"
+	}
+	return d.XMode
+}
+
+func (d *Data) XHTTPMux() int {
+	if d.XMux == 0 {
+		return 2
+	}
+	return d.XMux
+}
+
+// hop returns the redirected range, or zeros when port hopping is off.
+func (d *Data) hop() (from, to int) {
+	if m := hopRe.FindStringSubmatch(d.HyHop); m != nil {
+		from, _ = strconv.Atoi(m[1])
+		to, _ = strconv.Atoi(m[2])
+	}
+	return
+}
+
+func userPort(p int) bool { return p == portPublic || p >= 1024 && p <= 65535 }
+
+func (d *Data) validateSettings() error {
+	if d.HyPortSet != 0 && !userPort(d.HyPortSet) {
+		return errors.New("порт Hysteria: 443 или от 1024 до 65535")
+	}
+	if d.HyHop != "" {
+		from, to := d.hop()
+		if from < 1024 || to > 65535 || from >= to {
+			return errors.New("диапазон портов записывается как 20000-30000 (от 1024)")
+		}
+	}
+	if d.HyUp < 0 || d.HyUp > 100000 || d.HyDown < 0 || d.HyDown > 100000 {
+		return errors.New("скорость: от 0 до 100000 Мбит/с")
+	}
+	if d.HyObfs != "" && !hexRe.MatchString(d.HyObfs) {
+		return errors.New("неверный пароль обфускации")
+	}
+	if d.XMode != "" && !slices.Contains(xhttpModes, d.XMode) {
+		return errors.New("неизвестный режим XHTTP")
+	}
+	if d.XMux < 0 || d.XMux > 16 {
+		return errors.New("соединений XHTTP: от 1 до 16")
+	}
+	if d.XHTTPPath != "" && !pathRe.MatchString(d.XHTTPPath) {
+		return errors.New("путь XHTTP: начинается с /, от 3 латинских букв и цифр")
+	}
+	return nil
+}
+
+type task struct{ State, Name, Log string }
+
+func (t task) Running() bool { return t.State == "running" }
+
+func readTask() task {
+	b, err := os.ReadFile(filepath.Join(taskDir, "result"))
+	if err != nil {
+		return task{}
+	}
+	state, name, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
+	return task{state, name, tail(filepath.Join(taskDir, "log"))}
+}
+
+// request leaves one line for the root helper, which accepts a fixed set of commands.
+func request(dir string, words ...string) error {
+	if readTask().Running() {
+		return errors.New("предыдущая задача ещё выполняется")
+	}
+	if _, err := os.Stat(taskDir); err != nil {
+		return errors.New("помощник не установлен: запустите на сервере update.sh")
+	}
+	return writeAtomic(filepath.Join(dir, "task"), []byte(strings.Join(words, " ")+"\n"), 0o600)
+}
