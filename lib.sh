@@ -74,7 +74,6 @@ https://$3:8444 {
 	reverse_proxy 127.0.0.1:18080 {
 		header_up X-Forwarded-For {remote_host}
 		flush_interval -1
-		stream_close_delay 5m
 	}
 }
 
