@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 16
+- Each protocol's settings open in a popup from its ⚙ button.
+- Fixed: the side menu scrolled away; blocks on the Site tab touched.
+
 ## Beta 15
 - AmneziaWG (kernel module): install from the panel, protocol 3.1 or 2.0, config and QR on the device page, traffic accounting.
 - Update: `update.sh` is enough.

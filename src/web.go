@@ -121,7 +121,7 @@ type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
 type service struct {
 	ID, Name, About string
-	On, OK          bool
+	On, OK, Absent  bool
 }
 
 type linkView struct {
@@ -655,7 +655,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "protocols" {
 		add := func(id, name, about string, running bool) {
 			on := s.data.On(id)
-			services = append(services, service{id, name, about, on, on && running})
+			services = append(services, service{ID: id, Name: name, About: about, On: on, OK: on && running})
 		}
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
@@ -664,11 +664,15 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		if s.data.AWG != nil && awgReady() {
 			_, e := os.Stat(filepath.Join(sysNet, awgIface))
 			add("awg", "AmneziaWG "+s.data.AWG.Version, fmt.Sprintf("UDP %d", s.data.AWG.Port), e == nil)
+		} else {
+			services = append(services, service{ID: "awg", Name: "AmneziaWG", Absent: true})
 		}
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
 			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
 			add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
+		} else {
+			services = append(services, service{ID: "tg", Name: "Прокси для Telegram", Absent: true})
 		}
 	}
 	notice := ""
