@@ -34,6 +34,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .load polyline{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.load polyline.tx{stroke:var(--ok)}
 .bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
 .login{max-width:21rem;margin:18vh auto 0}
+.cols>div{min-width:0}
+@media(min-width:900px){
+main{max-width:72rem;padding:2rem 2rem 3rem}
+.load{grid-template-columns:repeat(4,1fr)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 1.5rem;align-items:start}
+.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cols h2.first{margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -48,13 +56,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 {{else if .Device}}
 <div class="top"><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>
 {{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
+<div class="cols even">
+<div>
 <div class="card">
 <div class="qr">{{.SubQR}}</div>
 <textarea readonly id="sub">{{.Sub}}</textarea>
 <button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
 <div class="muted">Подписка добавляет все профили сразу и обновляет их.</div>
 </div>
-<h2>Профили по отдельности</h2>
+</div>
+<div>
+<h2 class="first">Профили по отдельности</h2>
 {{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
 <h2>Удаление</h2>
 <form class="card stack" method="post" action="{{.Base}}delete">
@@ -62,6 +74,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Да, удалить это устройство</label>
 <button class="danger">Удалить</button>
 </form>
+</div>
+</div>
 {{else}}
 <div class="top">
 <div><h1>Панель</h1><div class="muted">{{.Data.Domain}}</div></div>
@@ -78,6 +92,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 <div class="card"><span class="muted">Диск (ROM)</span><b id="disk">…</b><small id="disk-d"></small><div class="bar"><i id="g-disk"></i></div></div>
 <div class="card"><span class="muted">Сеть</span><b id="rx">…</b><small id="tx"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-rx"/><polyline class="tx" id="g-tx"/></svg></div>
 </div>
+<div class="cols">
+<div>
 <h2>Устройства</h2>
 {{if .Data.Devices}}<div class="card list">
 {{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
@@ -89,6 +105,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 <form class="card inline" method="post" action="{{.Base}}add" style="margin-top:.75rem">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового устройства" maxlength="40" required><button class="primary">Добавить</button>
 </form>
+</div>
+<div>
 <h2>Настройки</h2>
 <details class="card"><summary>Маскировка и ключи</summary>
 <div class="stack">
@@ -100,6 +118,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 <form class="stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
 </details>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
+</div>
+</div>
 {{end}}
 </main>
 <script nonce="{{.Nonce}}">
