@@ -23,6 +23,18 @@ var pageHTML string
 
 var page = template.Must(template.New("p").Parse(pageHTML))
 
+type theme struct{ ID, Title string }
+
+// The theme is a per-browser choice, kept in a cookie. "auto" follows the system.
+var themes = []theme{{"auto", "Авто"}, {"light", "Светлая"}, {"dark", "Тёмная"}, {"black", "Чёрная"},
+	{"ocean", "Океан"}, {"forest", "Лес"}, {"sunset", "Закат"}}
+
+func knownTheme(id string) bool {
+	return slices.ContainsFunc(themes, func(t theme) bool { return t.ID == id })
+}
+
+func validName(s string) bool { return s != "" && len([]rune(s)) <= 40 }
+
 type session struct {
 	csrf    string
 	expires time.Time
@@ -47,7 +59,8 @@ type view struct {
 	Sub                                     string
 	SubQR                                   template.HTML
 	Links                                   []linkView
-	Nonce                                   string
+	Nonce, Theme                            string
+	Themes                                  []theme
 	Active                                  int
 }
 
@@ -88,7 +101,11 @@ const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; 
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
-func (s *server) show(w http.ResponseWriter, v view) {
+func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
+	v.Theme, v.Themes = "auto", themes
+	if c, err := r.Cookie("theme"); err == nil && knownTheme(c.Value) {
+		v.Theme = c.Value
+	}
 	v.Base = s.base()
 	v.Nonce = randHex(16)
 	if v.Data != nil {
@@ -133,6 +150,23 @@ func (s *server) apply(change func(*Data)) error {
 	return nil
 }
 
+// rename changes only the label, so the VPN configs are not rewritten and
+// nobody gets disconnected by a service restart.
+func (s *server) rename(id, name string) error {
+	next := *s.data
+	next.Devices = slices.Clone(s.data.Devices)
+	for i := range next.Devices {
+		if next.Devices[i].ID == id {
+			next.Devices[i].Name = name
+		}
+	}
+	if err := save(s.dir, &next); err != nil {
+		return err
+	}
+	s.data = &next
+	return nil
+}
+
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")
@@ -163,14 +197,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost && path == "login" {
 		if time.Now().Before(s.blocked) {
-			s.show(w, view{Login: true, Error: "Слишком много попыток. Подождите минуту."})
+			s.show(w, r, view{Login: true, Error: "Слишком много попыток. Подождите минуту."})
 			return
 		}
 		if !s.data.CheckPassword(r.PostFormValue("password")) {
 			if s.fails++; s.fails >= 5 {
 				s.blocked, s.fails = time.Now().Add(time.Minute), 0
 			}
-			s.show(w, view{Login: true, Error: "Неверный пароль"})
+			s.show(w, r, view{Login: true, Error: "Неверный пароль"})
 			return
 		}
 		s.fails = 0
@@ -181,7 +215,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !in {
-		s.show(w, view{Login: true})
+		s.show(w, r, view{Login: true})
 		return
 	}
 
@@ -195,12 +229,26 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch path {
 		case "add":
 			name := strings.TrimSpace(r.PostFormValue("name"))
-			if name == "" || len([]rune(name)) > 40 {
+			if !validName(name) {
 				break
 			}
 			err = s.apply(func(d *Data) {
 				d.Devices = append(d.Devices, Device{ID: randHex(4), Name: name, UUID: newUUID(), Token: randHex(16)})
 			})
+		case "rename":
+			name := strings.TrimSpace(r.PostFormValue("name"))
+			if !validName(name) {
+				break
+			}
+			if err = s.rename(id, name); err == nil && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
+				http.Redirect(w, r, s.base()+"device/"+id, http.StatusSeeOther)
+				return
+			}
+		case "theme":
+			if t := r.PostFormValue("theme"); knownTheme(t) {
+				http.SetCookie(w, &http.Cookie{Name: "theme", Value: t, Path: s.base(), MaxAge: 365 * 24 * 3600,
+					HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+			}
 		case "toggle":
 			err = s.apply(func(d *Data) {
 				for i := range d.Devices {
@@ -235,7 +283,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if err != nil {
 			log.Print(err)
-			s.main(w, sess, "Не применено: "+err.Error())
+			s.main(w, r, sess, "Не применено: "+err.Error())
 			return
 		}
 		http.Redirect(w, r, s.base(), http.StatusSeeOther)
@@ -256,17 +304,17 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				for _, l := range links(s.data, x) {
 					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
 				}
-				s.show(w, v)
+				s.show(w, r, v)
 				return
 			}
 		}
 		notFound(w)
 		return
 	}
-	s.main(w, sess, "")
+	s.main(w, r, sess, "")
 }
 
-func (s *server) main(w http.ResponseWriter, sess session, errText string) {
+func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, errText string) {
 	active := func(unit string) bool { return exec.Command("systemctl", "is-active", "--quiet", unit).Run() == nil }
 	status := "не работает"
 	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || active("vpnpanel-hy2"); {
@@ -275,7 +323,7 @@ func (s *server) main(w http.ResponseWriter, sess session, errText string) {
 	case xray:
 		status = "без Hysteria"
 	}
-	s.show(w, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status,
+	s.show(w, r, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

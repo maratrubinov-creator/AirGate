@@ -116,6 +116,30 @@ func TestFlow(t *testing.T) {
 	if c := string(hy2Config(&off)); !strings.Contains(c, "nobody") || strings.Contains(c, `"aa"`) {
 		t.Fatal("hysteria without users")
 	}
+	before, _ := os.Stat(dir + "/xray.json")
+	if w := req("POST", base+"rename", url.Values{"id": {b.ID}, "name": {" Планшет "}, "csrf": {csrf}}); w.Header().Get("Location") != base+"device/"+b.ID {
+		t.Fatal("rename redirect")
+	}
+	req("POST", base+"rename", url.Values{"id": {b.ID}, "name": {"  "}, "csrf": {csrf}})
+	now, _ := os.Stat(dir + "/xray.json")
+	if saved, _ := load(dir); saved.Devices[1].Name != "Планшет" || saved.Devices[1].UUID != b.UUID || !os.SameFile(before, now) {
+		t.Fatal("rename must keep keys and not touch the VPN config")
+	}
+	set := req("POST", base+"theme", url.Values{"theme": {"ocean"}, "csrf": {csrf}}).Result().Cookies()
+	if len(set) != 1 || set[0].Value != "ocean" {
+		t.Fatal("theme cookie")
+	}
+	if len(req("POST", base+"theme", url.Values{"theme": {"x\"><"}, "csrf": {csrf}}).Result().Cookies()) != 0 {
+		t.Fatal("unknown theme accepted")
+	}
+	r := httptest.NewRequest("GET", base, nil)
+	r.AddCookie(cookie)
+	r.AddCookie(set[0])
+	themed := httptest.NewRecorder()
+	s.ServeHTTP(themed, r)
+	if !strings.Contains(themed.Body.String(), `data-theme="ocean"`) || newMonitor().snapshot().Cores < 1 {
+		t.Fatal("theme or cores")
+	}
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")
