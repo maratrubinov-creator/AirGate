@@ -1,44 +1,107 @@
-# VPN-панель, бета
+# VPN-панель
 
-## Что нужно
-Чистый сервер Ubuntu 26.04 или 24.04 (amd64) и домен с A-записью на него (без проксирования Cloudflare, без AAAA, если IPv6 не настроен).
-Свободные порты 80 и 443. Профили VLESS (Xray) работают на TCP 443, Hysteria 2 (официальный сервер) на UDP 443
-(откройте UDP 443 и в файрволе хостинга, если он есть).
+Лёгкая личная веб-панель VPN для одного сервера: три профиля на порту 443, управление устройствами с телефона и обычный сайт вместо вывески «здесь VPN».
 
-## Установка из приватного репозитория по SSH
-На сервере создайте ключ только для чтения этого репозитория:
+**Статус:** экспериментальная бета. Все три профиля проверены на одном сервере Ubuntu 26.04.
 
-    ssh-keygen -t ed25519 -f ~/.ssh/vpnpanel -N ""
-    cat ~/.ssh/vpnpanel.pub
+<p>
+  <img src="docs/panel-desktop.png" alt="Панель на широком экране" width="68%">
+  <img src="docs/panel-mobile.png" alt="Панель на телефоне" width="24%">
+</p>
 
-Добавьте показанную строку в GitHub: репозиторий → Settings → Deploy keys → Add deploy key.
-Галочку "Allow write access" не ставьте. Затем:
+<sub>На снимках пример данных.</sub>
 
-    sudo apt-get update && sudo apt-get install -y git
-    GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
-    sudo bash vpnpanel/install.sh ваш.домен
+## Возможности
 
-При первом подключении SSH спросит про отпечаток github.com. Сверьте его с отпечатком из документации GitHub и ответьте yes.
+- **Три профиля:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2.
+- **Устройства:** добавить, отключить, удалить, показать QR-код и ссылку-подписку.
+- **Маскировка:** посторонний, открывший домен, видит сайт с заметками. Панель скрыта за случайным адресом.
+- **Нагрузка сервера:** CPU, RAM, диск и сеть с графиками за час.
+- **Обновление на месте:** ключи, устройства и пароль сохраняются, при ошибке возвращается прежняя версия.
+- **Перенос:** настройки выгружаются в один файл.
 
-Сохраните адрес панели и пароль. В панели откройте устройство и добавьте его подписку в v2rayNG, v2rayN или Happ
-(нужно ядро Xray 26.3.27 или новее; обновите приложение).
+## Как устроено
 
-## Обновление (ключи, устройства и пароль сохраняются)
-    GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git -C ~/vpnpanel pull && sudo bash ~/vpnpanel/update.sh
+```mermaid
+flowchart LR
+  C([Устройства]) -->|TCP 443| X[Xray: VLESS + REALITY]
+  C -->|UDP 443| H[Hysteria 2]
+  B([Браузер]) -->|TCP 443| X
+  X -->|без ключа VPN| W[Caddy: сайт и сертификат]
+  W -->|секретный адрес| P[Панель на Go]
+  P -.->|настройки| X
+  P -.->|настройки| H
+  X --> I((Интернет))
+  H --> I
+```
 
-При ошибке update.sh сам возвращает прежнюю версию.
+## Установка
+
+Нужен чистый сервер Ubuntu 26.04 или 24.04 (amd64) и домен с A-записью на него
+(без проксирования Cloudflare, без AAAA, если IPv6 не настроен). Свободны порты 80 и 443;
+UDP 443 должен быть открыт и в файрволе хостинга.
+
+**1.** На сервере создайте ключ только для чтения этого репозитория:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/vpnpanel -N ""
+cat ~/.ssh/vpnpanel.pub
+```
+
+**2.** Добавьте строку в *Settings → Deploy keys*. Галочку *Allow write access* не ставьте.
+
+**3.** Установите:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
+sudo bash vpnpanel/install.sh ваш.домен
+```
+
+При первом подключении сверьте отпечаток github.com с документацией GitHub.
+Сохраните адрес панели и пароль.
+
+**4.** Откройте устройство в панели и добавьте подписку в v2rayNG, v2rayN или Happ.
+Нужно свежее приложение (ядро Xray 26.3.27 или новее).
+
+## Обновление
+
+```bash
+GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git -C ~/vpnpanel pull && sudo bash ~/vpnpanel/update.sh
+```
 
 ## Команды
-    sudo -u vpnpanel vpnpanel info                          # адрес панели
-    sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel   # новый пароль
-    sudo bash install.sh ваш.домен vpnpanel-backup.json     # перенос на новый сервер
-    sudo bash uninstall.sh                                  # удалить всё
 
-## Ограничения беты
-- Не проверялась на настоящем сервере с Xray и Caddy.
+| Задача | Команда |
+| --- | --- |
+| Адрес панели | `sudo -u vpnpanel vpnpanel info` |
+| Новый пароль | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
+| Перенос на новый сервер | `sudo bash install.sh ваш.домен vpnpanel-backup.json` |
+| Удалить всё | `sudo bash uninstall.sh` |
+
+## Что ещё не проверено и ограничения
+
+- Перенос по файлу настроек и продление сертификата не проверялись на сервере.
+- Устойчивость к блокировкам не испытывалась: тестовый сервер находится в России.
 - Самопроверка идёт внутри сервера. Доступность из вашей сети проверяйте с устройства.
-- Нельзя сменить домен и транспорт из панели.
-- Сайт из папки site одинаков у всех копий. Лучше добавить свои тексты и фото в /var/www/vpnpanel-site:
-  после изменений update.sh сайт не перезаписывает.
-- Настройки лежат в JSON-файле, панель написана на Go (в ТЗ: Rust и SQLite).
-- Исходный код в папке src. Сборка: cd src && CGO_ENABLED=0 go build -o ../vpnpanel
+- Домен и транспорт из панели не меняются.
+- Сайт из `site/` одинаков у всех копий. Лучше добавить свои тексты и фото в `/var/www/vpnpanel-site`:
+  изменённый сайт обновление не перезаписывает.
+
+## Структура
+
+| Путь | Что внутри |
+| --- | --- |
+| `src/` | Панель на Go без внешних библиотек |
+| `site/` | Сайт для маскировки |
+| `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Установка и обслуживание |
+| `vpnpanel` | Готовая сборка для amd64 |
+| `CHANGELOG.md` | История версий |
+
+Сборка и тесты:
+
+```bash
+cd src && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../vpnpanel
+```
+
+Настройки хранятся в JSON-файле. Xray v26.11.9, Hysteria v2.14.0, веб-сервер Caddy из Ubuntu.
