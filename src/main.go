@@ -15,7 +15,7 @@ func main() {
 		dir = "/var/lib/vpnpanel"
 	}
 	if len(os.Args) < 2 {
-		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info")
+		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info | render")
 	}
 	cmd, arg := os.Args[1], ""
 	if len(os.Args) > 2 {
@@ -60,6 +60,8 @@ func main() {
 			newPassword(d)
 			check(save(dir, d))
 			fmt.Println("Перезапустите панель: systemctl restart vpnpanel")
+		case "render":
+			check(render(dir, d))
 		case "info":
 			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
 		case "selftest":

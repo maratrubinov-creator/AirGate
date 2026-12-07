@@ -65,6 +65,23 @@ func qr(s string) template.HTML {
 	return ""
 }
 
+var notFoundPage = "/var/www/vpnpanel-site/404.html"
+
+func notFound(w http.ResponseWriter) {
+	h := w.Header()
+	for _, k := range []string{"Cache-Control", "Content-Security-Policy", "Referrer-Policy", "X-Content-Type-Options"} {
+		h.Del(k)
+	}
+	b, err := os.ReadFile(notFoundPage)
+	if err != nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusNotFound)
+	w.Write(b)
+}
+
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
 func (s *server) show(w http.ResponseWriter, v view) {
@@ -121,12 +138,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		http.NotFound(w, r)
+		notFound(w)
 		return
 	}
 	path, ok := strings.CutPrefix(r.URL.Path, s.base())
 	if !ok {
-		http.NotFound(w, r)
+		notFound(w)
 		return
 	}
 	sess, in := s.session(r)
@@ -224,7 +241,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		http.NotFound(w, r)
+		notFound(w)
 		return
 	}
 	s.main(w, sess, "")

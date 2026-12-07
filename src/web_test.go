@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -65,6 +66,22 @@ func TestFlow(t *testing.T) {
 			t.Fatal("link", l)
 		}
 		t.Log(l)
+	}
+	var cfgTest struct {
+		Inbounds []struct {
+			Port   int
+			Listen string
+		}
+	}
+	rawCfg, _ := os.ReadFile(dir + "/xray.json")
+	json.Unmarshal(rawCfg, &cfgTest)
+	if len(cfgTest.Inbounds) != 2 || cfgTest.Inbounds[0].Port != 443 || cfgTest.Inbounds[1].Listen != "127.0.0.1" {
+		t.Fatal("only 443 may be public")
+	}
+	for _, l := range strings.Split(string(raw), "\n") {
+		if u, _ := url.Parse(l); u.Port() != "443" {
+			t.Fatal("port", l)
+		}
 	}
 	if body := req("GET", base+"device/"+a.ID, nil).Body.String(); strings.Contains(body, "<Телефон>") || !strings.Contains(body, "/s/"+a.Token) {
 		t.Fatal("device page")
