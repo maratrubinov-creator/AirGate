@@ -660,11 +660,11 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
 		add("vision", "VLESS + Vision + REALITY", "запасной профиль, TCP 443", x)
+		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.AWG != nil && awgReady() {
-			_, e := os.Stat("/sys/class/net/" + awgIface)
+			_, e := os.Stat(filepath.Join(sysNet, awgIface))
 			add("awg", "AmneziaWG "+s.data.AWG.Version, fmt.Sprintf("UDP %d", s.data.AWG.Port), e == nil)
 		}
-		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
 			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)

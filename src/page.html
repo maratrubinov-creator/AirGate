@@ -36,7 +36,7 @@ input[type=text],input[type=password],input[type=number],input[type=file],select
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.55rem .9rem;cursor:pointer;white-space:nowrap}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}button.danger{color:var(--bad)}
-.inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
+.inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem}.chip.on{background:var(--soft);font-weight:600}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:17rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}

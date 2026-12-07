@@ -45,6 +45,8 @@ var (
 	keyRe = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=$`)
 )
 
+var sysNet = "/sys/class/net"
+
 func wgKey(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
 
 func clamp(b []byte) []byte {
