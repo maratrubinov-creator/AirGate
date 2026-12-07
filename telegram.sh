@@ -225,12 +225,27 @@ systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx
 systemctl start vpnpanel
 
 step "Проверка"
-sleep 5
+# telemt открывает порты не сразу, поэтому каждый порт ждём до минуты.
+# Если служба за это время остановилась, дальше не ждём.
+wait_port() { # порт
+  local svc
+  for _ in $(seq 30); do
+    [ -z "$(ss -Htln "sport = :$1")" ] || return 0
+    for svc in vpnpanel-telemt nginx; do
+      if systemctl is-failed --quiet "$svc"; then
+        echo "служба $svc остановилась:"
+        journalctl -u "$svc" -n 20 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
+        return 1
+      fi
+    done
+    sleep 2
+  done
+  echo "никто не слушает порт $1 (ждали 60 секунд)"
+  return 1
+}
+for p in 443 8445 8446 18080; do wait_port "$p"; done
 systemctl is-active --quiet vpnpanel-telemt
 systemctl is-active --quiet nginx
-for p in 443 8445 8446 18080; do
-  [ -n "$(ss -Htln "sport = :$p")" ] || { echo "никто не слушает порт $p"; false; }
-done
 for _ in $(seq 15); do page "$WEB" 2>/dev/null && break; sleep 2; done
 page "$WEB"; echo "  $WEB: сайт отвечает (nginx -> Caddy -> telemt)"
 for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
