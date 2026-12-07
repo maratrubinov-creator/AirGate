@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -45,6 +46,8 @@ type view struct {
 	Sub                                     string
 	SubQR                                   template.HTML
 	Links                                   []linkView
+	Nonce                                   string
+	Active                                  int
 }
 
 type linkView struct {
@@ -65,14 +68,12 @@ func qr(s string) template.HTML {
 	return ""
 }
 
-var notFoundPage = "/var/www/vpnpanel-site/404.html"
-
 func notFound(w http.ResponseWriter) {
 	h := w.Header()
 	for _, k := range []string{"Cache-Control", "Content-Security-Policy", "Referrer-Policy", "X-Content-Type-Options"} {
 		h.Del(k)
 	}
-	b, err := os.ReadFile(notFoundPage)
+	b, err := os.ReadFile(filepath.Join(siteDir, "404.html"))
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -82,10 +83,21 @@ func notFound(w http.ResponseWriter) {
 	w.Write(b)
 }
 
+const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
 func (s *server) show(w http.ResponseWriter, v view) {
 	v.Base = s.base()
+	v.Nonce = randHex(16)
+	if v.Data != nil {
+		for _, x := range v.Data.Devices {
+			if !x.Disabled {
+				v.Active++
+			}
+		}
+	}
+	w.Header().Set("Content-Security-Policy", csp+"; script-src 'nonce-"+v.Nonce+"'")
 	if err := page.Execute(w, v); err != nil {
 		log.Print(err)
 	}
@@ -125,7 +137,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+	h.Set("Content-Security-Policy", csp)
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -248,9 +260,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) main(w http.ResponseWriter, sess session, errText string) {
+	active := func(unit string) bool { return exec.Command("systemctl", "is-active", "--quiet", unit).Run() == nil }
 	status := "не работает"
-	if exec.Command("systemctl", "is-active", "--quiet", "vpnpanel-xray").Run() == nil {
+	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || active("vpnpanel-hy2"); {
+	case xray && hy:
 		status = "работает"
+	case xray:
+		status = "без Hysteria"
 	}
 	s.show(w, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})

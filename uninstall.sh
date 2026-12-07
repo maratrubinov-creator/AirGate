@@ -5,8 +5,10 @@ set -u
 [ -e /etc/vpnpanel.installed ] || { echo "install.sh здесь не запускался, ничего не удаляю"; exit 1; }
 read -r -p "Удалить панель, Xray, Caddy и все настройки? Напишите yes: " a
 [ "$a" = yes ] || exit 1
-systemctl disable --now vpnpanel-reload.path vpnpanel vpnpanel-xray 2>/dev/null
-rm -f /etc/systemd/system/vpnpanel*.service /etc/systemd/system/vpnpanel-reload.path
+systemctl disable --now vpnpanel-cert.timer vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-reload.path vpnpanel vpnpanel-xray 2>/dev/null
+rm -f /etc/systemd/system/vpnpanel*.service /etc/systemd/system/vpnpanel-reload.path /etc/systemd/system/vpnpanel-cert.timer /etc/systemd/system/vpnpanel-hy2-reload.path
+rm -f /usr/local/bin/hysteria /usr/local/sbin/vpnpanel-hy2-reload
+rm -rf /var/lib/vpnpanel-cert /usr/local/sbin/vpnpanel-cert /etc/sysctl.d/90-vpnpanel.conf
 rm -f /usr/local/sbin/vpnpanel-reload /usr/local/bin/vpnpanel
 systemctl daemon-reload
 if [ -x /usr/local/bin/xray ]; then

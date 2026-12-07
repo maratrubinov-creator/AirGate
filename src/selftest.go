@@ -25,8 +25,12 @@ func selftest(d *Data) error {
 		return fmt.Errorf("нет включённых устройств")
 	}
 	failed := 0
-	for _, p := range []string{"основной", "запасной"} {
-		if err := try(d, dev.UUID, p == "основной"); err != nil {
+	profiles := []string{"основной", "запасной"}
+	if hy2Ready() {
+		profiles = append(profiles, "Hysteria 2")
+	}
+	for _, p := range profiles {
+		if err := try(d, dev, p); err != nil {
 			fmt.Printf("  %s профиль: НЕ РАБОТАЕТ: %v\n", p, err)
 			failed++
 		} else {
@@ -39,7 +43,8 @@ func selftest(d *Data) error {
 	return nil
 }
 
-func try(d *Data, uuid string, main bool) error {
+func try(d *Data, dev *Device, profile string) error {
+	uuid := dev.UUID
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -49,16 +54,17 @@ func try(d *Data, uuid string, main bool) error {
 	enc := "none"
 	stream := m{"network": "raw", "security": "reality", "realitySettings": m{
 		"serverName": d.Domain, "fingerprint": d.Fingerprint, "password": d.RealityPub, "shortId": d.ShortID}}
-	if main {
+	if profile == "основной" {
 		enc = encryption(d)
 		stream["network"] = "xhttp"
 		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": "stream-one"}
 	}
+	out := m{"protocol": "vless", "streamSettings": stream, "settings": m{
+		"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}
 	c := m{
-		"log":      m{"loglevel": "warning"},
-		"inbounds": []m{{"listen": "127.0.0.1", "port": port, "protocol": "http"}},
-		"outbounds": []m{{"protocol": "vless", "streamSettings": stream, "settings": m{
-			"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}},
+		"log":       m{"loglevel": "warning"},
+		"inbounds":  []m{{"listen": "127.0.0.1", "port": port, "protocol": "http"}},
+		"outbounds": []m{out},
 	}
 	dir, err := os.MkdirTemp("", "selftest")
 	if err != nil {
@@ -67,10 +73,16 @@ func try(d *Data, uuid string, main bool) error {
 	defer os.RemoveAll(dir)
 	b, _ := json.Marshal(c)
 	f := filepath.Join(dir, "client.json")
+	bin, args := xrayBin(), []string{"run", "-c", f}
+	if profile == "Hysteria 2" {
+		b, f = hy2Client(d, dev, port), filepath.Join(dir, "client.yaml")
+		bin, args = hy2Bin(), []string{"client", "-c", f}
+	}
 	if err := os.WriteFile(f, b, 0o600); err != nil {
 		return err
 	}
-	cmd := exec.Command(xrayBin(), "run", "-c", f)
+	cmd := exec.Command(bin, args...)
+	cmd.Env = append(os.Environ(), "HYSTERIA_DISABLE_UPDATE_CHECK=1")
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Start(); err != nil {
 		return err

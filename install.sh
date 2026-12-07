@@ -174,7 +174,12 @@ for _ in $(seq 60); do
 done
 [ -n "$OK" ] || { echo "Сертификат не получен. Проверьте A-запись и порт 80. Журнал:"; journalctl -u caddy -n 30 --no-pager; false; }
 
-step "Самопроверка обоих профилей"
+step "Hysteria 2"
+setup_hysteria "$DOMAIN" "$HERE"
+panel render
+start_hysteria
+
+step "Самопроверка трёх профилей"
 systemctl restart vpnpanel-xray
 sleep 2
 if panel selftest; then

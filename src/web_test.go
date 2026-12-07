@@ -17,6 +17,9 @@ func TestFlow(t *testing.T) {
 	stub := dir + "/xray"
 	os.WriteFile(stub, []byte("#!/bin/sh\nexit 0\n"), 0o755)
 	t.Setenv("XRAY_BIN", stub)
+	certDir = dir
+	os.WriteFile(dir+"/cert.pem", nil, 0o600)
+	os.WriteFile(dir+"/key.pem", nil, 0o600)
 	d := NewData("example.org", "pw")
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
@@ -62,7 +65,7 @@ func TestFlow(t *testing.T) {
 	}
 	for _, l := range strings.Split(string(raw), "\n") {
 		u, err := url.Parse(l)
-		if err != nil || u.User.Username() != a.UUID || u.Query().Get("sni") != "example.org" {
+		if err != nil || !strings.Contains(u.User.String(), a.UUID) || u.Query().Get("sni") != "example.org" {
 			t.Fatal("link", l)
 		}
 		t.Log(l)
@@ -93,6 +96,18 @@ func TestFlow(t *testing.T) {
 	}
 	if req("GET", "/s/"+a.Token, nil).Code != 404 || req("GET", "/s/"+b.Token, nil).Code != 200 {
 		t.Fatal("subscription after revoke")
+	}
+	if n := len(links(s.data, a)); n != 3 {
+		t.Fatal("links", n)
+	}
+	hy, _ := os.ReadFile(dir + "/hy2.yaml")
+	if strings.Contains(string(hy), a.UUID) || !strings.Contains(string(hy), b.UUID) || !strings.Contains(string(hy), "userpass") {
+		t.Fatal("hysteria revoke")
+	}
+	off := *s.data
+	off.Devices = []Device{{ID: "aa", UUID: "u", Disabled: true}}
+	if c := string(hy2Config(&off)); !strings.Contains(c, "nobody") || strings.Contains(c, `"aa"`) {
+		t.Fatal("hysteria without users")
 	}
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})

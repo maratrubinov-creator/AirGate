@@ -87,7 +87,10 @@ func render(dir string, d *Data) error {
 	if out, err := exec.Command(xrayBin(), "run", "-test", "-c", test).CombinedOutput(); err != nil {
 		return fmt.Errorf("Xray rejected the config: %s", strings.TrimSpace(string(out)))
 	}
-	return os.Rename(tmp, filepath.Join(dir, "xray.json"))
+	if err := os.Rename(tmp, filepath.Join(dir, "xray.json")); err != nil {
+		return err
+	}
+	return renderHy2(dir, d)
 }
 
 type link struct{ Title, URL string }
@@ -104,11 +107,15 @@ func links(d *Data, x Device) []link {
 			RawQuery: strings.ReplaceAll(q.Encode(), "+", "%20"), Fragment: x.Name + " " + title}
 		return link{title, u.String()}
 	}
-	return []link{
+	out := []link{
 		mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
 			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"),
 		mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"),
 	}
+	if hy2Ready() {
+		out = append(out, link{"Hysteria 2", hy2Link(d, x)})
+	}
+	return out
 }
 
 func subscription(d *Data, x Device) string {
