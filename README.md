@@ -11,10 +11,10 @@
     cat ~/.ssh/vpnpanel.pub
 
 Добавьте показанную строку в GitHub: репозиторий → Settings → Deploy keys → Add deploy key.
-Галочку "Allow write access" не ставьте. Затем (ЛОГИН замените на свой):
+Галочку "Allow write access" не ставьте. Затем:
 
     sudo apt-get update && sudo apt-get install -y git
-    GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:ЛОГИН/vpnpanel.git
+    GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
     sudo bash vpnpanel/install.sh ваш.домен
 
 При первом подключении SSH спросит про отпечаток github.com. Сверьте его с отпечатком из документации GitHub и ответьте yes.
