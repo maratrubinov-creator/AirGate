@@ -1,4 +1,6 @@
-<!doctype html>
+{{define "theme"}}<details class="menu"><summary>{{.ThemeTitle}}</summary>
+<form method="post" action="{{.Base}}theme"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
+</details>{{end}}<!doctype html>
 <html lang="ru" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
@@ -14,7 +16,13 @@
 :root[data-theme=ocean]{color-scheme:dark;--bg:#08141f;--card:#0f2030;--text:#e6f2fb;--muted:#8aa6bd;--line:#1d3548;--accent:#38bdf8;--on:#04202f;--soft:#12304a;--ok:#34d399}
 :root[data-theme=forest]{color-scheme:dark;--bg:#0c1410;--card:#142019;--text:#e8f3ea;--muted:#8fab98;--line:#243529;--accent:#6ccf7f;--on:#07210f;--soft:#1b3323;--ok:#e3c34a}
 :root[data-theme=sunset]{color-scheme:light;--bg:#fdf3ec;--card:#fffaf6;--text:#33211c;--muted:#8a6a60;--line:#f0ddd1;--accent:#d2492a;--on:#fff;--soft:#fbe5da;--ok:#1d8a5f}
-.themes{display:flex;flex-wrap:wrap;gap:.5rem}.themes button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);font-weight:600}
+.actions{display:flex;gap:.5rem;align-items:center}
+.menu{position:relative}.menu summary{list-style:none;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.55rem .9rem;font-weight:400;white-space:nowrap}
+.menu summary::-webkit-details-marker{display:none}.menu summary::after{content:" ▾";color:var(--muted)}.menu[open] summary{margin:0}
+.menu form{position:absolute;right:0;top:calc(100% + .35rem);z-index:2;min-width:10rem;display:grid;gap:.15rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem;box-shadow:0 8px 24px #0003}
+.menu button{border:0;text-align:left}.menu button[aria-pressed=true]{background:var(--soft);font-weight:600}
+.tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin-bottom:1.25rem}
+.tabs a{padding:.6rem .9rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a[aria-current]{color:var(--text);border-color:var(--accent);font-weight:600}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
 h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.75rem .25rem .6rem}
@@ -43,10 +51,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .login{max-width:21rem;margin:18vh auto 0}
 .cols>div{min-width:0}
 @media(min-width:900px){
-main{max-width:72rem;padding:2rem 2rem 3rem}
+main{max-width:60rem;padding:2rem 2rem 3rem}
 .load{grid-template-columns:repeat(4,1fr)}
-.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 1.5rem;align-items:start}
-.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
 }
 </style>
@@ -61,9 +68,9 @@ main{max-width:72rem;padding:2rem 2rem 3rem}
 <button class="primary">Войти</button>
 </form>
 {{else if .Device}}
-<div class="top"><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>
+<div class="top"><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div>{{template "theme" .}}</div>
 {{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
-<div class="cols even">
+<div class="cols">
 <div>
 <div class="card">
 <div class="qr">{{.SubQR}}</div>
@@ -91,8 +98,10 @@ main{max-width:72rem;padding:2rem 2rem 3rem}
 {{else}}
 <div class="top">
 <div><h1>Панель</h1><div class="muted">{{.Data.Domain}}</div></div>
-<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form>
+<div class="actions">{{template "theme" .}}<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form></div>
 </div>
+<nav class="tabs">{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}</nav>
+{{if eq .Tab "server"}}
 <div class="stats">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
 <div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>устройств включено</span></div>
@@ -104,9 +113,18 @@ main{max-width:72rem;padding:2rem 2rem 3rem}
 <div class="card"><span class="muted">Диск (ROM)</span><b id="disk">…</b><small id="disk-d"></small><div class="bar"><i id="g-disk"></i></div></div>
 <div class="card"><span class="muted">Сеть</span><b id="rx">…</b><small id="tx"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-rx"/><polyline class="tx" id="g-tx"/></svg></div>
 </div>
-<div class="cols">
-<div>
-<h2>Устройства</h2>
+{{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
+{{else if eq .Tab "settings"}}
+<h2 class="first">Маскировка и ключи</h2>
+<div class="card">
+<div class="stack">
+<form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
+<form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
+</div>
+</div>
+<h2>Резервная копия</h2>
+<form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+{{else}}
 {{if .Data.Devices}}<div class="card list">
 {{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
 <div class="avatar">{{printf "%.1s" .Name}}</div>
@@ -117,27 +135,11 @@ main{max-width:72rem;padding:2rem 2rem 3rem}
 <form class="card inline" method="post" action="{{.Base}}add" style="margin-top:.75rem">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового устройства" maxlength="40" required><button class="primary">Добавить</button>
 </form>
-</div>
-<div>
-<h2>Настройки</h2>
-<details class="card"><summary>Оформление</summary>
-<form class="themes" method="post" action="{{.Base}}theme"><input type="hidden" name="csrf" value="{{.CSRF}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
-</details>
-<details class="card"><summary>Маскировка и ключи</summary>
-<div class="stack">
-<form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
-<form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
-</div>
-</details>
-<details class="card"><summary>Резервная копия</summary>
-<form class="stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
-</details>
-{{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
-</div>
-</div>
+{{end}}
 {{end}}
 </main>
 <script nonce="{{.Nonce}}">
+document.addEventListener('click',function(e){var m=document.querySelector('.menu[open]');if(m&&!m.contains(e.target))m.open=false});
 document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
 var t=document.getElementById(b.dataset.copy),old=b.textContent;
 function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}
