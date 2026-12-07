@@ -117,7 +117,7 @@ While the proxies are on, nginx takes port 443 and routes connections by server 
 
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.
-- The protocol switches have not been tested on a server yet.
+- The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
 - The self-test runs inside the server. Check reachability from your own network with a device.
 - The domain and the transport cannot be changed from the panel.
