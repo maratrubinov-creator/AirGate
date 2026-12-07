@@ -1,0 +1,95 @@
+package main
+
+import (
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func TestFlow(t *testing.T) {
+	dir := t.TempDir()
+	stub := dir + "/xray"
+	os.WriteFile(stub, []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	t.Setenv("XRAY_BIN", stub)
+	d := NewData("example.org", "pw")
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	s := &server{dir: dir, data: d, sessions: map[string]session{}}
+	var cookie *http.Cookie
+	req := func(method, path string, form url.Values) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w
+	}
+	base := s.base()
+	if req("GET", "/", nil).Code != 404 || req("GET", "/admin", nil).Code != 404 {
+		t.Fatal("panel must be hidden")
+	}
+	if w := req("POST", base+"add", url.Values{"name": {"x"}}); len(s.data.Devices) != 0 || !strings.Contains(w.Body.String(), "Вход") {
+		t.Fatal("anonymous add")
+	}
+	if w := req("POST", base+"login", url.Values{"password": {"bad"}}); len(w.Result().Cookies()) != 0 {
+		t.Fatal("bad password accepted")
+	}
+	cookie = req("POST", base+"login", url.Values{"password": {"pw"}}).Result().Cookies()[0]
+	if req("POST", base+"add", url.Values{"name": {"x"}, "csrf": {"no"}}).Code != 403 {
+		t.Fatal("csrf")
+	}
+	body := req("GET", base, nil).Body.String()
+	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]
+	req("POST", base+"add", url.Values{"name": {"<Телефон> #1"}, "csrf": {csrf}})
+	req("POST", base+"add", url.Values{"name": {"Ноутбук"}, "csrf": {csrf}})
+	if len(s.data.Devices) != 2 {
+		t.Fatal("add")
+	}
+	a, b := s.data.Devices[0], s.data.Devices[1]
+	w := req("GET", "/s/"+a.Token, nil)
+	raw, err := base64.StdEncoding.DecodeString(w.Body.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(string(raw), "\n") {
+		u, err := url.Parse(l)
+		if err != nil || u.User.Username() != a.UUID || u.Query().Get("sni") != "example.org" {
+			t.Fatal("link", l)
+		}
+		t.Log(l)
+	}
+	if body := req("GET", base+"device/"+a.ID, nil).Body.String(); strings.Contains(body, "<Телефон>") || !strings.Contains(body, "/s/"+a.Token) {
+		t.Fatal("device page")
+	}
+	req("POST", base+"toggle", url.Values{"id": {a.ID}, "csrf": {csrf}})
+	cfg, _ := os.ReadFile(dir + "/xray.json")
+	if strings.Contains(string(cfg), a.UUID) || !strings.Contains(string(cfg), b.UUID) {
+		t.Fatal("revoke must remove only that key")
+	}
+	if req("GET", "/s/"+a.Token, nil).Code != 404 || req("GET", "/s/"+b.Token, nil).Code != 200 {
+		t.Fatal("subscription after revoke")
+	}
+	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
+	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
+	after, _ := os.ReadFile(dir + "/xray.json")
+	if len(s.data.Devices) != 2 || string(after) != string(cfg) {
+		t.Fatal("rejected config must not be applied")
+	}
+	if got, err := load(dir); err != nil || len(got.Devices) != 2 {
+		t.Fatal("reload", err)
+	}
+	for i := 0; i < 5; i++ {
+		req("POST", base+"login", url.Values{"password": {"bad"}})
+	}
+	if !strings.Contains(req("POST", base+"login", url.Values{"password": {"pw"}}).Body.String(), "Слишком много") {
+		t.Fatal("no throttle")
+	}
+}

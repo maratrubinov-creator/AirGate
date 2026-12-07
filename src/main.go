@@ -1,0 +1,78 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+)
+
+func main() {
+	dir := os.Getenv("VPNPANEL_DIR")
+	if dir == "" {
+		dir = "/var/lib/vpnpanel"
+	}
+	if len(os.Args) < 2 {
+		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info")
+	}
+	cmd, arg := os.Args[1], ""
+	if len(os.Args) > 2 {
+		arg = os.Args[2]
+	}
+	check := func(err error) {
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	newPassword := func(d *Data) {
+		p := randHex(10)
+		d.SetPassword(p)
+		fmt.Println("Пароль:", p)
+	}
+	switch cmd {
+	case "init":
+		if _, err := os.Stat(dir + "/data.json"); err == nil {
+			log.Fatal("настройки уже есть")
+		}
+		d := NewData(arg, "")
+		d.Devices = []Device{{ID: randHex(4), Name: "Первое устройство", UUID: newUUID(), Token: randHex(16)}}
+		newPassword(d)
+		check(d.Validate())
+		check(render(dir, d))
+		check(save(dir, d))
+		fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+	case "restore":
+		b, err := os.ReadFile(arg)
+		check(err)
+		d := &Data{}
+		check(json.Unmarshal(b, d))
+		check(d.Validate())
+		check(render(dir, d))
+		check(save(dir, d))
+		fmt.Printf("Восстановлено. Пароль прежний.\nАдрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+	default:
+		d, err := load(dir)
+		check(err)
+		switch cmd {
+		case "passwd":
+			newPassword(d)
+			check(save(dir, d))
+			fmt.Println("Перезапустите панель: systemctl restart vpnpanel")
+		case "info":
+			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+		case "selftest":
+			check(selftest(d))
+		case "serve":
+			s := &server{dir: dir, data: d, sessions: map[string]session{}}
+			addr := "127.0.0.1:2096"
+			hs := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 5 * time.Second,
+				ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
+			log.Print("listening on ", addr)
+			check(hs.ListenAndServe())
+		default:
+			log.Fatal("unknown command")
+		}
+	}
+}

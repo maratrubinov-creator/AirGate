@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Панель</title>
+<style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem}
+input,select,button{font:inherit;padding:.5rem .7rem;margin:.2rem 0}.row{display:flex;gap:.5rem;align-items:center;justify-content:space-between;border-bottom:1px solid #8884;padding:.4rem 0}
+.row form{margin:0}.off{opacity:.5}.err{color:#d33}textarea{width:100%;box-sizing:border-box;height:5rem;font:12px monospace}
+svg{width:100%;max-width:20rem;height:auto;background:#fff}pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
+</style></head><body>
+{{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+{{if .Login}}
+<form method="post" action="{{.Base}}login"><h2>Вход</h2><input type="password" name="password" required autocomplete="current-password"> <button>Войти</button></form>
+{{else if .Device}}
+<p><a href="{{.Base}}">← Назад</a></p><h2>{{.Device.Name}}</h2>
+{{if .Device.Disabled}}<p class="err">Устройство отключено: ссылки не работают.</p>{{end}}
+<h3>Подписка (рекомендуется)</h3>{{.SubQR}}<textarea readonly>{{.Sub}}</textarea>
+{{range .Links}}<details><summary>Профиль: {{.Title}}</summary>{{.QR}}<textarea readonly>{{.URL}}</textarea></details>{{end}}
+<h3>Удалить</h3><form method="post" action="{{.Base}}delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><label><input type="checkbox" name="sure" value="yes" required> да, удалить</label> <button>Удалить</button></form>
+{{else}}
+<h2>Устройства</h2><p>VPN {{.Status}} · {{.Data.Domain}}</p>
+{{range .Data.Devices}}<div class="row"><a class="{{if .Disabled}}off{{end}}" href="{{$.Base}}device/{{.ID}}">{{.Name}}</a>
+<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button>{{if .Disabled}}Включить{{else}}Отключить{{end}}</button></form></div>{{end}}
+<form method="post" action="{{.Base}}add"><input type="hidden" name="csrf" value="{{.CSRF}}"><input name="name" placeholder="Имя устройства" maxlength="40" required> <button>Добавить</button></form>
+<details><summary>Настройки</summary>
+<form method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}">Отпечаток браузера <select name="fp">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select> <button>Применить</button></form>
+<form method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><input type="checkbox" name="sure" value="yes" required> сменить ключи (обновите потом подписку на устройствах)</label> <button>Сменить</button></form>
+<form method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Скачать настройки</button> (в файле секретные ключи)</form>
+</details>
+{{if .Log}}<details><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
+<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form>
+{{end}}
+</body></html>
