@@ -1,0 +1,116 @@
+package main
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+const (
+	portMain   = 443
+	portBackup = 8443
+	siteAddr   = "127.0.0.1:8444"
+)
+
+type m = map[string]any
+
+func decryption(d *Data) string { return "mlkem768x25519plus.native.600s." + d.EncPriv }
+func encryption(d *Data) string { return "mlkem768x25519plus.native.0rtt." + d.EncPub }
+
+func reality(d *Data) m {
+	return m{"target": siteAddr, "serverNames": []string{d.Domain}, "privateKey": d.RealityPriv, "shortIds": []string{d.ShortID}}
+}
+
+func serverConfig(d *Data) []byte {
+	users := []m{}
+	for _, x := range d.Devices {
+		if !x.Disabled {
+			users = append(users, m{"id": x.UUID, "email": x.ID, "flow": "xtls-rprx-vision"})
+		}
+	}
+	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
+	c := m{
+		"log": m{"loglevel": "warning", "access": "none", "error": "/var/log/vpnpanel/xray-error.log"},
+		"inbounds": []m{
+			{"tag": "xhttp", "port": portMain, "protocol": "vless", "sniffing": sniff,
+				"settings": m{"users": users, "decryption": decryption(d)},
+				"streamSettings": m{"network": "xhttp", "security": "reality", "realitySettings": reality(d),
+					"xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"}}},
+			{"tag": "vision", "port": portBackup, "protocol": "vless", "sniffing": sniff,
+				"settings":       m{"users": users, "decryption": "none"},
+				"streamSettings": m{"network": "raw", "security": "reality", "realitySettings": reality(d)}},
+		},
+		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
+		// VPN clients must not reach services bound to the server itself.
+		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
+	}
+	b, _ := json.MarshalIndent(c, "", "  ")
+	return b
+}
+
+func xrayBin() string {
+	if v := os.Getenv("XRAY_BIN"); v != "" {
+		return v
+	}
+	return "/usr/local/bin/xray"
+}
+
+// render validates the config with Xray before replacing the live one.
+// systemd watches the live file and restarts Xray when it changes.
+func render(dir string, d *Data) error {
+	tmp := filepath.Join(dir, "xray.candidate.json")
+	if err := os.WriteFile(tmp, serverConfig(d), 0o640); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, 0o640); err != nil {
+		return err
+	}
+	// The test must not open the live error log, so it logs to stderr.
+	test := filepath.Join(dir, "xray.test.json")
+	var c m
+	json.Unmarshal(serverConfig(d), &c)
+	c["log"] = m{"loglevel": "warning"}
+	b, _ := json.Marshal(c)
+	if err := os.WriteFile(test, b, 0o600); err != nil {
+		return err
+	}
+	defer os.Remove(test)
+	if out, err := exec.Command(xrayBin(), "run", "-test", "-c", test).CombinedOutput(); err != nil {
+		return fmt.Errorf("Xray rejected the config: %s", strings.TrimSpace(string(out)))
+	}
+	return os.Rename(tmp, filepath.Join(dir, "xray.json"))
+}
+
+type link struct{ Title, URL string }
+
+func links(d *Data, x Device) []link {
+	mk := func(port int, q url.Values, title string) link {
+		q.Set("security", "reality")
+		q.Set("flow", "xtls-rprx-vision")
+		q.Set("sni", d.Domain)
+		q.Set("fp", d.Fingerprint)
+		q.Set("pbk", d.RealityPub)
+		q.Set("sid", d.ShortID)
+		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, port),
+			RawQuery: strings.ReplaceAll(q.Encode(), "+", "%20"), Fragment: x.Name + " " + title}
+		return link{title, u.String()}
+	}
+	return []link{
+		mk(portMain, url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {"stream-one"},
+			"encryption": {encryption(d)}, "extra": {`{"xmux":{"maxConnections":2}}`}}, "основной"),
+		mk(portBackup, url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"),
+	}
+}
+
+func subscription(d *Data, x Device) string {
+	var s []string
+	for _, l := range links(d, x) {
+		s = append(s, l.URL)
+	}
+	return base64.StdEncoding.EncodeToString([]byte(strings.Join(s, "\n")))
+}

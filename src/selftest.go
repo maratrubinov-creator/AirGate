@@ -1,0 +1,91 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+)
+
+// selftest starts a temporary Xray client and loads a page through each profile.
+func selftest(d *Data) error {
+	var dev *Device
+	for i := range d.Devices {
+		if !d.Devices[i].Disabled {
+			dev = &d.Devices[i]
+			break
+		}
+	}
+	if dev == nil {
+		return fmt.Errorf("нет включённых устройств")
+	}
+	failed := 0
+	for _, p := range []string{"основной", "запасной"} {
+		if err := try(d, dev.UUID, p == "основной"); err != nil {
+			fmt.Printf("  %s профиль: НЕ РАБОТАЕТ: %v\n", p, err)
+			failed++
+		} else {
+			fmt.Printf("  %s профиль: работает\n", p)
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("не прошло профилей: %d", failed)
+	}
+	return nil
+}
+
+func try(d *Data, uuid string, main bool) error {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+	enc, srvPort := "none", portBackup
+	stream := m{"network": "raw", "security": "reality", "realitySettings": m{
+		"serverName": d.Domain, "fingerprint": d.Fingerprint, "password": d.RealityPub, "shortId": d.ShortID}}
+	if main {
+		enc, srvPort = encryption(d), portMain
+		stream["network"] = "xhttp"
+		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": "stream-one"}
+	}
+	c := m{
+		"log":      m{"loglevel": "warning"},
+		"inbounds": []m{{"listen": "127.0.0.1", "port": port, "protocol": "http"}},
+		"outbounds": []m{{"protocol": "vless", "streamSettings": stream, "settings": m{
+			"address": "127.0.0.1", "port": srvPort, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}},
+	}
+	dir, err := os.MkdirTemp("", "selftest")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	b, _ := json.Marshal(c)
+	f := filepath.Join(dir, "client.json")
+	if err := os.WriteFile(f, b, 0o600); err != nil {
+		return err
+	}
+	cmd := exec.Command(xrayBin(), "run", "-c", f)
+	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	defer func() { cmd.Process.Kill(); cmd.Wait() }()
+	time.Sleep(time.Second)
+	proxy, _ := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", port))
+	hc := &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: http.ProxyURL(proxy)}}
+	r, err := hc.Get("https://www.gstatic.com/generate_204")
+	if err != nil {
+		return err
+	}
+	r.Body.Close()
+	if r.StatusCode != 204 {
+		return fmt.Errorf("HTTP %d", r.StatusCode)
+	}
+	return nil
+}

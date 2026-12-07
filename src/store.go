@@ -1,0 +1,149 @@
+package main
+
+import (
+	"crypto/ecdh"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+)
+
+type Device struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	UUID     string `json:"uuid"`
+	Token    string `json:"token"`
+	Disabled bool   `json:"disabled"`
+}
+
+type Data struct {
+	Version     int      `json:"version"`
+	Domain      string   `json:"domain"`
+	PanelPath   string   `json:"panel_path"`
+	PassSalt    string   `json:"pass_salt"`
+	PassHash    string   `json:"pass_hash"`
+	RealityPriv string   `json:"reality_private"`
+	RealityPub  string   `json:"reality_public"`
+	ShortID     string   `json:"short_id"`
+	EncPriv     string   `json:"enc_private"`
+	EncPub      string   `json:"enc_public"`
+	XHTTPPath   string   `json:"xhttp_path"`
+	Fingerprint string   `json:"fingerprint"`
+	Devices     []Device `json:"devices"`
+}
+
+var fingerprints = []string{"firefox", "chrome", "safari", "edge"}
+
+var (
+	domainRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+	hexRe    = regexp.MustCompile(`^[0-9a-f]+$`)
+)
+
+func randBytes(n int) []byte {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return b
+}
+
+func randHex(n int) string { return hex.EncodeToString(randBytes(n)) }
+
+func newUUID() string {
+	b := randBytes(16)
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+func x25519() (priv, pub string) {
+	k, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		panic(err)
+	}
+	e := base64.RawURLEncoding
+	return e.EncodeToString(k.Bytes()), e.EncodeToString(k.PublicKey().Bytes())
+}
+
+func hashPassword(pass, salt string) string {
+	k, err := pbkdf2.Key(sha256.New, pass, []byte(salt), 600000, 32)
+	if err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(k)
+}
+
+func (d *Data) SetPassword(p string) {
+	d.PassSalt = randHex(16)
+	d.PassHash = hashPassword(p, d.PassSalt)
+}
+
+func (d *Data) CheckPassword(p string) bool {
+	return subtle.ConstantTimeCompare([]byte(hashPassword(p, d.PassSalt)), []byte(d.PassHash)) == 1
+}
+
+func (d *Data) RotateKeys() {
+	d.RealityPriv, d.RealityPub = x25519()
+	d.EncPriv, d.EncPub = x25519()
+	d.ShortID = randHex(8)
+	d.XHTTPPath = "/" + randHex(8)
+}
+
+func NewData(domain, password string) *Data {
+	d := &Data{Version: 1, Domain: domain, PanelPath: randHex(12), Fingerprint: "firefox"}
+	d.SetPassword(password)
+	d.RotateKeys()
+	return d
+}
+
+// Validate rejects values that could break the generated configs.
+func (d *Data) Validate() error {
+	if d.Version != 1 || !domainRe.MatchString(d.Domain) || !hexRe.MatchString(d.PanelPath) {
+		return errors.New("invalid version, domain or panel path")
+	}
+	if d.PassHash == "" || d.RealityPriv == "" || d.EncPriv == "" || !hexRe.MatchString(d.ShortID) {
+		return errors.New("missing keys")
+	}
+	for _, x := range d.Devices {
+		if !hexRe.MatchString(x.ID) || !hexRe.MatchString(x.Token) || x.UUID == "" {
+			return errors.New("invalid device")
+		}
+	}
+	return nil
+}
+
+func load(dir string) (*Data, error) {
+	b, err := os.ReadFile(filepath.Join(dir, "data.json"))
+	if err != nil {
+		return nil, err
+	}
+	d := &Data{}
+	if err := json.Unmarshal(b, d); err != nil {
+		return nil, err
+	}
+	return d, d.Validate()
+}
+
+func writeAtomic(path string, b []byte, mode os.FileMode) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, b, mode); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+func save(dir string, d *Data) error {
+	b, _ := json.MarshalIndent(d, "", "  ")
+	return writeAtomic(filepath.Join(dir, "data.json"), b, 0o600)
+}
