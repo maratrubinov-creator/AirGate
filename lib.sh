@@ -119,6 +119,8 @@ StartLimitIntervalSec=0
 User=vpnpanel-xray
 SupplementaryGroups=vpnpanel
 Environment=HYSTERIA_DISABLE_UPDATE_CHECK=1
+# Первая строка "# off" означает, что Hysteria выключена в панели.
+ExecCondition=/bin/sh -c '! grep -qx "# off" /var/lib/vpnpanel/hy2.yaml'
 ExecStart=/usr/local/bin/hysteria server -c /var/lib/vpnpanel/hy2.yaml
 Restart=on-failure
 RestartSec=2

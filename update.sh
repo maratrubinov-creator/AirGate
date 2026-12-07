@@ -67,7 +67,7 @@ sleep 3
 curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
   --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/"
 
-echo "== Самопроверка трёх профилей на порту 443"
+echo "== Самопроверка включённых профилей на порту 443"
 panel selftest
 
 trap - ERR

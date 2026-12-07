@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 )
 
 type Device struct {
@@ -41,6 +42,19 @@ type Data struct {
 	TgWeb       string   `json:"telegram_web,omitempty"` // empty: Telegram proxies are off
 	TgTLS       string   `json:"telegram_tls,omitempty"`
 	TgIP        string   `json:"telegram_ip,omitempty"`
+	Off         []string `json:"off_protocols,omitempty"`
+}
+
+// Protocols that can be switched off in the panel. Everything is on by default.
+var protocols = []string{"xhttp", "vision", "hy2", "tgweb", "tgtls"}
+
+func (d *Data) On(p string) bool { return !slices.Contains(d.Off, p) }
+
+func (d *Data) SetProtocol(p string, on bool) {
+	d.Off = slices.DeleteFunc(slices.Clone(d.Off), func(x string) bool { return x == p })
+	if !on {
+		d.Off = append(d.Off, p)
+	}
 }
 
 var fingerprints = []string{"firefox", "chrome", "safari", "edge"}

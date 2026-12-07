@@ -76,8 +76,8 @@ type view struct {
 }
 
 type service struct {
-	Name, About string
-	OK          bool
+	ID, Name, About string
+	On, OK          bool
 }
 
 type linkView struct {
@@ -293,6 +293,11 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					d.Devices = slices.DeleteFunc(d.Devices, func(x Device) bool { return x.ID == id })
 				})
 			}
+		case "protocol":
+			p, on := r.PostFormValue("p"), r.PostFormValue("on")
+			if slices.Contains(protocols, p) && (on == "1" || on == "0") {
+				err = s.apply(func(d *Data) { d.SetProtocol(p, on == "1") })
+			}
 		case "fingerprint":
 			if f := r.PostFormValue("fp"); slices.Contains(fingerprints, f) {
 				err = s.apply(func(d *Data) { d.Fingerprint = f })
@@ -320,7 +325,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if path == "add" || path == "toggle" || path == "delete" {
 			to += "devices"
 		}
-		if path == "fingerprint" || path == "rotate" {
+		if path == "fingerprint" || path == "rotate" || path == "protocol" {
 			to += "protocols"
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
@@ -361,7 +366,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab, errText string) {
 	active := func(unit string) bool { return exec.Command("systemctl", "is-active", "--quiet", unit).Run() == nil }
 	status := "не работает"
-	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || active("vpnpanel-hy2"); {
+	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || !s.data.On("hy2") || active("vpnpanel-hy2"); {
 	case xray && hy:
 		status = "работает"
 	case xray:
@@ -369,17 +374,18 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	}
 	var services []service
 	if tab == "protocols" {
-		x, h := active("vpnpanel-xray"), active("vpnpanel-hy2")
-		services = []service{
-			{"VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x},
-			{"VLESS + Vision + REALITY", "запасной профиль, TCP 443", x},
-			{"Hysteria 2", "UDP 443", hy2Ready() && h},
+		add := func(id, name, about string, running bool) {
+			on := s.data.On(id)
+			services = append(services, service{id, name, about, on, on && running})
 		}
+		x := active("vpnpanel-xray")
+		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
+		add("vision", "VLESS + Vision + REALITY", "запасной профиль, TCP 443", x)
+		add("hy2", "Hysteria 2", "UDP 443", hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
-			services = append(services,
-				service{"Telegram web proxy", s.data.TgWeb + ", TCP 443", t},
-				service{"MTProto Fake TLS", s.data.TgTLS + ", TCP 443", t})
+			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
+			add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
 		}
 	}
 	s.show(w, r, view{Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,

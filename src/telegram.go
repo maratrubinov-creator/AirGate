@@ -54,21 +54,26 @@ func (d *Data) SetTelegram(web, tls, ip string) error {
 
 func telemtConfig(d *Data) []byte {
 	var users, profiles strings.Builder
-	add := func(name, secret string) {
-		fmt.Fprintf(&users, "%q = %q\n", name, secret)
+	user := func(name, secret string) { fmt.Fprintf(&users, "%q = %q\n", name, secret) }
+	profile := func(name string) {
 		fmt.Fprintf(&profiles, "\n[[web.vhosts.profiles]]\nuser = %q\nsecret_mode = \"dd\"\n", name)
 	}
 	n := 0
 	for _, x := range d.Devices {
 		if !x.Disabled {
-			add(x.ID, tgSecret(x))
+			user(x.ID, tgSecret(x))
+			if d.On("tgweb") {
+				profile(x.ID)
+			}
 			n++
 		}
 	}
-	if n == 0 {
-		// telemt refuses an empty list, so keep one secret nobody is given.
+	// telemt refuses empty lists, so keep one secret nobody is given. With the
+	// web proxy off it is the only web profile, and the site stays up.
+	if n == 0 || !d.On("tgweb") {
 		h := sha256.Sum256([]byte("telegram-nobody:" + d.EncPriv))
-		add("nobody", hex.EncodeToString(h[:16]))
+		user("nobody", hex.EncodeToString(h[:16]))
+		profile("nobody")
 	}
 	var b bytes.Buffer
 	fmt.Fprintf(&b, `# Создаётся панелью, правки будут перезаписаны.
@@ -79,7 +84,7 @@ log_level = "normal"
 [general.modes]
 classic = false
 secure = true
-tls = true
+tls = %t
 
 [general.links]
 show = []
@@ -134,7 +139,7 @@ directory = %q
 index = "index.html"
 %s
 [access.users]
-%s`, tgTLSPort, tgTLSPort, tgWebPort, d.TgTLS, d.TgWeb, d.TgIP, siteDir, profiles.String(), users.String())
+%s`, d.On("tgtls"), tgTLSPort, tgTLSPort, tgWebPort, d.TgTLS, d.TgWeb, d.TgIP, siteDir, profiles.String(), users.String())
 	return b.Bytes()
 }
 
@@ -157,8 +162,12 @@ func tgLinks(d *Data, x Device) []link {
 	secret := tgSecret(x)
 	web := url.Values{"server": {d.TgWeb}, "secret": {"dd" + secret}}
 	fake := url.Values{"server": {d.TgTLS}, "port": {fmt.Sprint(portPublic)}, "secret": {"ee" + secret + hex.EncodeToString([]byte(d.TgTLS))}}
-	return []link{
-		{"Web proxy", "tg://webproxy?" + web.Encode()},
-		{"MTProto Fake TLS", "tg://proxy?" + fake.Encode()},
+	var out []link
+	if d.On("tgweb") {
+		out = append(out, link{"Web proxy", "tg://webproxy?" + web.Encode()})
 	}
+	if d.On("tgtls") {
+		out = append(out, link{"MTProto Fake TLS", "tg://proxy?" + fake.Encode()})
+	}
+	return out
 }

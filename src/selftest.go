@@ -25,9 +25,15 @@ func selftest(d *Data) error {
 		return fmt.Errorf("нет включённых устройств")
 	}
 	failed := 0
-	profiles := []string{"основной", "запасной"}
-	if hy2Ready() {
-		profiles = append(profiles, "Hysteria 2")
+	var profiles []string
+	for _, p := range []struct{ id, name string }{{"xhttp", "основной"}, {"vision", "запасной"}, {"hy2", "Hysteria 2"}} {
+		if d.On(p.id) && (p.id != "hy2" || hy2Ready()) {
+			profiles = append(profiles, p.name)
+		}
+	}
+	if len(profiles) == 0 {
+		fmt.Println("  все VPN-протоколы выключены, проверять нечего")
+		return nil
 	}
 	for _, p := range profiles {
 		if err := try(d, dev, p); err != nil {
