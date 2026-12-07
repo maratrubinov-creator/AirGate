@@ -29,6 +29,13 @@ type theme struct{ ID, Title string }
 var themes = []theme{{"auto", "Авто"}, {"light", "Светлая"}, {"dark", "Тёмная"}, {"black", "Чёрная"},
 	{"ocean", "Океан"}, {"forest", "Лес"}, {"sunset", "Закат"}}
 
+// tabs of the main page; the first one lives at the panel root.
+var tabs = []theme{{"", "Устройства"}, {"server", "Сервер"}, {"settings", "Настройки"}}
+
+func isTab(path string) bool {
+	return slices.ContainsFunc(tabs, func(t theme) bool { return t.ID == path })
+}
+
 func knownTheme(id string) bool {
 	return slices.ContainsFunc(themes, func(t theme) bool { return t.ID == id })
 }
@@ -61,6 +68,8 @@ type view struct {
 	Links                                   []linkView
 	Nonce, Theme                            string
 	Themes                                  []theme
+	Tabs                                    []theme
+	Tab, Here, ThemeTitle                   string
 	Active                                  int
 }
 
@@ -106,6 +115,12 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	if c, err := r.Cookie("theme"); err == nil && knownTheme(c.Value) {
 		v.Theme = c.Value
 	}
+	for _, t := range themes {
+		if t.ID == v.Theme {
+			v.ThemeTitle = t.Title
+		}
+	}
+	v.Tabs = tabs
 	v.Base = s.base()
 	v.Nonce = randHex(16)
 	if v.Data != nil {
@@ -249,6 +264,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.SetCookie(w, &http.Cookie{Name: "theme", Value: t, Path: s.base(), MaxAge: 365 * 24 * 3600,
 					HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 			}
+			// Return to the page the menu was opened on, and nowhere else.
+			back := r.PostFormValue("back")
+			if d, ok := strings.CutPrefix(back, "device/"); !isTab(back) &&
+				!(ok && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == d })) {
+				back = ""
+			}
+			http.Redirect(w, r, s.base()+back, http.StatusSeeOther)
+			return
 		case "toggle":
 			err = s.apply(func(d *Data) {
 				for i := range d.Devices {
@@ -283,10 +306,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if err != nil {
 			log.Print(err)
-			s.main(w, r, sess, "Не применено: "+err.Error())
+			s.main(w, r, sess, "", "Не применено: "+err.Error())
 			return
 		}
-		http.Redirect(w, r, s.base(), http.StatusSeeOther)
+		to := s.base()
+		if path == "fingerprint" || path == "rotate" {
+			to += "settings"
+		}
+		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
 	}
 
@@ -299,7 +326,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if id, ok := strings.CutPrefix(path, "device/"); ok {
 		for _, x := range s.data.Devices {
 			if x.ID == id {
-				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
+				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Here: path, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
 				v.SubQR = qr(v.Sub)
 				for _, l := range links(s.data, x) {
 					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
@@ -311,10 +338,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
-	s.main(w, r, sess, "")
+	if !isTab(path) {
+		path = ""
+	}
+	s.main(w, r, sess, path, "")
 }
 
-func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, errText string) {
+func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab, errText string) {
 	active := func(unit string) bool { return exec.Command("systemctl", "is-active", "--quiet", unit).Run() == nil }
 	status := "не работает"
 	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || active("vpnpanel-hy2"); {
@@ -323,7 +353,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, errT
 	case xray:
 		status = "без Hysteria"
 	}
-	s.show(w, r, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status,
+	s.show(w, r, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

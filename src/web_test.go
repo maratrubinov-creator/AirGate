@@ -140,6 +140,16 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(themed.Body.String(), `data-theme="ocean"`) || newMonitor().snapshot().Cores < 1 {
 		t.Fatal("theme or cores")
 	}
+	for path, want := range map[string]string{"": "Имя нового устройства", "server": `id="load"`, "settings": "Сменить ключи"} {
+		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "server") {
+			t.Fatal("tab", path)
+		}
+	}
+	for back, want := range map[string]string{"settings": "settings", "device/" + b.ID: "device/" + b.ID, "//evil.example": "", "device/none": ""} {
+		if got := req("POST", base+"theme", url.Values{"theme": {"dark"}, "back": {back}, "csrf": {csrf}}).Header().Get("Location"); got != base+want {
+			t.Fatal("back", back, got)
+		}
+	}
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")
