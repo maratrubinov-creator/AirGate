@@ -318,6 +318,40 @@ func TestFlow(t *testing.T) {
 	if i, _ := os.ReadFile(siteDir + "/index.html"); string(i) != "stock" {
 		t.Fatal("restore", string(i))
 	}
+	post("awginstall", "sure", "yes", "version", "2.0")
+	if s.data.AWG.Version != "2.0" {
+		t.Fatal("awg version at install")
+	}
+	queued()
+	post("awginstall", "sure", "yes")
+	if s.data.AWG == nil || s.data.AWG.Version != "3.1" || queued() != "awg install\n" || s.data.Devices[0].Num == 0 {
+		t.Fatal("awg install")
+	}
+	if strings.Contains(req("GET", base+"device/"+b.ID, nil).Body.String(), "HeaderProtectionKey") {
+		t.Fatal("config before the module is installed")
+	}
+	os.WriteFile(taskDir+"/awg-ready", nil, 0o600)
+	if p := req("GET", base+"device/"+b.ID, nil).Body.String(); !strings.Contains(p, "HeaderProtectionKey") {
+		t.Fatal("device config")
+	}
+	if w := req("GET", base+"awgconf/"+b.ID, nil); !strings.HasPrefix(w.Body.String(), "[Interface]") || !strings.Contains(w.Header().Get("Content-Disposition"), ".conf") {
+		t.Fatal("download")
+	}
+	post("awg", "version", "2.0", "port", "40123", "mtu", "1300", "dns", "9.9.9.9", "i1", "")
+	if s.data.AWG.Version != "2.0" || s.data.AWG.Port != 40123 || s.data.AWG.H[0] == "1" || queued() != "net\n" {
+		t.Fatal("awg settings", s.data.AWG)
+	}
+	for _, bad := range [][]string{{"version", "2.0", "port", "443", "mtu", "1300", "dns", "9.9.9.9"}, {"version", "2.0", "port", "40123", "mtu", "1300", "dns", "x"},
+		{"version", "2.0", "port", "40123", "mtu", "1300", "dns", "9.9.9.9", "i1", "<b 0x00>\nPostUp = id"}} {
+		if !strings.Contains(post("awg", bad...), "Не применено") || s.data.AWG.Port != 40123 || s.data.AWG.I1 != "" {
+			t.Fatal("bad awg accepted", bad)
+		}
+	}
+	post("protocol", "p", "awg", "on", "0")
+	if string(awgServerConfig(s.data)) != "# off\n" || queued() != "net\n" {
+		t.Fatal("awg off")
+	}
+	os.Remove(taskDir + "/awg-ready")
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")

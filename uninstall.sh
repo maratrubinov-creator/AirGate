@@ -18,7 +18,9 @@ if [ -e /etc/vpnpanel.telegram ]; then
   rm -rf /etc/nginx /var/lib/vpnpanel-telemt /var/lib/private/vpnpanel-telemt /etc/vpnpanel.telegram
   userdel vpnpanel-telemt 2>/dev/null
 fi
-systemctl disable --now vpnpanel-task.path vpnpanel-net 2>/dev/null
+systemctl disable --now vpnpanel-task.path vpnpanel-net vpnpanel-awg-sync.path vpnpanel-awg 2>/dev/null
+rm -f /etc/systemd/system/vpnpanel-awg-sync.path /etc/systemd/system/vpnpanel-awg-sync.service /etc/systemd/system/vpnpanel-awg.service
+rm -f /usr/local/sbin/vpnpanel-awg-* /etc/sysctl.d/91-vpnpanel-awg.conf /run/vpnpanel-awg.*
 nft delete table inet vpnpanel 2>/dev/null
 rm -f /etc/systemd/system/vpnpanel-task.path /etc/systemd/system/vpnpanel-task.service /etc/systemd/system/vpnpanel-net.service
 rm -f /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net

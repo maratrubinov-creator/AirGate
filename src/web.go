@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io"
 	"log"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"os/exec"
@@ -65,11 +66,26 @@ type server struct {
 
 // count adds up device traffic while the panel runs.
 func (s *server) count() {
+	// The interface counters keep growing while the panel restarts, so the last
+	// values seen are stored to avoid counting them twice.
+	lastFile := filepath.Join(s.dir, "awg-last.json")
+	last := map[string][2]uint64{}
+	if b, err := os.ReadFile(lastFile); err == nil {
+		json.Unmarshal(b, &last)
+	}
 	for now := range time.Tick(trafficInt) {
 		s.mu.Lock()
-		secret := hy2APISecret(s.data)
+		data := s.data
 		s.mu.Unlock()
-		s.traffic.add(collect(secret), now)
+		d := collect(hy2APISecret(data))
+		if b, err := os.ReadFile(filepath.Join(taskDir, "awg-transfer")); err == nil {
+			seen := parseAWGTransfer(b)
+			awgDelta(data, seen, last, d)
+			last = seen
+			j, _ := json.Marshal(last)
+			writeAtomic(lastFile, j, 0o600)
+		}
+		s.traffic.add(d, now)
 	}
 }
 
@@ -96,6 +112,9 @@ type view struct {
 	Site                                    siteContent
 	Templates                               []siteTemplate
 	Certs                                   []certView
+	AWGReady                                bool
+	AWGConf                                 string
+	AWGQR                                   template.HTML
 }
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
@@ -319,6 +338,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			err = s.apply(func(d *Data) {
 				d.Devices = append(d.Devices, Device{ID: randHex(4), Name: name, UUID: newUUID(), Token: randHex(16)})
+				if d.AWG != nil {
+					d.numberDevices()
+				}
 			})
 		case "rename":
 			name := strings.TrimSpace(r.PostFormValue("name"))
@@ -360,6 +382,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			p, on := r.PostFormValue("p"), r.PostFormValue("on")
 			if slices.Contains(protocols, p) && (on == "1" || on == "0") {
 				err = s.apply(func(d *Data) { d.SetProtocol(p, on == "1") })
+				if err == nil && p == "awg" && s.data.AWG != nil {
+					err = request(s.dir, "net")
+				}
 			}
 		case "password":
 			if time.Now().Before(s.blocked) {
@@ -391,6 +416,54 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.sessions = map[string]session{c.Value: sess}
 				http.Redirect(w, r, s.base()+"settings?changed", http.StatusSeeOther)
 				return
+			}
+		case "awginstall":
+			version := r.PostFormValue("version")
+			if version == "" {
+				version = "3.1"
+			}
+			if r.PostFormValue("sure") != "yes" {
+				break
+			}
+			if err = s.apply(func(d *Data) {
+				if d.AWG == nil {
+					from, to := d.hop()
+					port := 30000 + rand.IntN(19999)
+					for port == d.HyPort() || port >= from && port <= to {
+						port = 30000 + rand.IntN(19999)
+					}
+					d.AWG = newAWG(port, version)
+				} else if d.AWG.Version != version {
+					a := *d.AWG
+					a.Version = version
+					a.shuffle()
+					d.AWG = &a
+				}
+				d.numberDevices()
+				d.SetProtocol("awg", true)
+			}); err == nil {
+				err = request(s.dir, "awg", "install")
+			}
+		case "awg":
+			if s.data.AWG == nil {
+				break
+			}
+			ports := func(d *Data) string { return fmt.Sprint(d.AWG.Port, d.AWG.MTU) }
+			before := ports(s.data)
+			number := func(k string) int { n, _ := strconv.Atoi(strings.TrimSpace(r.PostFormValue(k))); return n }
+			err = s.apply(func(d *Data) {
+				a := *d.AWG
+				version := r.PostFormValue("version")
+				changed := version != a.Version
+				a.Port, a.MTU, a.Version = number("port"), number("mtu"), version
+				a.DNS, a.I1 = strings.TrimSpace(r.PostFormValue("dns")), strings.TrimSpace(r.PostFormValue("i1"))
+				if changed || r.PostFormValue("shuffle") == "yes" {
+					a.shuffle()
+				}
+				d.AWG = &a
+			})
+			if err == nil && ports(s.data) != before {
+				err = request(s.dir, "net")
 			}
 		case "hysteria":
 			number := func(k string) int {
@@ -499,7 +572,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Print(err)
 			tab := ""
-			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram"}, path) {
+			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {
 				tab = "protocols"
 			}
 			if siteActions[path] {
@@ -512,7 +585,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if path == "add" || path == "toggle" || path == "delete" {
 			to += "devices"
 		}
-		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram"}, path) {
+		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {
 			to += "protocols"
 		}
 		if siteActions[path] {
@@ -528,6 +601,18 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if id, ok := strings.CutPrefix(path, "awgconf/"); ok {
+		for _, x := range s.data.Devices {
+			if x.ID == id && x.Num != 0 && s.data.AWG != nil {
+				h.Set("Content-Type", "application/octet-stream")
+				h.Set("Content-Disposition", `attachment; filename="awg-`+x.ID+`.conf"`)
+				io.WriteString(w, awgClientConfig(s.data, x))
+				return
+			}
+		}
+		notFound(w)
+		return
+	}
 	if id, ok := strings.CutPrefix(path, "device/"); ok {
 		for _, x := range s.data.Devices {
 			if x.ID == id {
@@ -539,6 +624,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				for _, l := range links(s.data, x) {
 					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
+				}
+				if a := s.data.AWG; a != nil && awgReady() && s.data.On("awg") && x.Num != 0 {
+					v.AWGConf = awgClientConfig(s.data, x)
+					v.AWGQR = qr(v.AWGConf)
 				}
 				s.show(w, r, v)
 				return
@@ -571,6 +660,10 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
 		add("vision", "VLESS + Vision + REALITY", "запасной профиль, TCP 443", x)
+		if s.data.AWG != nil && awgReady() {
+			_, e := os.Stat("/sys/class/net/" + awgIface)
+			add("awg", "AmneziaWG "+s.data.AWG.Version, fmt.Sprintf("UDP %d", s.data.AWG.Port), e == nil)
+		}
 		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
@@ -595,7 +688,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 			notice = "Готово."
 		}
 	}
-	s.show(w, r, view{Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

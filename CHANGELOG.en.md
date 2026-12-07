@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 15
+- AmneziaWG (kernel module): install from the panel, protocol 3.1 or 2.0, config and QR on the device page, traffic accounting.
+- Update: `update.sh` is enough.
+
 ## Beta 14
 - Site tab: three templates with your own texts, upload your own site as a ZIP, roll back.
 - Certificate status and web server restart from the panel.

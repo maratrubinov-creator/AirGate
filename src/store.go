@@ -23,6 +23,7 @@ type Device struct {
 	UUID     string `json:"uuid"`
 	Token    string `json:"token"`
 	Disabled bool   `json:"disabled"`
+	Num      int    `json:"num,omitempty"` // address in the AmneziaWG tunnel
 }
 
 type Data struct {
@@ -44,17 +45,18 @@ type Data struct {
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
 	// Protocol settings; the zero value of each is the default.
-	HyObfs    string `json:"hy2_obfs,omitempty"` // Salamander password, empty: off
-	HyUp      int    `json:"hy2_up,omitempty"`   // limit per device, Mbit/s: server to device
-	HyDown    int    `json:"hy2_down,omitempty"` // device to server
-	HyPortSet int    `json:"hy2_port,omitempty"`
-	HyHop     string `json:"hy2_hop,omitempty"` // "20000-30000": UDP ports redirected to Hysteria
-	XMode     string `json:"xhttp_mode,omitempty"`
-	XMux      int    `json:"xhttp_mux,omitempty"`
+	HyObfs    string   `json:"hy2_obfs,omitempty"` // Salamander password, empty: off
+	HyUp      int      `json:"hy2_up,omitempty"`   // limit per device, Mbit/s: server to device
+	HyDown    int      `json:"hy2_down,omitempty"` // device to server
+	HyPortSet int      `json:"hy2_port,omitempty"`
+	HyHop     string   `json:"hy2_hop,omitempty"` // "20000-30000": UDP ports redirected to Hysteria
+	XMode     string   `json:"xhttp_mode,omitempty"`
+	XMux      int      `json:"xhttp_mux,omitempty"`
+	AWG       *awgData `json:"awg,omitempty"`
 }
 
 // Protocols that can be switched off in the panel. Everything is on by default.
-var protocols = []string{"xhttp", "vision", "hy2", "tgweb", "tgtls"}
+var protocols = []string{"xhttp", "vision", "hy2", "awg", "tgweb", "tgtls"}
 
 func (d *Data) On(p string) bool { return !slices.Contains(d.Off, p) }
 
@@ -137,7 +139,18 @@ func (d *Data) Validate() error {
 	if d.PassHash == "" || d.RealityPriv == "" || d.EncPriv == "" || !hexRe.MatchString(d.ShortID) {
 		return errors.New("missing keys")
 	}
+	if d.AWG != nil {
+		if err := d.AWG.validate(); err != nil {
+			return err
+		}
+		if from, to := d.hop(); d.AWG.Port == d.HyPort() || d.AWG.Port >= from && d.AWG.Port <= to {
+			return errors.New("порт AmneziaWG пересекается с портами Hysteria")
+		}
+	}
 	for _, x := range d.Devices {
+		if x.Num < 0 || x.Num == 1 || x.Num > 254 {
+			return errors.New("invalid device address")
+		}
 		if !hexRe.MatchString(x.ID) || !hexRe.MatchString(x.Token) || x.UUID == "" {
 			return errors.New("invalid device")
 		}

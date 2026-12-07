@@ -253,6 +253,7 @@ name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
 run=()
 case "$cmd" in
   net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
+  awg) [ "$a" = install ] && [ -z "$b" ] && run=(/usr/local/sbin/vpnpanel-awg-setup) ;;
   web) [ -z "$a" ] && run=(systemctl restart caddy) ;;
   telegram)
     if [ "$a" = off ] && [ -z "$b" ]; then
@@ -276,28 +277,148 @@ SH
 
   cat >/usr/local/sbin/vpnpanel-net <<'SH'
 #!/bin/bash
-# Открывает порт Hysteria и перенаправляет на него диапазон для смены портов.
+# Правила сети панели: смена портов Hysteria и выход в интернет для AmneziaWG.
 set -euo pipefail
-read -r hy from to <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel ports)"
-[[ "$hy $from $to" =~ ^[0-9]+\ [0-9]+\ [0-9]+$ ]]
-rule=""
-if [ "$from" -gt 0 ]; then rule="udp dport $from-$to redirect to :$hy"; fi
+read -r hy from to awg mtu <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel ports)"
+[[ "$hy $from $to $awg $mtu" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]
+hop=""
+if [ "$from" -gt 0 ]; then hop="udp dport $from-$to redirect to :$hy"; fi
 nft -f - <<NFT
 table inet vpnpanel
 delete table inet vpnpanel
 table inet vpnpanel {
 	chain pre {
 		type nat hook prerouting priority dstnat; policy accept;
-		$rule
+		$hop
+	}
+	chain post {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 10.66.66.0/24 oifname != "vpnawg" masquerade
+	}
+	# Устройства AmneziaWG не должны доставать до служб сервера и частных сетей.
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname "vpnawg" ct state new meta l4proto != icmp drop
+	}
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		iifname "vpnawg" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10, 127.0.0.0/8 } drop
 	}
 }
 NFT
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
   ufw allow "$hy/udp" >/dev/null
+  if [ "$awg" -gt 0 ]; then
+    ufw allow "$awg/udp" >/dev/null
+    ufw route allow in on vpnawg >/dev/null
+  fi
 fi
-echo "порт Hysteria $hy${rule:+, смена портов $from-$to}"
+note=""
+if [ "$awg" -gt 0 ]; then note=", AmneziaWG $awg"; fi
+echo "порт Hysteria $hy${hop:+, смена портов $from-$to}$note"
 SH
-  chmod 0755 /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net
+
+  cat >/usr/local/sbin/vpnpanel-awg-sync <<'SH'
+#!/bin/bash
+# Применяет настройки AmneziaWG. Принимаются только строки из списка ниже:
+# никаких команд из настроек панели с правами root не выполняется.
+set -euo pipefail
+conf="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel awgconf)"
+down() { ip link del vpnawg 2>/dev/null || true; rm -f /run/vpnpanel-awg.sum /run/vpnpanel-awg.conf; }
+if [ "$conf" = "# off" ]; then down; exit 0; fi
+allowed='^(\[Interface\]|\[Peer\]|(PrivateKey|PublicKey|PresharedKey|HeaderProtectionKey) = [A-Za-z0-9+/]{43}=|ListenPort = [0-9]{1,5}|(Jc|Jmin|Jmax|S[1-4]) = [0-9]{1,4}|H[1-4] = [0-9]{1,10}(-[0-9]{1,10})?|I1 = (<[a-z0-9 ]+>)+|RandomTrailers = on|AllowedIPs = 10\.66\.66\.[0-9]{1,3}/32)$'
+if grep -qvE "$allowed" <<<"$conf"; then echo "в настройках AmneziaWG недопустимая строка" >&2; exit 1; fi
+read -r _ _ _ _ mtu <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel ports)"
+[[ "$mtu" =~ ^[0-9]{4}$ ]]
+(umask 077; printf '%s\n' "$conf" >/run/vpnpanel-awg.conf)
+# Смена общих параметров требует пересоздать интерфейс, смена устройств нет.
+sum="$(sed '/^\[Peer\]/,$d' /run/vpnpanel-awg.conf | sha256sum) $mtu"
+if [ -e /sys/class/net/vpnawg ] && [ "$sum" = "$(cat /run/vpnpanel-awg.sum 2>/dev/null)" ]; then
+  awg syncconf vpnawg /run/vpnpanel-awg.conf
+else
+  down
+  (umask 077; printf '%s\n' "$conf" >/run/vpnpanel-awg.conf)
+  ip link add dev vpnawg type amneziawg
+  awg setconf vpnawg /run/vpnpanel-awg.conf || { down; exit 1; }
+  ip address add 10.66.66.1/24 dev vpnawg
+  ip link set mtu "$mtu" up dev vpnawg
+  echo "$sum" >/run/vpnpanel-awg.sum
+fi
+rm -f /run/vpnpanel-awg.conf
+SH
+
+  cat >/usr/local/sbin/vpnpanel-awg-stats <<'SH'
+#!/bin/sh
+# Только открытые ключи и счётчики байт, без секретов.
+out=/var/lib/vpnpanel-task
+while :; do
+  if [ -e /sys/class/net/vpnawg ]; then
+    awg show vpnawg transfer >"$out/awg-transfer.tmp" && chgrp vpnpanel "$out/awg-transfer.tmp" &&
+      chmod 0640 "$out/awg-transfer.tmp" && mv "$out/awg-transfer.tmp" "$out/awg-transfer"
+  fi
+  sleep 30
+done
+SH
+
+  cat >/usr/local/sbin/vpnpanel-awg-setup <<'SH'
+#!/bin/bash
+# Ставит модуль ядра AmneziaWG из официального репозитория проекта.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+if ! command -v awg >/dev/null || ! modinfo amneziawg >/dev/null 2>&1; then
+  apt-get update -qq
+  apt-get install -y -qq software-properties-common "linux-headers-$(uname -r)"
+  add-apt-repository -y ppa:amnezia/ppa
+  apt-get update -qq
+  apt-get install -y -qq amneziawg amneziawg-tools
+fi
+modprobe amneziawg || { echo "Модуль не загрузился. Обновите ядро, перезагрузите сервер и повторите."; exit 1; }
+echo "net.ipv4.ip_forward=1" >/etc/sysctl.d/91-vpnpanel-awg.conf
+sysctl -q -p /etc/sysctl.d/91-vpnpanel-awg.conf
+/usr/local/sbin/vpnpanel-net
+/usr/local/sbin/vpnpanel-awg-sync
+install -m 0640 -g vpnpanel /dev/null /var/lib/vpnpanel-task/awg-ready
+systemctl enable vpnpanel-awg vpnpanel-awg-sync.path
+systemctl restart vpnpanel-awg vpnpanel-awg-sync.path
+echo "AmneziaWG установлен"
+SH
+
+  cat >/etc/systemd/system/vpnpanel-awg.service <<'UNIT'
+[Unit]
+Description=AmneziaWG for VPN panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/usr/local/sbin/vpnpanel-awg-sync
+ExecStart=/usr/local/sbin/vpnpanel-awg-stats
+ExecStopPost=-/usr/sbin/ip link del vpnawg
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  cat >/etc/systemd/system/vpnpanel-awg-sync.service <<'UNIT'
+[Unit]
+Description=Apply AmneziaWG settings
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vpnpanel-awg-sync
+UNIT
+  cat >/etc/systemd/system/vpnpanel-awg-sync.path <<'UNIT'
+[Unit]
+Description=Watch AmneziaWG settings
+
+[Path]
+PathChanged=/var/lib/vpnpanel/awg.sync
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  chmod 0755 /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net /usr/local/sbin/vpnpanel-awg-*
 
   cat >/etc/systemd/system/vpnpanel-task.service <<'UNIT'
 [Unit]
@@ -327,6 +448,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# Задача, прерванная перезагрузкой, не должна вечно числиться выполняющейся.
+ExecStartPre=-/bin/rm -f /var/lib/vpnpanel-task/result
 ExecStart=/usr/local/sbin/vpnpanel-net
 
 [Install]
@@ -342,4 +465,5 @@ UNIT
   systemctl enable --now vpnpanel-task.path >/dev/null 2>&1
   systemctl enable vpnpanel-net >/dev/null 2>&1
   systemctl restart vpnpanel-net
+  if [ -e /var/lib/vpnpanel-task/awg-ready ]; then systemctl restart vpnpanel-awg vpnpanel-awg-sync.path; fi
 }
