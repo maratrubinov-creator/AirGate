@@ -14,6 +14,7 @@ install_site() {
   install -d -m 0755 "$SITE"
   cp -r "$1/site/." "$SITE/"
   chmod -R u=rwX,go=rX "$SITE"
+  if id vpnpanel >/dev/null 2>&1; then chown -R vpnpanel:vpnpanel "$SITE"; fi
   (cd "$SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$SITE_SUM"
 }
 
@@ -39,6 +40,11 @@ https://$1:8444 {
 		}
 	}
 	encode gzip
+	# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
+	@worker header Service-Worker *
+	handle @worker {
+		respond 404
+	}
 	handle /$2/* {
 		reverse_proxy 127.0.0.1:2096
 	}
@@ -327,7 +333,12 @@ ExecStart=/usr/local/sbin/vpnpanel-net
 WantedBy=multi-user.target
 UNIT
   rm -f /var/lib/vpnpanel-task/result
+  # Панель меняет сайт сама.
+  chown -R vpnpanel:vpnpanel "$SITE"
+  install -d -m 0755 /etc/systemd/system/vpnpanel.service.d
+  printf '[Service]\nReadWritePaths=%s\n' "$SITE" >/etc/systemd/system/vpnpanel.service.d/site.conf
   systemctl daemon-reload
+  systemctl restart vpnpanel
   systemctl enable --now vpnpanel-task.path >/dev/null 2>&1
   systemctl enable vpnpanel-net >/dev/null 2>&1
   systemctl restart vpnpanel-net

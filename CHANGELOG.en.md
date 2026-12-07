@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 14
+- Site tab: three templates with your own texts, upload your own site as a ZIP, roll back.
+- Certificate status and web server restart from the panel.
+
 ## Beta 13
 - VLESS settings: XHTTP path, mode and connection count.
 - Hysteria 2 settings: port, port hopping, Salamander obfuscation, speed limits.

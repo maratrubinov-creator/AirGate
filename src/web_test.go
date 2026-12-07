@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -141,7 +143,7 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(themed.Body.String(), `data-theme="ocean"`) || newMonitor().snapshot().Cores < 1 {
 		t.Fatal("theme or cores")
 	}
-	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "devices": "Имя нового устройства", "settings": "Скачать настройки"} {
+	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "devices": "Имя нового устройства", "site": "Опубликовать", "settings": "Скачать настройки"} {
 		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
 		}
@@ -214,6 +216,8 @@ func TestFlow(t *testing.T) {
 	s.data.SetPassword("pw")
 	save(dir, s.data)
 	taskDir = t.TempDir()
+	siteDir, libSite, certAddr = t.TempDir(), t.TempDir(), "127.0.0.1:1"
+	os.WriteFile(libSite+"/index.html", []byte("stock"), 0o644)
 	post := func(path string, kv ...string) string {
 		v := url.Values{"csrf": {csrf}}
 		for i := 0; i < len(kv); i += 2 {
@@ -275,6 +279,45 @@ func TestFlow(t *testing.T) {
 		t.Fatal("task card")
 	}
 	os.Remove(taskDir + "/result")
+	post("sitebuild", "template", "guide", "name", "N", "tagline", "T", "entries", "A\nb", "sure", "yes")
+	if i, _ := os.ReadFile(siteDir + "/index.html"); !strings.Contains(string(i), "<h1>T</h1>") {
+		t.Fatal("site build", string(i))
+	}
+	upload := func(c *http.Cookie, size int) int {
+		zr, n := zipOf(t, "index.html", "style.css")
+		raw := make([]byte, n)
+		zr.Read(raw)
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		mw.WriteField("csrf", csrf)
+		mw.WriteField("sure", "yes")
+		fw, _ := mw.CreateFormFile("zip", "s.zip")
+		fw.Write(raw)
+		fw.Write(make([]byte, size))
+		mw.Close()
+		r := httptest.NewRequest("POST", base+"siteupload", &body)
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+		if c != nil {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w.Code
+	}
+	upload(nil, 0)
+	if i, _ := os.ReadFile(siteDir + "/index.html"); string(i) == "x" {
+		t.Fatal("anonymous upload")
+	}
+	if upload(cookie, 22<<20) != http.StatusRequestEntityTooLarge || upload(cookie, 0) != http.StatusSeeOther {
+		t.Fatal("upload")
+	}
+	if i, _ := os.ReadFile(siteDir + "/index.html"); string(i) != "x" {
+		t.Fatal("upload not applied", string(i))
+	}
+	post("siterestore", "from", "default", "sure", "yes")
+	if i, _ := os.ReadFile(siteDir + "/index.html"); string(i) != "stock" {
+		t.Fatal("restore", string(i))
+	}
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -32,7 +33,7 @@ var themes = []theme{{"auto", "Авто"}, {"light", "Светлая"}, {"dark",
 	{"ocean", "Океан"}, {"forest", "Лес"}, {"sunset", "Закат"}}
 
 // tabs of the panel; the first one lives at the panel root.
-var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"devices", "Устройства"}, {"settings", "Настройки"}}
+var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"devices", "Устройства"}, {"site", "Сайт"}, {"settings", "Настройки"}}
 
 func isTab(path string) bool {
 	return slices.ContainsFunc(tabs, func(t theme) bool { return t.ID == path })
@@ -43,6 +44,8 @@ func knownTheme(id string) bool {
 }
 
 func validName(s string) bool { return s != "" && len([]rune(s)) <= 40 }
+
+var siteActions = map[string]bool{"sitebuild": true, "siteupload": true, "siterestore": true, "restartweb": true}
 
 type session struct {
 	csrf    string
@@ -90,6 +93,9 @@ type view struct {
 	Total, Notice                           string
 	Task                                    task
 	Modes                                   []string
+	Site                                    siteContent
+	Templates                               []siteTemplate
+	Certs                                   []certView
 }
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
@@ -192,6 +198,13 @@ func (s *server) session(r *http.Request) (session, bool) {
 	return x, true
 }
 
+func (s *server) signedIn(r *http.Request) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.session(r)
+	return ok && strings.HasPrefix(r.URL.Path, s.base())
+}
+
 // apply changes a copy of the data and keeps it only if Xray accepts it.
 func (s *server) apply(change func(*Data)) error {
 	b, _ := json.Marshal(s.data)
@@ -234,7 +247,18 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Content-Security-Policy", csp)
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	// A site archive is large: only a signed-in owner may send one, and it is
+	// read before taking the lock so that nobody else has to wait.
+	if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/siteupload") && s.signedIn(r) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxUpload+1<<20)
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			http.Error(w, "архив больше 20 МБ или загрузка прервана", http.StatusRequestEntityTooLarge)
+			return
+		}
+		defer r.MultipartForm.RemoveAll()
+	} else {
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -420,6 +444,38 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					err = request(s.dir, "telegram", "on", web, tls)
 				}
 			}
+		case "sitebuild":
+			c := siteContent{r.PostFormValue("template"), r.PostFormValue("name"), r.PostFormValue("tagline"), r.PostFormValue("about"), r.PostFormValue("entries")}
+			if r.PostFormValue("sure") == "yes" {
+				var files map[string][]byte
+				if files, err = buildSite(c); err == nil {
+					if err = replaceSite(s.dir, files); err == nil {
+						b, _ := json.Marshal(c)
+						err = writeAtomic(filepath.Join(s.dir, "site.json"), b, 0o600)
+					}
+				}
+			}
+		case "siteupload":
+			f, head, e := r.FormFile("zip")
+			if e != nil {
+				err = errors.New("выберите ZIP-архив")
+				break
+			}
+			defer f.Close()
+			var files map[string][]byte
+			if files, err = unzipSite(f, head.Size); err == nil && r.PostFormValue("sure") == "yes" {
+				err = replaceSite(s.dir, files)
+			}
+		case "siterestore":
+			from := map[string]string{"previous": filepath.Join(s.dir, "site.prev"), "default": libSite}[r.PostFormValue("from")]
+			if from != "" && r.PostFormValue("sure") == "yes" {
+				var files map[string][]byte
+				if files, err = readSite(from); err != nil || files["index.html"] == nil {
+					err = errors.New("такой копии сайта нет")
+				} else {
+					err = replaceSite(s.dir, files)
+				}
+			}
 		case "restartweb":
 			err = request(s.dir, "web")
 		case "fingerprint":
@@ -446,6 +502,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram"}, path) {
 				tab = "protocols"
 			}
+			if siteActions[path] {
+				tab = "site"
+			}
 			s.main(w, r, sess, tab, "Не применено: "+err.Error())
 			return
 		}
@@ -455,6 +514,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram"}, path) {
 			to += "protocols"
+		}
+		if siteActions[path] {
+			to += "site?done"
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
@@ -520,7 +582,20 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" && r.URL.Query().Has("changed") {
 		notice = "Пароль изменён. Другие входы в панель завершены."
 	}
-	s.show(w, r, view{Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	var content siteContent
+	var certs []certView
+	if tab == "site" {
+		content = loadContent(s.dir, r.URL.Query().Get("template"))
+		for _, name := range []string{s.data.Domain, s.data.TgWeb, s.data.TgTLS} {
+			if name != "" {
+				certs = append(certs, certificate(name))
+			}
+		}
+		if r.Method == http.MethodGet && r.URL.Query().Has("done") {
+			notice = "Готово."
+		}
+	}
+	s.show(w, r, view{Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
