@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 12
+- Change the panel password in settings; other sessions are signed out.
+- Per-device traffic: this month and total (VLESS and Hysteria 2).
+
 ## Beta 11
 - Protocols tab: each protocol can be switched off and on. A disabled one leaves the subscription; the website and panel keep working.
 - A disabled Hysteria 2 does not occupy UDP 443.

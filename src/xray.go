@@ -59,6 +59,10 @@ func serverConfig(d *Data) []byte {
 				"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"}}},
 		},
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
+		// Per-user counters, read by the panel through a local API.
+		"stats":  m{},
+		"api":    m{"tag": "api", "listen": xrayAPI, "services": []string{"StatsService"}},
+		"policy": m{"levels": m{"0": m{"statsUserUplink": true, "statsUserDownlink": true}}},
 		// VPN clients must not reach services bound to the server itself.
 		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
 	}

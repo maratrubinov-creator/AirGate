@@ -57,6 +57,8 @@ func hy2Config(d *Data) []byte {
 		"auth":       m{"type": "userpass", "userpass": users},
 		"masquerade": m{"type": "file", "file": m{"dir": siteDir}},
 		"acl":        m{"inline": append(acl, "direct(all)")},
+		// Per-user counters for the panel; reachable only from the server itself.
+		"trafficStats": m{"listen": hy2API, "secret": hy2APISecret(d)},
 	}, "", "  ")
 	if !d.On("hy2") {
 		// The first line stops systemd from starting the service (ExecCondition).
