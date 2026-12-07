@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFlow(t *testing.T) {
@@ -192,6 +193,26 @@ func TestFlow(t *testing.T) {
 	if now, _ := os.ReadFile(dir + "/xray.json"); string(now) != string(cfg) || len(titles()) != 3 || len(s.data.Off) != 0 {
 		t.Fatal("switching back must restore the config")
 	}
+	pass := func(old, p, again string) string {
+		w := req("POST", base+"password", url.Values{"old": {old}, "new": {p}, "again": {again}, "csrf": {csrf}})
+		return w.Header().Get("Location")
+	}
+	s.sessions["other"] = session{"c", time.Now().Add(time.Hour)}
+	if pass("bad", "0123456789", "0123456789") != "" || pass("pw", "short", "short") != "" || pass("pw", "0123456789", "012345678x") != "" || !s.data.CheckPassword("pw") {
+		t.Fatal("bad password change accepted")
+	}
+	if pass("pw", "0123456789", "0123456789") != base+"settings?changed" || len(s.sessions) != 1 {
+		t.Fatal("password change", s.sessions)
+	}
+	if saved, _ := load(dir); !saved.CheckPassword("0123456789") {
+		t.Fatal("password not saved")
+	}
+	if !strings.Contains(req("GET", base+"settings?changed", nil).Body.String(), "Пароль изменён") {
+		t.Fatal("notice")
+	}
+	pass("0123456789", "pw-pw-pw-pw", "pw-pw-pw-pw")
+	s.data.SetPassword("pw")
+	save(dir, s.data)
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	req("POST", base+"add", url.Values{"name": {"z"}, "csrf": {csrf}})
 	after, _ := os.ReadFile(dir + "/xray.json")

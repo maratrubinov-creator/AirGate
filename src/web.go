@@ -55,6 +55,17 @@ type server struct {
 	fails    int
 	blocked  time.Time
 	mon      *monitor
+	traffic  *meter
+}
+
+// count adds up device traffic while the panel runs.
+func (s *server) count() {
+	for now := range time.Tick(trafficInt) {
+		s.mu.Lock()
+		secret := hy2APISecret(s.data)
+		s.mu.Unlock()
+		s.traffic.add(collect(secret), now)
+	}
 }
 
 type view struct {
@@ -73,7 +84,11 @@ type view struct {
 	Active                                  int
 	Services                                []service
 	TgLinks                                 []linkView
+	Use                                     map[string]useView
+	Total, Notice                           string
 }
+
+type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
 type service struct {
 	ID, Name, About string
@@ -128,6 +143,23 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 		}
 	}
 	v.Tabs = tabs
+	if v.Data != nil {
+		now, month := time.Now(), uint64(0)
+		v.Use = map[string]useView{}
+		for _, x := range v.Data.Devices {
+			u := s.traffic.get(x.ID, now)
+			seen := "ещё не подключалось"
+			if !u.Seen.IsZero() {
+				seen = u.Seen.Format("02.01 15:04") + " UTC"
+				if now.Sub(u.Seen) < 2*trafficInt {
+					seen = "сейчас"
+				}
+			}
+			v.Use[x.ID] = useView{size(u.MonthUp + u.MonthDown), size(u.MonthUp), size(u.MonthDown), size(u.Up + u.Down), seen}
+			month += u.MonthUp + u.MonthDown
+		}
+		v.Total = size(month)
+	}
 	v.Base = s.base()
 	v.Nonce = randHex(16)
 	if v.Data != nil {
@@ -298,6 +330,37 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if slices.Contains(protocols, p) && (on == "1" || on == "0") {
 				err = s.apply(func(d *Data) { d.SetProtocol(p, on == "1") })
 			}
+		case "password":
+			if time.Now().Before(s.blocked) {
+				s.main(w, r, sess, "settings", "Слишком много попыток. Подождите минуту.")
+				return
+			}
+			old, p := r.PostFormValue("old"), r.PostFormValue("new")
+			switch {
+			case !s.data.CheckPassword(old):
+				if s.fails++; s.fails >= 5 {
+					s.blocked, s.fails = time.Now().Add(time.Minute), 0
+				}
+				s.main(w, r, sess, "settings", "Текущий пароль неверный")
+				return
+			case len([]rune(p)) < 10 || len(p) > 200:
+				s.main(w, r, sess, "settings", "Новый пароль: не короче 10 символов")
+				return
+			case p != r.PostFormValue("again"):
+				s.main(w, r, sess, "settings", "Новые пароли не совпадают")
+				return
+			}
+			s.fails = 0
+			next := *s.data
+			next.SetPassword(p)
+			if err = save(s.dir, &next); err == nil {
+				s.data = &next
+				// Everyone else has to sign in again.
+				c, _ := r.Cookie("s")
+				s.sessions = map[string]session{c.Value: sess}
+				http.Redirect(w, r, s.base()+"settings?changed", http.StatusSeeOther)
+				return
+			}
 		case "fingerprint":
 			if f := r.PostFormValue("fp"); slices.Contains(fingerprints, f) {
 				err = s.apply(func(d *Data) { d.Fingerprint = f })
@@ -388,7 +451,11 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 			add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
 		}
 	}
-	s.show(w, r, view{Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	notice := ""
+	if tab == "settings" && r.URL.Query().Has("changed") {
+		notice = "Пароль изменён. Другие входы в панель завершены."
+	}
+	s.show(w, r, view{Notice: notice, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
