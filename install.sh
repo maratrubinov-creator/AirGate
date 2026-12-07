@@ -69,6 +69,10 @@ if [ -n "$BACKUP" ]; then
   install -m 0600 -o vpnpanel -g vpnpanel "$BACKUP" "$DATA/restore.json"
   panel restore "$DATA/restore.json"
   rm -f "$DATA/restore.json"
+  if [ -n "$(panel telegram)" ]; then
+    panel telegram off
+    echo "Прокси Telegram включите после установки: bash telegram.sh web.домен tls.домен"
+  fi
 else
   echo "---------- СОХРАНИТЕ ЭТИ ДВЕ СТРОКИ ----------"
   panel init "$DOMAIN"

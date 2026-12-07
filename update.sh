@@ -55,7 +55,8 @@ start_hysteria
 
 echo "== Сайт и веб-сервер"
 install_site "$HERE"
-write_caddyfile "$DOMAIN" "$PANEL_PATH"
+read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
+write_caddyfile "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
 systemctl restart caddy vpnpanel vpnpanel-xray
 sleep 3
 curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \

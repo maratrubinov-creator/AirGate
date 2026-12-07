@@ -41,6 +41,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--o
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:17rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
 details.card{margin-bottom:.6rem}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
+code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .load{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.load .card{padding:.8rem}.load b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
 .load small{display:block;color:var(--muted);min-height:1.4em}.load svg{display:block;width:100%;height:2.6rem;margin-top:.4rem;overflow:visible}
@@ -92,7 +93,7 @@ main{padding:1.5rem 2rem 3rem}
 <button class="primary">Войти</button>
 </form>
 {{else if .Device}}
-<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>{{template "theme" .}}</div>
+<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}devices">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>{{template "theme" .}}</div>
 {{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
 <div class="cols">
 <div>
@@ -106,6 +107,8 @@ main{padding:1.5rem 2rem 3rem}
 <div>
 <h2 class="first">Профили по отдельности</h2>
 {{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
+{{if .TgLinks}}<h2>Telegram</h2>
+{{range $i, $l := .TgLinks}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="t{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="t{{$i}}">Скопировать</button><div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div></details>{{end}}{{end}}
 <h2>Название</h2>
 <form class="card inline" method="post" action="{{.Base}}rename">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
@@ -124,7 +127,7 @@ main{padding:1.5rem 2rem 3rem}
 <div class="title"><label class="burger" for="nav">☰</label><h1>{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1></div>
 {{template "theme" .}}
 </div>
-{{if eq .Tab "server"}}
+{{if eq .Tab ""}}
 <div class="stats">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
 <div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>устройств включено</span></div>
@@ -137,8 +140,12 @@ main{padding:1.5rem 2rem 3rem}
 <div class="card"><span class="muted">Сеть</span><b id="rx">…</b><small id="tx"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-rx"/><polyline class="tx" id="g-tx"/></svg></div>
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
-{{else if eq .Tab "settings"}}
+{{else if eq .Tab "protocols"}}
 <div class="panels">
+<div>
+<h2 class="first">Протоколы</h2>
+<div class="card list">{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{end}}" title="{{if .OK}}работает{{else}}не работает{{end}}"></i><div class="name"><b>{{.Name}}</b><small>{{.About}}</small></div></div>{{end}}</div>
+</div>
 <div>
 <h2 class="first">Маскировка и ключи</h2>
 <div class="card">
@@ -147,7 +154,12 @@ main{padding:1.5rem 2rem 3rem}
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 </div>
 </div>
+<h2>Telegram</h2>
+<div class="card muted">{{if .Data.TgWeb}}Включены web proxy и Fake TLS. Ссылки для Telegram есть на странице каждого устройства. Отключить: <code>bash ~/vpnpanel/telegram.sh off</code>{{else}}Выключены. Включаются на сервере командой <code>bash ~/vpnpanel/telegram.sh web.домен tls.домен</code>: нужны два дополнительных имени с A-записью на этот сервер.{{end}}</div>
 </div>
+</div>
+{{else if eq .Tab "settings"}}
+<div class="panels">
 <div>
 <h2 class="first">Резервная копия</h2>
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>

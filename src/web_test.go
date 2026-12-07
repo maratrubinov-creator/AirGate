@@ -57,7 +57,7 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history":[]`) {
 		t.Fatal("stats")
 	}
-	body := req("GET", base, nil).Body.String()
+	body := req("GET", base+"devices", nil).Body.String()
 	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]
 	req("POST", base+"add", url.Values{"name": {"<Телефон> #1"}, "csrf": {csrf}})
 	req("POST", base+"add", url.Values{"name": {"Ноутбук"}, "csrf": {csrf}})
@@ -140,8 +140,8 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(themed.Body.String(), `data-theme="ocean"`) || newMonitor().snapshot().Cores < 1 {
 		t.Fatal("theme or cores")
 	}
-	for path, want := range map[string]string{"": "Имя нового устройства", "server": `id="load"`, "settings": "Сменить ключи"} {
-		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "server") {
+	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "devices": "Имя нового устройства", "settings": "Скачать настройки"} {
+		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
 		}
 	}

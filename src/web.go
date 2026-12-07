@@ -29,8 +29,8 @@ type theme struct{ ID, Title string }
 var themes = []theme{{"auto", "Авто"}, {"light", "Светлая"}, {"dark", "Тёмная"}, {"black", "Чёрная"},
 	{"ocean", "Океан"}, {"forest", "Лес"}, {"sunset", "Закат"}}
 
-// tabs of the main page; the first one lives at the panel root.
-var tabs = []theme{{"", "Устройства"}, {"server", "Сервер"}, {"settings", "Настройки"}}
+// tabs of the panel; the first one lives at the panel root.
+var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"devices", "Устройства"}, {"settings", "Настройки"}}
 
 func isTab(path string) bool {
 	return slices.ContainsFunc(tabs, func(t theme) bool { return t.ID == path })
@@ -71,6 +71,13 @@ type view struct {
 	Tabs                                    []theme
 	Tab, Here, ThemeTitle                   string
 	Active                                  int
+	Services                                []service
+	TgLinks                                 []linkView
+}
+
+type service struct {
+	Name, About string
+	OK          bool
 }
 
 type linkView struct {
@@ -310,8 +317,11 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		to := s.base()
+		if path == "add" || path == "toggle" || path == "delete" {
+			to += "devices"
+		}
 		if path == "fingerprint" || path == "rotate" {
-			to += "settings"
+			to += "protocols"
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
@@ -328,6 +338,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if x.ID == id {
 				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Here: path, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
 				v.SubQR = qr(v.Sub)
+				v.Tab = "devices"
+				for _, l := range tgLinks(s.data, x) {
+					v.TgLinks = append(v.TgLinks, linkView{l.Title, l.URL, qr(l.URL)})
+				}
 				for _, l := range links(s.data, x) {
 					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
 				}
@@ -353,7 +367,22 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	case xray:
 		status = "без Hysteria"
 	}
-	s.show(w, r, view{CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	var services []service
+	if tab == "protocols" {
+		x, h := active("vpnpanel-xray"), active("vpnpanel-hy2")
+		services = []service{
+			{"VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x},
+			{"VLESS + Vision + REALITY", "запасной профиль, TCP 443", x},
+			{"Hysteria 2", "UDP 443", hy2Ready() && h},
+		}
+		if s.data.tgOn() {
+			t := active("vpnpanel-telemt") && active("nginx")
+			services = append(services,
+				service{"Telegram web proxy", s.data.TgWeb + ", TCP 443", t},
+				service{"MTProto Fake TLS", s.data.TgTLS + ", TCP 443", t})
+		}
+	}
+	s.show(w, r, view{Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
