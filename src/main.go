@@ -92,7 +92,7 @@ func main() {
 			go s.count()
 			addr := "127.0.0.1:2096"
 			hs := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 5 * time.Second,
-				ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
+				ReadTimeout: 2 * time.Minute, WriteTimeout: 3 * time.Minute}
 			log.Print("listening on ", addr)
 			check(hs.ListenAndServe())
 		default:
