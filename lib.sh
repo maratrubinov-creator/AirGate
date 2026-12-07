@@ -56,33 +56,18 @@ https://$1:8444 {
 	}
 }
 CADDY
-  if [ -n "${3:-}" ]; then
+  # Дополнительные имена прокси Telegram. Caddy получает для них сертификаты;
+  # снаружи на 443 их принимают nginx и telemt (см. telegram.sh).
+  local d
+  for d in "${3:-}" "${4:-}"; do
+    [ -n "$d" ] || continue
     cat >>/etc/caddy/Caddyfile <<CADDY
 
-# Telegram web proxy: HTTPS кончается здесь, дальше запросы идут в telemt.
-http://$3 {
-	redir https://$3{uri} 308
+http://$d {
+	redir https://$d{uri} 308
 }
 
-https://$3:8444 {
-	bind 127.0.0.1
-	tls {
-		issuer acme {
-			disable_tlsalpn_challenge
-		}
-	}
-	reverse_proxy 127.0.0.1:18080 {
-		header_up X-Forwarded-For {remote_host}
-		flush_interval -1
-	}
-}
-
-# Fake TLS: telemt показывает посторонним этот сайт.
-http://$4 {
-	redir https://$4{uri} 308
-}
-
-https://$4:8444 {
+https://$d:8444 {
 	bind 127.0.0.1
 	tls {
 		issuer acme {
@@ -93,7 +78,7 @@ https://$4:8444 {
 	file_server
 }
 CADDY
-  fi
+  done
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
 }
 

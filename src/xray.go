@@ -56,6 +56,8 @@ func serverConfig(d *Data) []byte {
 	if d.tgOn() {
 		in := c["inbounds"].([]m)[0]
 		in["listen"], in["port"] = "127.0.0.1", xrayBehindNginx
+		// nginx announces the real client address in a PROXY protocol header.
+		in["streamSettings"].(m)["rawSettings"] = m{"acceptProxyProtocol": true}
 	}
 	b, _ := json.MarshalIndent(c, "", "  ")
 	return b

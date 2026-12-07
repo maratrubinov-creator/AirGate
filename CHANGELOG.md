@@ -2,6 +2,11 @@
 
 Все изменения от 7 декабря 2026 года.
 
+## Бета 10
+- Web proxy: HTTPS принимает nginx, telemt получает настоящий адрес клиента.
+- telemt 3.5.16.
+- Обновление: сначала `telegram.sh off`, затем `update.sh` и снова `telegram.sh`.
+
 ## Бета 9
 - Прокси для Telegram (telemt 3.5.17): web proxy и MTProto Fake TLS на порту 443
   (`telegram.sh`, на сервере ещё не проверено).
