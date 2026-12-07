@@ -48,8 +48,14 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq caddy qrencode curl unzip 
 
 step "Xray $XRAY_VERSION (официальный установщик XTLS)"
 TMP="$(mktemp -d)"
-curl -fsSL -o "$TMP/install-release.sh" https://github.com/XTLS/Xray-install/raw/main/install-release.sh
-bash "$TMP/install-release.sh" install --version "$XRAY_VERSION"
+if [ -f "$HERE/install-release.sh" ] && [ -f "$HERE/Xray-linux-64.zip" ]; then
+  echo "Ставлю из файлов, положенных рядом с install.sh"
+  bash "$HERE/install-release.sh" install --local "$HERE/Xray-linux-64.zip"
+else
+  curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 \
+    -o "$TMP/install-release.sh" https://github.com/XTLS/Xray-install/raw/main/install-release.sh
+  bash "$TMP/install-release.sh" install --version "$XRAY_VERSION"
+fi
 systemctl disable --now xray >/dev/null 2>&1 || true
 
 step "Пользователи и файлы"
