@@ -21,10 +21,8 @@
 .menu summary::-webkit-details-marker{display:none}.menu summary::after{content:" ▾";color:var(--muted)}.menu[open] summary{margin:0}
 .menu form{position:absolute;right:0;top:calc(100% + .35rem);z-index:2;min-width:10rem;display:grid;gap:.15rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem;box-shadow:0 8px 24px #0003}
 .menu button{border:0;text-align:left}.menu button[aria-pressed=true]{background:var(--soft);font-weight:600}
-.tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin-bottom:1.25rem}
-.tabs a{padding:.6rem .9rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a[aria-current]{color:var(--text);border-color:var(--accent);font-weight:600}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
+main{width:100%;min-width:0;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
 h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.75rem .25rem .6rem}
 .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 1px 2px #0000000d}
@@ -50,15 +48,41 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
 .login{max-width:21rem;margin:18vh auto 0}
 .cols>div{min-width:0}
-@media(min-width:900px){
-main{max-width:60rem;padding:2rem 2rem 3rem}
-.load{grid-template-columns:repeat(4,1fr)}
+.burger{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;flex:none}
+#nav{position:absolute;opacity:0;pointer-events:none}#nav:focus-visible~main .burger{outline:2px solid var(--accent)}
+.side{position:fixed;inset:0 auto 0 0;z-index:5;width:14rem;display:flex;flex-direction:column;gap:.25rem;padding:1.25rem .75rem;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+#nav:checked~.side{transform:none;visibility:visible;box-shadow:0 0 40px #0006}
+.shade{display:none;position:fixed;inset:0;z-index:4;background:#0007}#nav:checked~.shade{display:block}
+.brand{padding:0 .75rem 1rem;overflow-wrap:anywhere}.brand b{display:block;font-size:1.25rem}.brand span{color:var(--muted);font-size:.85rem}
+.side a{padding:.65rem .75rem;border-radius:10px;color:var(--muted)}.side a:hover{color:var(--text)}.side a[aria-current]{background:var(--soft);color:var(--text);font-weight:600}
+.side form{margin-top:auto;padding-top:1rem}.side form button{width:100%}
+.title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
+.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
+.grid .row{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.add{margin-top:.75rem;max-width:36rem}
+.panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
+@media(min-width:800px){
+body.app{display:flex}
+.side{position:sticky;top:0;inset:auto;height:100vh;flex:none;transform:none;visibility:visible;transition:none}
+#nav:checked~.side{box-shadow:none}
+.burger,#nav,.shade,#nav:checked~.shade{display:none}
+main{padding:1.5rem 2rem 3rem}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
 }
+@media(min-width:1100px){
+.load{grid-template-columns:repeat(4,1fr)}.load svg{height:6rem}.load .bar{margin-top:3.4rem}
+}
 </style>
 </head>
-<body>
+<body{{if not .Login}} class="app"{{end}}>
+{{if not .Login}}<input type="checkbox" id="nav" aria-label="Меню">
+<aside class="side">
+<div class="brand"><b>Панель</b><span>{{.Data.Domain}}</span></div>
+{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}
+<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form>
+</aside>
+<label class="shade" for="nav"></label>{{end}}
 <main>
 {{if .Error}}<div class="card alert">{{.Error}}</div>{{end}}
 {{if .Login}}
@@ -68,7 +92,7 @@ main{max-width:60rem;padding:2rem 2rem 3rem}
 <button class="primary">Войти</button>
 </form>
 {{else if .Device}}
-<div class="top"><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div>{{template "theme" .}}</div>
+<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>{{template "theme" .}}</div>
 {{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
 <div class="cols">
 <div>
@@ -97,10 +121,9 @@ main{max-width:60rem;padding:2rem 2rem 3rem}
 </div>
 {{else}}
 <div class="top">
-<div><h1>Панель</h1><div class="muted">{{.Data.Domain}}</div></div>
-<div class="actions">{{template "theme" .}}<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form></div>
+<div class="title"><label class="burger" for="nav">☰</label><h1>{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1></div>
+{{template "theme" .}}
 </div>
-<nav class="tabs">{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}</nav>
 {{if eq .Tab "server"}}
 <div class="stats">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
@@ -115,6 +138,8 @@ main{max-width:60rem;padding:2rem 2rem 3rem}
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "settings"}}
+<div class="panels">
+<div>
 <h2 class="first">Маскировка и ключи</h2>
 <div class="card">
 <div class="stack">
@@ -122,17 +147,21 @@ main{max-width:60rem;padding:2rem 2rem 3rem}
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 </div>
 </div>
-<h2>Резервная копия</h2>
+</div>
+<div>
+<h2 class="first">Резервная копия</h2>
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+</div>
+</div>
 {{else}}
-{{if .Data.Devices}}<div class="card list">
+{{if .Data.Devices}}<div class="grid">
 {{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
 <div class="avatar">{{printf "%.1s" .Name}}</div>
 <a class="name" href="{{$.Base}}device/{{.ID}}"><b>{{.Name}}</b><small>{{if .Disabled}}отключено{{else}}QR и ссылки →{{end}}</small></a>
 <form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button{{if .Disabled}} class="primary"{{end}}>{{if .Disabled}}Включить{{else}}Отключить{{end}}</button></form>
 </div>{{end}}
 </div>{{end}}
-<form class="card inline" method="post" action="{{.Base}}add" style="margin-top:.75rem">
+<form class="card inline add" method="post" action="{{.Base}}add">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового устройства" maxlength="40" required><button class="primary">Добавить</button>
 </form>
 {{end}}
