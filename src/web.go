@@ -35,6 +35,7 @@ type server struct {
 	sessions map[string]session
 	fails    int
 	blocked  time.Time
+	mon      *monitor
 }
 
 type view struct {
@@ -83,7 +84,7 @@ func notFound(w http.ResponseWriter) {
 	w.Write(b)
 }
 
-const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'"
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
@@ -238,6 +239,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.Redirect(w, r, s.base(), http.StatusSeeOther)
+		return
+	}
+
+	if path == "stats" && s.mon != nil {
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(s.mon.snapshot())
 		return
 	}
 
