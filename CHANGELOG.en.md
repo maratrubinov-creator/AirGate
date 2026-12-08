@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.55
+- After a successful installation the screen is wiped: the panel address, then the password.
+- The installer says so when it does not understand an answer.
+
 ## 0.54
 - The installer sets up telemt 3.5.17.
 - README updated: repository access for the panel, install progress, full removal.

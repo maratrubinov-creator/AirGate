@@ -59,16 +59,48 @@ ask_yes() { # переменная вопрос ответ-по-умолчани
   if [ "$def" = yes ]; then hint="$(t "Д/н" "Y/n")"; else hint="$(t "д/Н" "y/N")"; fi
   while :; do
     read -r -p "$question [$hint]: " answer || answer=""
+    answer="${answer//[[:space:]]/}"
     case "$answer" in
       "") printf -v "$var" '%s' "$def"; return 0 ;;
       д | Д | да | Да | y | Y | yes) printf -v "$var" yes; return 0 ;;
       н | Н | нет | Нет | n | N | no) printf -v "$var" no; return 0 ;;
     esac
+    t "Не понял ответ. Введите д или н (y или n)." "Please answer y or n."; echo
   done
 }
 
-# Чистый экран для адреса и пароля. Прокрутка назад с журналом установки остаётся.
-clear_screen() { if [ -t 1 ]; then printf '\033[2J\033[H'; fi; }
+# Итог установки: сначала адрес, затем пароль. Если всё удалось, экран
+# очищается вместе с прокруткой и остаётся только он. Если что-то не вышло,
+# журнал не стирается: по нему ищут причину.
+final_screen() { # адрес пароль(пусто: прежний) — состояния и WARN берутся готовыми
+  local blue="" bold="" green="" off="" line="- - - - - - - - - - - - - - - - - - - - - - - -"
+  if [ -t 1 ] || [ -n "${TTY_OUT:-}" ]; then
+    blue=$'\e[1;34m' bold=$'\e[1m' green=$'\e[1;32m' off=$'\e[0m'
+    if [ "${#WARN[@]}" = 0 ]; then printf '\033[H\033[2J\033[3J'; fi
+  fi
+  echo
+  echo "$green$(t "AirGate установлен" "AirGate is installed")$off"
+  echo "$line"
+  echo
+  echo "$(t "Адрес панели:" "Panel address:") $blue$1$off"
+  echo
+  echo "$(t "Пароль:" "Password:") $bold${2:-$(t "прежний, из файла настроек" "unchanged, from the settings file")}$off"
+  echo
+  echo "$line"
+  echo "Hysteria 2: $HY2_STATE"
+  echo "AmneziaWG: $AWG_STATE"
+  echo "$(t "Прокси Telegram" "Telegram proxy"): $TG_STATE"
+  echo "$line"
+  if [ "${#WARN[@]}" -gt 0 ]; then
+    printf '%s\n' "${WARN[@]}"
+    echo "$line"
+  fi
+  echo "$bold$(t "Сохраните этот экран!" "Please save this screen!")$off"
+  echo
+  echo "$(t "Новый пароль, если потеряете:" "If you lose the password:")"
+  echo "  sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel"
+  echo "$(t "Удалить всё:" "Remove everything:") sudo airgate-uninstall"
+}
 
 # Скачивание, за которым видно: в терминале одна обновляющаяся строка, в панели
 # строки журнала.
