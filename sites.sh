@@ -26,6 +26,7 @@ INFO="$(panel info)"
 DOMAIN="$(sed -E 's#.*https://([^/]+)/.*#\1#' <<<"$INFO")"
 PANEL_PATH="$(sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#' <<<"$INFO")"
 read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
+[ "${TG_TLS:-}" != - ] || TG_TLS=""
 
 BACKUP="/root/vpnpanel-sites-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")

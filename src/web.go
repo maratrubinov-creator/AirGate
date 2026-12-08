@@ -165,7 +165,6 @@ type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 type service struct {
 	ID, Name, About string
 	On, OK, Absent  bool
-	Shelved         bool // folded away until it works again
 }
 
 type linkView struct {
@@ -221,7 +220,7 @@ func (d *Data) serverHas(p string) bool {
 func switches(d *Data, x Device) []switchView {
 	var out []switchView
 	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"},
-		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Telegram: web proxy и Fake TLS"}} {
+		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Telegram web proxy"}} {
 		v := switchView{ID: p.id, Name: p.name, On: x.Allows(p.id), Usable: d.serverHas(p.id)}
 		if !v.Usable {
 			v.Note = "выключен или не установлен на сервере"
@@ -938,8 +937,9 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
 			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
-			add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
-			services[len(services)-1].Shelved = true
+			if mtproto && s.data.TgTLS != "" {
+				add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
+			}
 		} else {
 			services = append(services, service{ID: "tg", Name: "Прокси для Telegram", Absent: true})
 		}

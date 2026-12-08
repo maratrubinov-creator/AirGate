@@ -1,11 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -78,16 +80,13 @@ func main() {
 			switch {
 			case len(os.Args) == 2:
 				if d.tgOn() {
-					fmt.Println(d.TgWeb, d.TgTLS, d.TgIP)
+					fmt.Println(d.TgWeb, cmp.Or(d.TgTLS, "-"), d.TgIP) // "-": no Fake TLS name
 				}
 				return
 			case len(os.Args) == 3 && arg == "off":
 				check(d.SetTelegram("", "", ""))
 			case len(os.Args) == 5:
-				if !d.tgOn() { // Fake TLS does not get through at present, so it starts switched off
-					d.SetProtocol("tgtls", false)
-				}
-				check(d.SetTelegram(os.Args[2], os.Args[3], os.Args[4]))
+				check(d.SetTelegram(os.Args[2], strings.TrimPrefix(os.Args[3], "-"), os.Args[4]))
 			default:
 				log.Fatal("usage: vpnpanel telegram [WEB FAKETLS IP | off]")
 			}

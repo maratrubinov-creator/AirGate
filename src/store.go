@@ -86,7 +86,11 @@ type Data struct {
 // Protocols that can be switched off in the panel. Everything is on by default.
 var protocols = []string{"xhttp", "vision", "hy2", "awg", "tgweb", "tgtls"}
 
-func (d *Data) On(p string) bool { return !d.Paused && d.Enabled(p) }
+func (d *Data) On(p string) bool { return !d.Paused && d.Enabled(p) && (p != "tgtls" || mtproto) }
+
+// mtproto brings MTProto Fake TLS back into the panel. It is off because the
+// filtering in Russia drops it; the code stays for the day it gets through.
+var mtproto = false
 
 // Enabled is the switch of a protocol itself, whether or not the VPN is paused.
 func (d *Data) Enabled(p string) bool { return !slices.Contains(d.Off, p) }

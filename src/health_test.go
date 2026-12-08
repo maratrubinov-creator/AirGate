@@ -10,6 +10,8 @@ import (
 )
 
 func TestHealth(t *testing.T) {
+	mtproto = true
+	defer func() { mtproto = false }()
 	code := http.StatusOK
 	site := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(code) }))
 	defer site.Close()

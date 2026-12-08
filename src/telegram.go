@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -39,11 +40,11 @@ func (d *Data) SetTelegram(web, tls, ip string) error {
 		d.TgWeb, d.TgTLS, d.TgIP = "", "", ""
 		return nil
 	}
-	if !domainRe.MatchString(web) || !domainRe.MatchString(tls) {
+	if !domainRe.MatchString(web) || tls != "" && !domainRe.MatchString(tls) {
 		return errors.New("домены нужно писать строчными латинскими буквами")
 	}
 	if web == tls || web == d.Domain || tls == d.Domain {
-		return errors.New("нужны три разных имени: панели, web proxy и Fake TLS")
+		return errors.New("имена панели и прокси должны быть разными")
 	}
 	if p := net.ParseIP(ip); p == nil || p.To4() == nil {
 		return errors.New("нужен внешний IPv4-адрес сервера")
@@ -139,7 +140,7 @@ directory = %q
 index = "index.html"
 %s
 [access.users]
-%s`, d.On("tgtls"), tgTLSPort, tgTLSPort, tgWebPort, d.TgTLS, d.TgWeb, d.TgIP, decoyDir(d.TgWeb), profiles.String(), users.String())
+%s`, d.On("tgtls"), tgTLSPort, tgTLSPort, tgWebPort, cmp.Or(d.TgTLS, d.TgWeb), d.TgWeb, d.TgIP, decoyDir(d.TgWeb), profiles.String(), users.String())
 	return b.Bytes()
 }
 

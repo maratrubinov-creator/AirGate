@@ -366,8 +366,8 @@ case "$cmd" in
   telegram)
     if [ "$a" = off ] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/telegram.sh off)
-    elif [ "$a" = on ] && [[ "$b" =~ $name ]] && [[ "$c" =~ $name ]] && [ -z "$extra" ]; then
-      run=(bash /usr/local/lib/vpnpanel/telegram.sh "$b" "$c")
+    elif [ "$a" = on ] && [[ "$b" =~ $name ]] && { [ -z "$c" ] || [[ "$c" =~ $name ]]; } && [ -z "$extra" ]; then
+      run=(bash /usr/local/lib/vpnpanel/telegram.sh "$b" ${c:+"$c"})
     fi ;;
 esac
 umask 027

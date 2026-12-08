@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.47
+- MTProto Fake TLS is removed from the panel and the installer and is switched off by the update. The code stays in the project. The Telegram proxy needs one domain.
+
 ## 0.46
 - MTProto Fake TLS is folded into "shelved protocols" and starts switched off when the proxies are installed. The web proxy is the Telegram proxy to use.
 
