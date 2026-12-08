@@ -241,6 +241,7 @@ body.app{display:flex}
 {{else}}
 <h1 class="hidden-title">{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1>
 {{if eq .Tab ""}}
+{{if .Problems}}<div class="card alert" role="alert"><b>Сайт маскировки: нужна проверка</b>{{range .Problems}}<div>{{.}}</div>{{end}}</div>{{end}}
 <div class="stats four brief">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
 <div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>пользователей включено</span></div>

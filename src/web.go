@@ -73,6 +73,7 @@ type server struct {
 	fails    int
 	blocked  time.Time
 	mon      *monitor
+	problems []string // what the last look at the sites found
 	traffic  *meter
 	clients  *registry
 	online   map[string]online // connected right now
@@ -128,6 +129,7 @@ type view struct {
 	Modes                                   []string
 	Site                                    siteContent
 	Templates                               []siteTemplate
+	Problems                                []string
 	Layouts                                 []siteLayout
 	Motifs                                  []siteChoice
 	Certs                                   []certView
@@ -961,7 +963,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" {
 		found = s.data.versions()
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
