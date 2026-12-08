@@ -33,7 +33,7 @@ if [ -x /usr/local/bin/xray ]; then
   rm -f "$t"
 fi
 DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq caddy
-rm -rf /var/lib/vpnpanel /var/log/vpnpanel /var/www/vpnpanel-site /etc/caddy
+rm -rf /var/lib/vpnpanel /var/log/vpnpanel /var/www/vpnpanel-site /var/www/vpnpanel-sites /usr/local/share/vpnpanel /etc/caddy
 userdel vpnpanel 2>/dev/null
 userdel vpnpanel-xray 2>/dev/null
 rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256

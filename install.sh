@@ -82,6 +82,7 @@ PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
 
 step "Сайт и сертификат"
 install_site "$HERE"
+install_ready "$HERE"
 write_caddyfile "$DOMAIN" "$PANEL_PATH"
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
   for p in 80 443; do ufw allow "$p/tcp" >/dev/null; done

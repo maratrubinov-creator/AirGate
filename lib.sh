@@ -1,6 +1,16 @@
 # Общие функции install.sh и update.sh.
 SITE=/var/www/vpnpanel-site
 SITE_SUM=/etc/vpnpanel.site.sha256
+SITES=/var/www/vpnpanel-sites # свои сайты для дополнительных имён: папка по имени
+READY=/usr/local/share/vpnpanel
+
+# Кладёт на сервер готовые сайты и скрипт, который раскладывает их по доменам.
+install_ready() { # откуда
+  rm -rf "$READY"
+  install -d -m 0755 "$READY"
+  cp -r "$1/ready" "$1/lib.sh" "$1/sites.sh" "$READY/"
+  chmod -R u=rwX,go=rX "$READY"
+}
 
 # Ставит сайт из репозитория. Если вы меняли файлы сайта, он не трогается.
 install_site() {
@@ -64,9 +74,11 @@ https://$1:8444 {
 CADDY
   # Дополнительные имена прокси Telegram. Caddy получает для них сертификаты;
   # снаружи на 443 их принимают nginx и telemt (см. telegram.sh).
-  local d
+  local d root
   for d in "${3:-}" "${4:-}"; do
     [ -n "$d" ] || continue
+    root="$SITE"
+    if [ -f "$SITES/$d/index.html" ]; then root="$SITES/$d"; fi
     cat >>/etc/caddy/Caddyfile <<CADDY
 
 http://$d {
@@ -80,8 +92,13 @@ https://$d:8444 {
 			disable_tlsalpn_challenge
 		}
 	}
-	root * $SITE
+	root * $root
 	file_server
+	handle_errors {
+		root * $root
+		rewrite * /404.html
+		file_server
+	}
 }
 CADDY
   done

@@ -139,8 +139,18 @@ directory = %q
 index = "index.html"
 %s
 [access.users]
-%s`, d.On("tgtls"), tgTLSPort, tgTLSPort, tgWebPort, d.TgTLS, d.TgWeb, d.TgIP, siteDir, profiles.String(), users.String())
+%s`, d.On("tgtls"), tgTLSPort, tgTLSPort, tgWebPort, d.TgTLS, d.TgWeb, d.TgIP, decoyDir(d.TgWeb), profiles.String(), users.String())
 	return b.Bytes()
+}
+
+// decoyDir is what an ordinary visitor of the web proxy name sees: its own site
+// when there is one, the main site otherwise.
+func decoyDir(domain string) string {
+	own := filepath.Join(sitesDir, domain)
+	if _, err := os.Stat(filepath.Join(own, "index.html")); err == nil {
+		return own
+	}
+	return siteDir
 }
 
 // renderTelegram rewrites the file only on a real change; systemd restarts telemt then.
