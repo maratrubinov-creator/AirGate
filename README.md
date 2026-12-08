@@ -10,7 +10,9 @@
 
 <img src="docs/protocols.png" alt="Настройки протокола" width="100%">
 
-| Протоколы | Сайт |
+<img src="docs/site.png" alt="Вкладка «Сайт»: генератор с предпросмотром" width="100%">
+
+| Пользователи | Страница пользователя |
 | --- | --- |
 | <img src="docs/users.png" alt="Список пользователей"> | <img src="docs/user.png" alt="Страница пользователя"> |
 
@@ -144,7 +146,7 @@ sudo bash ~/vpnpanel/telegram.sh off                  # выключить
 | Путь | Что внутри |
 | --- | --- |
 | `src/` | Панель на Go без внешних библиотек |
-| `site/` | Сайт для маскировки |
+| `site/`, `ready/`, `sites.sh` | Сайт для маскировки и три готовых сайта для трёх доменов |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Установка и обслуживание |
 | `vpnpanel` | Готовая сборка для amd64 |
 | `CHANGELOG.md` | История версий ([English](CHANGELOG.en.md)) |
