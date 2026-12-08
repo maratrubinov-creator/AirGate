@@ -1,4 +1,4 @@
-# Protoka
+# AirGate
 
 [Русский](README.md) · **English**
 
@@ -10,11 +10,11 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <img src="docs/server.png" alt="Server tab: status and load" width="100%">
 
-<img src="docs/protocols.png" alt="Protocol settings, dark theme" width="100%">
+<img src="docs/protocols.png" alt="Protocol settings" width="100%">
 
 | Protocols | Site |
 | --- | --- |
-| <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page, dark theme"> |
+| <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
 
 <p align="center">
   <img src="docs/mobile-server.png" alt="Phone: server load" width="30%">
@@ -37,7 +37,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
 - **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
-- **Panel:** password change, light and dark themes, hidden behind a random address.
+- **Panel:** password change, hidden behind a random address.
 - **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
 - **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
 - **Migration:** settings export to a single file.
