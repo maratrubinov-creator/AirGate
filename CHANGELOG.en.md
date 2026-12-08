@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.42
+- The VLESS profiles are no longer called main and fallback.
+
 ## 0.41
 - The “add user” field moved above the list.
 
