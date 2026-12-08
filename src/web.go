@@ -45,21 +45,13 @@ var page = template.Must(template.New("p").Funcs(template.FuncMap{
 	"share": func(id string, qr template.HTML, value, file string) share { return share{id, value, file, qr} },
 }).Parse(pageHTML))
 
-type theme struct{ ID, Title string }
-
-// The theme is a per-browser choice, kept in a cookie. Without one the panel
-// follows the system.
-var themes = []theme{{"light", "Светлая"}, {"protoka", "Protoka"}, {"dark", "Тёмная"}}
+type tabInfo struct{ ID, Title string }
 
 // tabs of the panel; the first one lives at the panel root.
-var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Сайт"}, {"settings", "Настройки"}}
+var tabs = []tabInfo{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Сайт"}, {"settings", "Настройки"}}
 
 func isTab(path string) bool {
-	return slices.ContainsFunc(tabs, func(t theme) bool { return t.ID == path })
-}
-
-func knownTheme(id string) bool {
-	return slices.ContainsFunc(themes, func(t theme) bool { return t.ID == id })
+	return slices.ContainsFunc(tabs, func(t tabInfo) bool { return t.ID == path })
 }
 
 // siteForm reads the generator form of the site tab.
@@ -125,10 +117,9 @@ type view struct {
 	Device                                  *Device
 	Sub                                     string
 	SubQR                                   template.HTML
-	Nonce, Theme                            string
-	Themes                                  []theme
-	Tabs                                    []theme
-	Tab, Here                               string
+	Nonce                                   string
+	Tabs                                    []tabInfo
+	Tab                                     string
 	Active                                  int
 	Services                                []service
 	Use                                     map[string]useView
@@ -270,10 +261,6 @@ func clientViews(l []client) []clientView {
 }
 
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
-	v.Theme, v.Themes = "auto", themes
-	if c, err := r.Cookie("theme"); err == nil && knownTheme(c.Value) {
-		v.Theme = c.Value
-	}
 	v.Tabs = tabs
 	if v.Data != nil {
 		now, month := time.Now(), uint64(0)
@@ -485,7 +472,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		background := r.Header.Get("X-Panel") == "bg"
-		if background && path != "theme" {
+		if background {
 			change, net := s.switchChange(path, r)
 			if change == nil {
 				http.Error(w, "bad request", http.StatusBadRequest)
@@ -517,23 +504,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, s.base()+"user/"+id, http.StatusSeeOther)
 				return
 			}
-		case "theme":
-			if t := r.PostFormValue("theme"); knownTheme(t) {
-				http.SetCookie(w, &http.Cookie{Name: "theme", Value: t, Path: s.base(), MaxAge: 365 * 24 * 3600,
-					HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
-			}
-			if background {
-				w.WriteHeader(http.StatusNoContent)
-				return
-			}
-			// Return to the page the menu was opened on, and nowhere else.
-			back := r.PostFormValue("back")
-			if d, ok := strings.CutPrefix(back, "user/"); !isTab(back) &&
-				!(ok && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == d })) {
-				back = ""
-			}
-			http.Redirect(w, r, s.base()+back, http.StatusSeeOther)
-			return
 		case "toggle":
 			err = s.apply(func(d *Data) {
 				for i := range d.Devices {
@@ -894,7 +864,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if id, ok := strings.CutPrefix(path, "user/"); ok {
 		for _, x := range s.data.Devices {
 			if x.ID == id {
-				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Here: path, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
+				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
 				v.SubQR = qr(v.Sub)
 				v.Tab = "users"
 				v.Switches = switches(s.data, x)
@@ -991,7 +961,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" {
 		found = s.data.versions()
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
