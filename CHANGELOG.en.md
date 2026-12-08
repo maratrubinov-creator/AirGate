@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 28
+- Settings now explain under the Restart and VPN off buttons what each of them does.
+
 ## Beta 27
 - The version check finds Hysteria 2 again: the project moved to HyNetworks/hysteria. Renamed repositories no longer break the check.
 
