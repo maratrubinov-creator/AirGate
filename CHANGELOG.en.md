@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.41
+- The “add user” field moved above the list.
+
 ## 0.40
 - New name, AirGate, with a new emblem.
 - The former light colours are back. The Protoka and dark themes are removed for now.

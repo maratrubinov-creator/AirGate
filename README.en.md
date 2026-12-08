@@ -12,7 +12,9 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <img src="docs/protocols.png" alt="Protocol settings" width="100%">
 
-| Protocols | Site |
+<img src="docs/site.png" alt="Site tab: generator with preview" width="100%">
+
+| Users | User page |
 | --- | --- |
 | <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
 
@@ -34,7 +36,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **New subscription link:** one button, optionally with new keys.
 - **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
 - **Traffic:** per user, this month and total.
-- **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
+- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
 - **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
 - **Panel:** password change, hidden behind a random address.
@@ -146,7 +148,7 @@ server are done by a separate helper that accepts only these commands and valida
 | Path | Contents |
 | --- | --- |
 | `src/` | The panel, Go without external libraries |
-| `site/` | Camouflage website |
+| `site/`, `ready/`, `sites.sh` | The camouflage site and three ready-made sites for the three domains |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation and maintenance |
 | `vpnpanel` | Prebuilt amd64 binary |
 | `CHANGELOG.en.md` | Version history |

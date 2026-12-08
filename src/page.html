@@ -146,7 +146,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
-.add{margin-top:.75rem}
+.add{margin-bottom:.75rem}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(pointer:coarse){button,.chip,input[type=text],input[type=password],input[type=number],select{min-height:2.6rem}button.switch,button.quiet,.mhead button{min-height:0}.side a{height:2.9rem}.mhead select{min-height:0}}
 @media(min-width:560px){.num{display:block}.num+.num{min-width:5rem}}
@@ -403,6 +403,9 @@ body.app{display:flex}
 </div>
 </div>
 {{else}}
+<form class="card inline add" method="post" action="{{.Base}}add">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>
+</form>
 {{if .Data.Devices}}<div class="card list users">
 {{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
@@ -416,9 +419,6 @@ body.app{display:flex}
 </div>{{end}}
 </div>
 {{range .Data.Devices}}{{template "userpops" (who $.Base $.CSRF .ID .Name "list")}}{{end}}{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
-<form class="card inline add" method="post" action="{{.Base}}add">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>
-</form>
 {{end}}
 {{end}}
 </main>{{if not .Login}}{{template "overlay" .}}{{end}}
