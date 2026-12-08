@@ -9,6 +9,14 @@ import (
 	"time"
 )
 
+// say picks the language chosen in install.sh for what the commands print.
+func say(ru, en string) string {
+	if os.Getenv("UI_LANG") == "en" {
+		return en
+	}
+	return ru
+}
+
 func main() {
 	dir := os.Getenv("VPNPANEL_DIR")
 	if dir == "" {
@@ -33,20 +41,20 @@ func main() {
 	newPassword := func(d *Data) {
 		p := randHex(10)
 		d.SetPassword(p)
-		fmt.Println("Пароль:", p)
+		fmt.Println(say("Пароль:", "Password:"), p)
 	}
 	switch cmd {
 	case "init":
 		if _, err := os.Stat(dir + "/data.json"); err == nil {
-			log.Fatal("настройки уже есть")
+			log.Fatal(say("настройки уже есть", "settings already exist"))
 		}
 		d := NewData(arg, "")
-		d.Devices = []Device{{ID: randHex(4), Name: "Первое устройство", UUID: newUUID(), Token: randHex(16)}}
+		d.Devices = []Device{{ID: randHex(4), Name: say("Первое устройство", "First device"), UUID: newUUID(), Token: randHex(16)}}
 		newPassword(d)
 		check(d.Validate())
 		check(render(dir, d))
 		check(save(dir, d))
-		fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+		fmt.Printf("%s https://%s/%s/\n", say("Адрес панели:", "Panel address:"), d.Domain, d.PanelPath)
 	case "restore":
 		b, err := os.ReadFile(arg)
 		check(err)
@@ -55,7 +63,7 @@ func main() {
 		check(d.Validate())
 		check(render(dir, d))
 		check(save(dir, d))
-		fmt.Printf("Восстановлено. Пароль прежний.\nАдрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+		fmt.Printf("%s https://%s/%s/\n", say("Восстановлено. Пароль прежний.\nАдрес панели:", "Restored. The password is unchanged.\nPanel address:"), d.Domain, d.PanelPath)
 	default:
 		d, err := load(dir)
 		check(err)
@@ -92,7 +100,7 @@ func main() {
 		case "awgconf": // for the root helper
 			os.Stdout.Write(awgServerConfig(d))
 		case "info":
-			fmt.Printf("Адрес панели: https://%s/%s/\n", d.Domain, d.PanelPath)
+			fmt.Printf("%s https://%s/%s/\n", say("Адрес панели:", "Panel address:"), d.Domain, d.PanelPath)
 		case "selftest":
 			check(selftest(d))
 		case "serve":

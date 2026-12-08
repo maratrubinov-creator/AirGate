@@ -27,19 +27,19 @@ func selftest(d *Data) error {
 		// Each profile is checked with a user who is allowed to use it.
 		i := slices.IndexFunc(d.Devices, func(x Device) bool { return d.Has(x, p.id) })
 		if i < 0 {
-			fmt.Printf("  профиль %s: не проверен, ни у кого не включён\n", p.name)
+			fmt.Printf(say("  профиль %s: не проверен, ни у кого не включён\n", "  profile %s: not checked, no user has it on\n"), p.name)
 			continue
 		}
 		tried++
 		if err := try(d, &d.Devices[i], p.name); err != nil {
-			fmt.Printf("  профиль %s: НЕ РАБОТАЕТ: %v\n", p.name, err)
+			fmt.Printf(say("  профиль %s: НЕ РАБОТАЕТ: %v\n", "  profile %s: DOES NOT WORK: %v\n"), p.name, err)
 			failed++
 		} else {
-			fmt.Printf("  профиль %s: работает\n", p.name)
+			fmt.Printf(say("  профиль %s: работает\n", "  profile %s: works\n"), p.name)
 		}
 	}
 	if tried == 0 {
-		fmt.Println("  включённых профилей нет, проверять нечего")
+		fmt.Println(say("  включённых профилей нет, проверять нечего", "  no profiles are on, nothing to check"))
 		return nil
 	}
 	if failed > 0 {

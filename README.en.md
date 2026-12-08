@@ -7,7 +7,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 **Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram proxies install, but do not yet connect from mobile or home networks in Russia.
 
-> The panel interface, the installer messages and the website are in Russian.
+> The panel interface and the website are in Russian; the installer speaks Russian or English.
 
 ## Features
 
@@ -95,7 +95,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the main domain and, optionally, two domains for the Telegram proxies:
+**3.** Install. The script asks for the language, the main domain and, optionally, two domains for the Telegram proxies:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git

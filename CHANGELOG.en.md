@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.45
+- The installer language can be chosen: Russian or English. The panel itself is still Russian only.
+
 ## 0.44
 - The installer asks for the domains: the main one and, optionally, two for the Telegram proxies, which it then turns on.
 

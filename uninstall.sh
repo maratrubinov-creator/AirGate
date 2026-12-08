@@ -3,7 +3,7 @@
 set -u
 [ "$(id -u)" = 0 ] || { echo "запустите через sudo"; exit 1; }
 [ -e /etc/vpnpanel.installed ] || { echo "install.sh здесь не запускался, ничего не удаляю"; exit 1; }
-read -r -p "Удалить панель, Xray, Caddy и все настройки? Напишите yes: " a
+read -r -p "Удалить панель, Xray, Caddy и все настройки? / Remove the panel, Xray, Caddy and all settings? yes: " a
 [ "$a" = yes ] || exit 1
 systemctl disable --now vpnpanel-cert.timer vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-reload.path vpnpanel vpnpanel-xray 2>/dev/null
 rm -f /etc/systemd/system/vpnpanel*.service /etc/systemd/system/vpnpanel-reload.path /etc/systemd/system/vpnpanel-cert.timer /etc/systemd/system/vpnpanel-hy2-reload.path
