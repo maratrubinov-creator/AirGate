@@ -180,7 +180,7 @@ func links(d *Data, x Device) []link {
 	}
 	if d.Reserve != "" && d.Offers(x, "xhttptls") {
 		q := url.Values{"security": {"tls"}, "sni": {d.Domain}, "fp": {d.Fingerprint}, "alpn": {"h2"},
-			"type": {"xhttp"}, "path": {"/" + d.Reserve}, "mode": {"auto"}, "encryption": {"none"}}
+			"type": {"xhttp"}, "path": {d.reservePath()}, "mode": {"auto"}, "encryption": {"none"}}
 		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, portPublic),
 			RawQuery: q.Encode(), Fragment: x.Name + " " + reserveTitle}
 		out = append(out, link{reserveTitle, u.String()})

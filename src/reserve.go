@@ -20,9 +20,19 @@ func (d *Data) fillReserve() {
 	}
 }
 
+// reservePath is what apps ask for. Caddy knows only the first part, which stays,
+// so new keys need no root: Xray alone refuses the old second part. It is empty
+// until the keys are first changed, so links made earlier keep working.
+func (d *Data) reservePath() string {
+	if d.ReserveTail == "" {
+		return "/" + d.Reserve
+	}
+	return "/" + d.Reserve + "/" + d.ReserveTail
+}
+
 func reserveInbound(d *Data, users []m, sniff m) m {
 	return m{"tag": "xhttptls", "listen": xhttpAddr, "port": reservePort, "protocol": "vless", "sniffing": sniff,
 		"settings": m{"users": users, "decryption": "none"},
-		"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": "/" + d.Reserve, "mode": "auto"},
+		"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.reservePath(), "mode": "auto"},
 			"sockopt": m{"trustedXForwardedFor": []string{reserveHeader}}}}
 }

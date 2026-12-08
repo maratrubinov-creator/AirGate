@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ func TestReserve(t *testing.T) {
 	d := NewData("vpn.example.org", "pw")
 	d.Devices = []Device{{ID: "aa", Name: "a", UUID: "uuid-a", Token: "01"}}
 	c := string(serverConfig(d))
-	if len(d.Reserve) != 24 || !strings.Contains(c, `"path": "/`+d.Reserve+`"`) || !strings.Contains(c, "X-Reserve") {
+	if len(d.Reserve) != 24 || !strings.Contains(c, `"path": "`+d.reservePath()+`"`) || !strings.Contains(c, "X-Reserve") {
 		t.Fatal(c)
 	}
 	var found string
@@ -26,7 +27,7 @@ func TestReserve(t *testing.T) {
 	}
 	s := &server{dir: t.TempDir(), data: d, sessions: map[string]session{sid("x"): {"c", time.Now().Add(time.Hour)}}, mon: newMonitor()}
 	s.traffic, s.clients = newTraffic(s.dir), newRegistry(s.dir)
-	for path, want := range map[string]string{"protocols": "Запасной вход", "user/aa": "path=%2F" + d.Reserve} {
+	for path, want := range map[string]string{"protocols": "Запасной вход", "user/aa": "path=" + url.QueryEscape(d.reservePath())} {
 		r := httptest.NewRequest("GET", s.base()+path, nil)
 		r.AddCookie(&http.Cookie{Name: "s", Value: "x"})
 		w := httptest.NewRecorder()
@@ -44,6 +45,13 @@ func TestReserve(t *testing.T) {
 	next.RotateKeys()
 	next.fillReserve()
 	if next.Reserve != d.Reserve {
-		t.Fatal("the path must not change: Caddy has it")
+		t.Fatal("the first part must not change: Caddy has it")
+	}
+	if next.reservePath() == d.reservePath() || !strings.HasPrefix(next.reservePath(), "/"+d.Reserve+"/") {
+		t.Fatal("new keys must cut off old links")
+	}
+	next.ReserveTail = ""
+	if next.reservePath() != "/"+d.Reserve {
+		t.Fatal("links made before 0.50 must keep working")
 	}
 }

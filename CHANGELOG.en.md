@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.50
+- "Change VLESS keys" now cuts off old reserve profile links too. Existing links keep working until the keys are changed.
+- The Xray installer comes from one pinned commit and is checked against its checksum.
+
 ## 0.49
 - The Server tab fits on one screen: the average/peak captions and the panel thread count are gone, and the swap card is hidden when there is no swap.
 

@@ -80,8 +80,7 @@ if [ -f "$HERE/install-release.sh" ] && [ -f "$HERE/Xray-linux-64.zip" ]; then
   echo "$(t "Ставлю из файлов, положенных рядом с install.sh" "Installing from the files next to install.sh")"
   bash "$HERE/install-release.sh" install --local "$HERE/Xray-linux-64.zip"
 else
-  curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 \
-    -o "$TMP/install-release.sh" https://github.com/XTLS/Xray-install/raw/main/install-release.sh
+  fetch_xray_installer "$TMP/install-release.sh"
   bash "$TMP/install-release.sh" install --version "$XRAY_VERSION"
 fi
 systemctl disable --now xray >/dev/null 2>&1 || true
