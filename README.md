@@ -91,12 +91,12 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Добавьте строку в *Settings → Deploy keys*. Галочку *Allow write access* не ставьте.
 
-**3.** Установите:
+**3.** Установите. Скрипт спросит основной домен и, по желанию, два домена для прокси Telegram:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
-sudo bash vpnpanel/install.sh ваш.домен
+sudo bash vpnpanel/install.sh
 ```
 
 При первом подключении сверьте отпечаток github.com с документацией GitHub.
@@ -137,7 +137,7 @@ sudo bash ~/vpnpanel/telegram.sh off                  # выключить
 | --- | --- |
 | Адрес панели | `sudo -u vpnpanel vpnpanel info` |
 | Сброс забытого пароля | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
-| Перенос на новый сервер | `sudo bash install.sh ваш.домен vpnpanel-backup.json` |
+| Перенос на новый сервер | `sudo bash install.sh vpnpanel-backup.json` |
 | Удалить всё | `sudo bash uninstall.sh` |
 
 ## Права панели

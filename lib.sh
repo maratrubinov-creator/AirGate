@@ -4,6 +4,40 @@ SITE_SUM=/etc/vpnpanel.site.sha256
 SITES=/var/www/vpnpanel-sites # свои сайты для дополнительных имён: папка по имени
 READY=/usr/local/share/vpnpanel
 
+# Домены спрашиваются во время установки.
+clean_domain() { # ответ человека -> имя без https://, косой черты и заглавных букв
+  local d="${1,,}"
+  d="${d#http://}"
+  d="${d#https://}"
+  echo "${d%/}"
+}
+resolve() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'; }
+domain_problem() { # имя нужный-адрес-или-пусто занятые-имена... -> причина отказа или ничего
+  local d="$1" ip="$2" got o
+  shift 2
+  [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || { echo "это не похоже на домен (пример: vpn.example.com)"; return 0; }
+  for o; do [ "$d" != "$o" ] || { echo "нужны разные имена"; return 0; }; done
+  got="$(resolve "$d")" || true
+  [ -n "$got" ] || { echo "домен $d не найден в DNS (проверьте A-запись)"; return 0; }
+  [ -z "$ip" ] || [ "$got" = "$ip" ] || echo "домен $d указывает на $got, а нужен $ip (без проксирования Cloudflare)"
+}
+ask_domain() { # переменная вопрос нужный-адрес можно-пропустить занятые-имена...
+  local var="$1" question="$2" ip="$3" optional="$4" answer why
+  shift 4
+  while :; do
+    read -r -p "$question: " answer || return 1
+    answer="$(clean_domain "$answer")"
+    if [ -z "$answer" ]; then
+      [ -z "$optional" ] || break
+      continue
+    fi
+    why="$(domain_problem "$answer" "$ip" "$@")"
+    [ -n "$why" ] || break
+    echo "  $why"
+  done
+  printf -v "$var" %s "$answer"
+}
+
 # Кладёт на сервер готовые сайты и скрипт, который раскладывает их по доменам.
 install_ready() { # откуда
   rm -rf "$READY"

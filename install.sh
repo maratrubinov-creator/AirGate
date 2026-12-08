@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Установка бета-версии панели на чистый сервер: sudo bash install.sh ДОМЕН [файл-настроек.json]
+# Установка бета-версии панели на чистый сервер: sudo bash install.sh [файл-настроек.json]
+# Домены спрашиваются по ходу. Без терминала: sudo bash install.sh ДОМЕН [файл-настроек.json]
 set -euo pipefail
 
 XRAY_VERSION="v26.11.9"
 DOMAIN="${1:-}"
 BACKUP="${2:-}"
+if [[ "$DOMAIN" == *.json ]]; then BACKUP="$DOMAIN" DOMAIN=""; fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
@@ -17,7 +19,6 @@ panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" /usr/local/bin
 
 step "Проверки (пока ничего не меняется)"
 [ "$(id -u)" = 0 ] || die "запустите через sudo"
-[[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || die "укажите домен строчными буквами: sudo bash install.sh example.com"
 [ "$(uname -m)" = x86_64 ] || die "нужен сервер amd64 (x86_64)"
 . /etc/os-release
 case "$ID $VERSION_ID" in "ubuntu 26.04" | "ubuntu 24.04") ;; *) die "нужна Ubuntu 26.04 или 24.04, а здесь $PRETTY_NAME" ;; esac
@@ -29,16 +30,36 @@ done
 for p in 80 443 8444 2096 2097; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "порт $p занят (sudo ss -tlnp)"
 done
+[ -z "$BACKUP" ] || [ -f "$BACKUP" ] || die "нет файла $BACKUP"
+
+# Все вопросы задаются здесь, до любых изменений.
+if [ -z "$DOMAIN" ]; then
+  [ -t 0 ] || die "нет терминала для вопросов: sudo bash install.sh example.com"
+  echo "Домены уже должны указывать на этот сервер (A-запись)."
+  ask_domain DOMAIN "Основной домен (VPN, панель, подписка)" "" ""
+else
+  DOMAIN="$(clean_domain "$DOMAIN")"
+  why="$(domain_problem "$DOMAIN" "")"
+  [ -z "$why" ] || die "$why"
+fi
 if [ -n "$BACKUP" ]; then
-  [ -f "$BACKUP" ] || die "нет файла $BACKUP"
   grep -qE "\"domain\": ?\"$DOMAIN\"" "$BACKUP" || die "в файле настроек другой домен"
 fi
-RESOLVED="$(getent ahostsv4 "$DOMAIN" | awk '{print $1; exit}')" || true
-[ -n "$RESOLVED" ] || die "домен $DOMAIN не найден в DNS (проверьте A-запись)"
+RESOLVED="$(resolve "$DOMAIN")"
 case " $(hostname -I) " in
   *" $RESOLVED "*) ;;
   *) echo "ВНИМАНИЕ: домен указывает на $RESOLVED, этого адреса нет на интерфейсах сервера." ;;
 esac
+WEB="" TLS=""
+if [ -t 0 ]; then
+  echo "Для прокси Telegram нужны ещё два домена на этот же сервер. Нажмите Enter, чтобы пропустить."
+  ask_domain WEB "Домен web-прокси Telegram" "$RESOLVED" optional "$DOMAIN"
+  [ -z "$WEB" ] || ask_domain TLS "Домен MTProto Fake TLS" "$RESOLVED" optional "$DOMAIN" "$WEB"
+  if [ -n "$WEB" ] && [ -z "$TLS" ]; then
+    echo "Нужны оба домена, прокси Telegram не ставлю."
+    WEB=""
+  fi
+fi
 
 trap 'echo; echo "Установка прервана. Пришлите вывод выше. Очистка: sudo bash $HERE/uninstall.sh"' ERR
 
@@ -71,11 +92,12 @@ if [ -n "$BACKUP" ]; then
   rm -f "$DATA/restore.json"
   if [ -n "$(panel telegram)" ]; then
     panel telegram off
-    echo "Прокси Telegram включите после установки: bash telegram.sh web.домен tls.домен"
+    [ -n "$WEB" ] || echo "Прокси Telegram включите после установки: bash telegram.sh web.домен tls.домен"
   fi
 else
   echo "---------- СОХРАНИТЕ ЭТИ ДВЕ СТРОКИ ----------"
-  panel init "$DOMAIN"
+  INIT="$(panel init "$DOMAIN")"
+  echo "$INIT"
   echo "----------------------------------------------"
 fi
 PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
@@ -194,5 +216,11 @@ else
   echo; echo "Установлено, но самопроверка не прошла. Пришлите вывод выше и:"
   echo "  sudo journalctl -u vpnpanel-xray -n 40 --no-pager; sudo tail -n 40 /var/log/vpnpanel/xray-error.log"
 fi
-panel info
+if [ -n "$WEB" ]; then
+  step "Прокси для Telegram"
+  bash "$HERE/telegram.sh" "$WEB" "$TLS" ||
+    echo "Прокси Telegram не включились, панель при этом работает. Повторить: sudo bash $HERE/telegram.sh $WEB $TLS"
+fi
+echo
+if [ -n "${INIT:-}" ]; then echo "$INIT"; else panel info; fi
 rm -rf "$TMP"

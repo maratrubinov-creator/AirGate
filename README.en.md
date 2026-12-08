@@ -93,12 +93,12 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install:
+**3.** Install. The script asks for the main domain and, optionally, two domains for the Telegram proxies:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
-sudo bash vpnpanel/install.sh your.domain
+sudo bash vpnpanel/install.sh
 ```
 
 On the first connection, compare the github.com fingerprint with GitHub's documentation.
@@ -139,7 +139,7 @@ While the proxies are on, nginx takes port 443 and routes connections by server 
 | --- | --- |
 | Panel address | `sudo -u vpnpanel vpnpanel info` |
 | Reset a forgotten password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
-| Move to a new server | `sudo bash install.sh your.domain vpnpanel-backup.json` |
+| Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything | `sudo bash uninstall.sh` |
 
 ## Privileges

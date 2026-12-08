@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.44
+- The installer asks for the domains: the main one and, optionally, two for the Telegram proxies, which it then turns on.
+
 ## 0.43
 - The Server tab warns when the site of a name does not open, answers with an error, its certificate is not renewed, or the Telegram proxy has no TLS profile.
 
