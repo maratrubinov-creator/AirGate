@@ -38,6 +38,8 @@ button.switch[aria-checked=true]{background:var(--accent)}button.switch[aria-che
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{display:inline-block}.chip.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 .stack>input[type=hidden]+*{margin-top:0}
+.proto{border-bottom:1px solid var(--line)}.proto:last-child{border:0}.proto .row{border:0}
+.proto details{padding:0 1.1rem .9rem;margin-top:-.35rem}.proto summary{font-weight:400;font-size:.9rem;color:var(--accent)}.proto details[open] summary{margin-bottom:.8rem}.proto details>b{display:block;margin:.5rem 0}.proto .muted{margin-top:.6rem}
 .panels .card+.card,.cols .card+.card{margin-top:.75rem}
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.25rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0006}
 .pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
@@ -133,27 +135,20 @@ body.app{display:flex}
 </div>
 <div class="cols">
 <div>
+<h2>Протоколы и профили</h2>
+<div class="card list">{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+<form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
+<div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}<div class="qr">{{$l.QR}}</div><textarea readonly id="l-{{$p}}-{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l-{{$p}}-{{$i}}">Скопировать</button>{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и QR-код</summary><div class="qr">{{$.AWGQR}}</div><textarea readonly id="awg">{{$.AWGConf}}</textarea><button type="button" data-copy="awg">Скопировать</button> <a class="chip" href="{{$.Base}}awgconf/{{$.Device.ID}}">Скачать .conf</a><div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}</div></div>{{end}}</div>
+<p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
+</div>
+<div>
 <h2>Подписка</h2>
 <div class="card">
 <div class="qr">{{.SubQR}}</div>
 <textarea readonly id="sub">{{.Sub}}</textarea>
 <button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
-<div class="muted">Подписка добавляет все разрешённые профили сразу и обновляет их.</div>
+<div class="muted">Подписка добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</div>
 </div>
-<div id="profiles">
-<h2>Профили по отдельности</h2>
-{{if not .Links}}<div class="card muted">VPN-профилей нет: включите протоколы этому пользователю или на вкладке «Протоколы».</div>{{end}}{{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
-{{if .AWGConf}}<h2>AmneziaWG</h2>
-<details class="card"><summary>Конфигурация</summary><div class="qr">{{.AWGQR}}</div><textarea readonly id="awg">{{.AWGConf}}</textarea><button type="button" data-copy="awg">Скопировать</button> <a class="chip" href="{{.Base}}awgconf/{{.Device.ID}}">Скачать .conf</a><div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}
-{{if .TgLinks}}<h2>Telegram</h2>
-{{range $i, $l := .TgLinks}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="t{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="t{{$i}}">Скопировать</button><div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div></details>{{end}}{{end}}
-</div>
-</div>
-<div>
-<h2>Протоколы пользователя</h2>
-<div class="card list">{{range .Switches}}<div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
-<form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>{{end}}</div>
-<p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 <h2>Устройства</h2>
 {{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
 <form method="post" action="{{$.Base}}forget"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="key" value="{{.Key}}"><button class="quiet" aria-label="Убрать из списка: {{.Title}}" title="Убрать из списка">✕</button></form></div>{{end}}</div>
@@ -332,9 +327,11 @@ row.querySelector('.name').classList.toggle('dim',!on);row.querySelector('.dot')
 }
 // Links and QR codes on a user's page depend on the switches.
 function profiles(){
-var box=document.getElementById('profiles');if(!box)return;
+if(!document.querySelector('[data-box]'))return;
 fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-var next=new DOMParser().parseFromString(t,'text/html').getElementById('profiles');if(next)box.replaceWith(next)}).catch(function(){})}
+var next=new DOMParser().parseFromString(t,'text/html');
+each('[data-box]',function(box){var fresh=next.querySelector('[data-box="'+box.dataset.box+'"]');if(!fresh)return;
+var open=box.querySelector('details[open]'),d=fresh.querySelector('details');if(open&&d)d.open=true;box.replaceWith(fresh)})}).catch(function(){})}
 function send(form,body,again){
 return fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).then(function(r){if(r.status!==204)throw r})
 .catch(function(e){if(!again)throw e;

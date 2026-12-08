@@ -103,14 +103,12 @@ type view struct {
 	Device                                  *Device
 	Sub                                     string
 	SubQR                                   template.HTML
-	Links                                   []linkView
 	Nonce, Theme                            string
 	Themes                                  []theme
 	Tabs                                    []theme
 	Tab, Here                               string
 	Active                                  int
 	Services                                []service
-	TgLinks                                 []linkView
 	Use                                     map[string]useView
 	Total, Notice                           string
 	Task                                    task
@@ -138,6 +136,7 @@ type clientView struct{ Key, Title, Detail string }
 type switchView struct {
 	ID, Name, Note string
 	On, Usable     bool
+	Links          []linkView // profiles of this protocol for this user
 }
 
 // Short names, as shown in the list of users.
@@ -795,11 +794,23 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				v.Tab = "users"
 				v.Switches = switches(s.data, x)
 				v.Clients = clientViews(s.clients.of(x.ID))
-				for _, l := range tgLinks(s.data, x) {
-					v.TgLinks = append(v.TgLinks, linkView{l.Title, l.URL, qr(l.URL)})
+				// Each profile is shown under the switch of its protocol.
+				add := func(protocol string, l link) {
+					for i := range v.Switches {
+						if v.Switches[i].ID == protocol {
+							v.Switches[i].Links = append(v.Switches[i].Links, linkView{l.Title, l.URL, qr(l.URL)})
+						}
+					}
 				}
 				for _, l := range links(s.data, x) {
-					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
+					for id, tag := range protocolTags {
+						if tag == l.Title {
+							add(id, l)
+						}
+					}
+				}
+				for _, l := range tgLinks(s.data, x) {
+					add("tg", l)
 				}
 				if a := s.data.AWG; a != nil && awgReady() && s.data.Offers(x, "awg") && x.Num != 0 {
 					v.AWGConf = awgClientConfig(s.data, x)
