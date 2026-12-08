@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 25
+- The Server tab shows our modules: Xray, Hysteria 2, AmneziaWG, Telegram proxy, web server and panel, with state, uptime and memory.
+- The connections graph now shows VPN connections per protocol; server-wide TCP and UDP remain as numbers.
+- Blocks follow one grid, and graphs and captions in neighbouring cards sit at the same height.
+
 ## Beta 24
 - Server tab: CPU, memory, swap and disk cards with graphs, network speed, connections, uptime, panel details and server addresses.
 - Each graph has its own period, 2 minutes to 12 hours. Values refresh every 2 seconds.

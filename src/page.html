@@ -25,9 +25,9 @@
 <meta name="robots" content="noindex">
 <title>Панель</title>
 <style>
-:root{color-scheme:light;--bg:#f6f7fa;--card:#fff;--text:#0a1120;--muted:#404b63;--line:#dde2ec;--accent:#2f66e8;--on:#fff;--soft:#e8effd;--ok:#0f8a5a;--bad:#c9374c;--shadow:0 1px 2px #1720330a,0 6px 20px #1720330a;--side:#e3e7ef;--side-text:#0a1120;--side-muted:#3c475f;--side-on:#fff;--side-line:#cfd6e3}
-:root[data-theme=dark]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}
-@media(prefers-color-scheme:dark){:root[data-theme=auto]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}}
+:root{color-scheme:light;--bg:#f6f7fa;--card:#fff;--text:#0a1120;--muted:#404b63;--line:#dde2ec;--accent:#2f66e8;--on:#fff;--soft:#e8effd;--ok:#0f8a5a;--bad:#c9374c;--shadow:0 1px 2px #1720330a,0 6px 20px #1720330a;--third:#b26a00;--side:#e3e7ef;--side-text:#0a1120;--side-muted:#3c475f;--side-on:#fff;--side-line:#cfd6e3}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--third:#f0b454;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}
+@media(prefers-color-scheme:dark){:root[data-theme=auto]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--third:#f0b454;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{width:100%;min-width:0;max-width:90rem;margin:0 auto;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
 h1{font-size:1.5rem;margin:0;letter-spacing:-.02em;line-height:1.25}h2{font-size:.95rem;margin:1.75rem .1rem .6rem}
@@ -80,24 +80,29 @@ details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}su
 code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .mon{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.mon .card{min-width:0;padding:1rem}
-.mhead{display:flex;align-items:center;gap:.5rem;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.mon .card{display:flex;flex-direction:column}.chart{flex:none}
+.mhead{min-height:1.9rem;display:flex;align-items:center;gap:.5rem;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .mhead svg{width:1.1rem;height:1.1rem;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mhead span{flex:1;min-width:0}
 .mhead select{width:auto;flex:none;padding:.25rem .4rem;font-size:.8rem;letter-spacing:0;text-transform:none;color:var(--text)}
 .mon .big{display:block;margin:.35rem 0 0;font-size:1.9rem;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.mon .big small{font-size:.9rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:.3rem}
 .mon .sub{display:block;font-size:.85rem;color:var(--muted);min-height:1.5em;font-variant-numeric:tabular-nums}
-.marks{display:flex;justify-content:space-between;gap:.75rem;margin-top:.7rem;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
-.chart{position:relative;height:3.5rem;margin:.4rem -1rem -1rem;border-radius:0 0 13px 13px}.chart svg{display:block;width:100%;height:100%;overflow:hidden;border-radius:inherit}
-.chart.tall{height:11rem;margin:.75rem 0 0;border-bottom:1px solid var(--line);border-radius:0}
-.chart path{vector-effect:non-scaling-stroke;stroke-linejoin:round;fill:none}.chart .line{stroke:var(--accent);stroke-width:1.6}.chart .line.two{stroke:var(--ok)}
-.chart .area{fill:url(#fade)}.chart .area.two{fill:url(#fade2)}.chart .avg{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4;opacity:.8}.chart .grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:5 5}
+.marks{display:flex;justify-content:space-between;gap:.5rem;margin-top:.7rem;margin-bottom:.4rem;white-space:nowrap;overflow:hidden;font-size:.68rem;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.chart{position:relative;height:3.5rem;margin:auto -1rem -1rem;border-radius:0 0 13px 13px}.chart svg{display:block;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+.chart.tall{height:8.5rem;margin:auto 0 0;padding-top:0;border-bottom:1px solid var(--line);border-radius:0}
+.chart path{vector-effect:non-scaling-stroke;stroke-linejoin:round;fill:none}.chart .line{stroke:var(--accent);stroke-width:1.6}.chart .line.two{stroke:var(--ok)}.chart .line.three{stroke:var(--third)}
+.chart .area{fill:url(#fade)}.chart .area.two{fill:url(#fade2)}.chart .area.three{fill:none}.chart .avg{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4;opacity:.8}.chart .grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:5 5}
 .chart .at{position:absolute;top:0;bottom:0;width:1px;background:var(--muted);pointer-events:none}
 .chart .tip{position:absolute;bottom:calc(100% - .5rem);z-index:2;padding:.3rem .55rem;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0003;font-size:.78rem;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-.legend{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-top:.5rem;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}.legend b{color:var(--text)}
-.legend i{display:inline-block;width:.9rem;height:2px;margin-right:.4rem;vertical-align:middle;background:var(--accent)}.legend i.two{background:var(--ok)}
-.facts{display:flex;flex-wrap:wrap;gap:.75rem 0;margin-top:.9rem}.facts>div{flex:1 1 7rem;padding:0 1rem;border-left:1px solid var(--line);min-width:0}.facts>div:first-child{padding-left:0;border:0}
-.facts span{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.facts b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.about{display:grid;gap:1.25rem;margin-top:.75rem}.about .facts{margin-top:.6rem}.about code{display:block;font-size:.95rem;word-break:normal;overflow-wrap:anywhere}#ips .facts>div:first-child{flex-basis:9rem}.about .facts>div{flex-basis:5.5rem}
-.about .hide code{filter:blur(6px);user-select:none}.about .mhead button{padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.about .mhead button svg{display:block;color:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin:.5rem 0 .75rem;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}.legend b{color:var(--text)}
+.legend i{display:inline-block;width:.9rem;height:2px;margin-right:.4rem;vertical-align:middle;background:var(--accent)}.legend i.two{background:var(--ok)}.legend i.three{background:var(--third)}
+.stats.brief{margin-bottom:.75rem}.stats.brief .card{padding:.7rem 1.1rem}.stats.brief b{font-size:1.3rem}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.9rem}.facts>div{padding:0 .6rem;border-left:1px solid var(--line);min-width:0}.facts>div:first-child{padding-left:0;border:0}
+.facts span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.68rem;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}.facts b{display:block;white-space:nowrap;font-size:1.02rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.facts em{display:block;font-style:normal;font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table{margin-top:.5rem}.table>div{display:grid;grid-template-columns:minmax(0,1fr) 6rem 5rem;gap:.75rem;align-items:center;min-height:2.1rem;padding:.2rem 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.table>div:first-child{border:0}.table .who{display:flex;align-items:center;min-width:0}.table .who .dot{margin-right:.7rem}.table .who>span{min-width:0}.table .who>span{display:flex;align-items:baseline;gap:.5rem}.table small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.table .who b{white-space:nowrap}
+.table .val{text-align:right;white-space:nowrap}.table .th{padding:.2rem 0;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.table.pairs>div{grid-template-columns:auto minmax(0,1fr)}.table.pairs .val{white-space:normal}.table code{font-size:.9rem;word-break:normal;overflow-wrap:anywhere}
+.hide code{filter:blur(6px);user-select:none}.mhead button{padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
 body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:grid;place-content:center;justify-items:center}
 .login{width:min(22rem,calc(100vw - 2rem));padding:2rem 1.5rem 1.5rem;text-align:center}
@@ -127,7 +132,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .add{margin-top:.75rem}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(min-width:560px){.num{display:block}.num+.num{min-width:5rem}}
-@media(max-width:559px){.stats.three{grid-template-columns:1fr 1fr}}
+@media(max-width:559px){.facts em{white-space:normal}.table .who>span{display:block}.table small{display:block}.stats.three{grid-template-columns:1fr 1fr}}
 @media(min-width:800px){
 .stats{grid-template-columns:repeat(3,1fr)}.stats .wide{grid-column:auto}.stats.four{grid-template-columns:1fr 1fr}
 body.app{display:flex}
@@ -142,8 +147,11 @@ body.app{display:flex}
 @media(min-width:1100px){
 .stats.four{grid-template-columns:repeat(4,1fr)}
 }
+@media(min-width:1100px){
+.mon.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(min-width:1260px){
-.mon.four{grid-template-columns:repeat(4,minmax(0,1fr))}.mon.two{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.about{grid-template-columns:1fr 1.2fr 1.2fr}.about>div+div{border-left:1px solid var(--line);padding-left:1.25rem}
+.mon.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -214,15 +222,14 @@ body.app{display:flex}
 <div class="title"><label class="burger" for="nav">☰</label><h1>{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1></div>
 </div>
 {{if eq .Tab ""}}
-<div class="stats four">
+<div class="stats four brief">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
 <div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>пользователей включено</span></div>
 <div class="card stat"><b data-total>{{.Online}}</b><span>подключения сейчас</span></div>
 <div class="card stat"><b>{{.Total}}</b><span>трафик за этот месяц</span></div>
 </div>
-<h2>Нагрузка сервера</h2>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient><linearGradient id="fade2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ok)" stop-opacity=".18"/><stop offset="1" stop-color="var(--ok)" stop-opacity="0"/></linearGradient></defs></svg>
-<div id="load" data-url="{{.Base}}stats">
+<div id="load" data-url="{{.Base}}stats" aria-label="Нагрузка сервера">
 <div class="mon four">
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5M11 15a1 1 0 102 0 1 1 0 10-2 0"/></svg><span>Процессор</span><select data-range="cpu" aria-label="Период: Процессор"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="cpu">…</b><span class="sub" id="cpu-d"></span><div class="marks"><span id="cpu-a"></span><span id="cpu-m"></span></div><div class="chart" id="g-cpu"></div></div>
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7v4M12 7v4M16 7v4M7 17v3M17 17v3"/></svg><span>Память</span><select data-range="ram" aria-label="Период: Память"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="ram">…</b><span class="sub" id="ram-d"></span><div class="marks"><span id="ram-a"></span><span id="ram-m"></span></div><div class="chart" id="g-ram"></div></div>
@@ -231,18 +238,18 @@ body.app{display:flex}
 </div>
 <div class="mon two" style="margin-top:.75rem">
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg><span>Скорость сети</span><select data-range="net" aria-label="Период: Скорость сети"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div>
-<div class="legend"><span><i></i>Приём <b id="rx">…</b></span><span><i class="two"></i>Отдача <b id="tx">…</b></span><span id="net-m"></span></div>
+<div class="legend"><span><i></i>Приём <b id="rx">…</b></span><span><i class="two"></i>Отдача <b id="tx">…</b></span></div>
 <div class="chart tall" id="g-net"></div>
-<div class="facts"><div><span>Отправлено</span><b id="tx-all">…</b></div><div><span>Получено</span><b id="rx-all">…</b></div><div><span>Среднее за период</span><b id="net-a">…</b></div></div></div>
-<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a3 3 0 100-6 3 3 0 000 6zM18 21a3 3 0 100-6 3 3 0 000 6zM9 6h6a3 3 0 013 3v6"/></svg><span>Соединения</span><select data-range="conn" aria-label="Период: Соединения"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="conn">…</b>
-<div class="legend"><span><i></i>TCP <b id="tcp">…</b></span><span><i class="two"></i>UDP <b id="udp">…</b></span></div>
+<div class="facts"><div><span>Отправлено</span><b id="tx-all">…</b><em id="tx-a"></em></div><div><span>Получено</span><b id="rx-all">…</b><em id="rx-a"></em></div><div><span>Пик</span><b id="net-m">…</b><em id="net-h"></em></div></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a3 3 0 100-6 3 3 0 000 6zM18 21a3 3 0 100-6 3 3 0 000 6zM9 6h6a3 3 0 013 3v6"/></svg><span>Подключения VPN</span><select data-range="conn" aria-label="Период: Подключения VPN"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><div class="legend"><span><i></i>VLESS <b id="vless">…</b></span><span><i class="two"></i>Hysteria 2 <b id="hy2">…</b></span><span><i class="three"></i>AmneziaWG <b id="awg">…</b></span></div>
 <div class="chart tall" id="g-conn"></div>
-<span class="sub">TCP: установленные, UDP: открытые порты</span></div>
+<div class="facts"><div><span>VPN сейчас</span><b id="conn">…</b><em id="conn-m"></em></div><div><span>TCP</span><b id="tcp">…</b><em>соединения сервера</em></div><div><span>UDP</span><b id="udp">…</b><em>открытые порты</em></div></div></div>
 </div>
-<div class="card about">
-<div><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></svg><span>Время работы</span></div><div class="facts"><div><span>Xray</span><b id="up-xray">…</b></div><div><span>Система</span><b id="up-os">…</b></div></div></div>
-<div><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Панель</span></div><div class="facts"><div><span>Память</span><b id="p-mem">…</b></div><div><span>Потоки</span><b id="p-thr">…</b></div><div><span>Работает</span><b id="p-up">…</b></div></div></div>
-<div class="hide" id="ips"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg><span>IP-адреса сервера</span><button type="button" id="eye" aria-pressed="false" aria-label="Показать адреса" title="Показать адреса"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><div class="facts"><div><span>IPv4</span><code id="ip4">…</code></div><div><span>IPv6</span><code id="ip6">…</code></div></div></div>
+<div class="mon two" style="margin-top:.75rem">
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Модули</span></div>
+<div class="table" id="modules"></div></div>
+<div class="card hide" id="ips"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg><span>Сервер</span><button type="button" id="eye" aria-pressed="false" aria-label="Показать адреса" title="Показать адреса"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div>
+<div class="table pairs"><div><span>Работает без перезагрузки</span><b class="val" id="up-os">…</b></div><div><span>IPv4</span><code class="val" id="ip4">…</code></div><div><span>IPv6</span><code class="val" id="ip6">…</code></div><div><span>Потоков у панели</span><b class="val" id="p-thr">…</b></div></div></div>
 </div>
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
@@ -455,7 +462,7 @@ function span(s){if(s<60)return s+' с';var d=Math.floor(s/86400),h=Math.floor(s
 return d?d+' д '+h+' ч':h?h+' ч '+m+' мин':m+' мин'}
 function plural(n,one,few,many){var t=n%10,u=n%100;return n+' '+(t==1&&u!=11?one:t>1&&t<5&&(u<12||u>14)?few:many)}
 function remember(key,value){try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch(e){return null}}
-var cards={cpu:['cpu'],ram:['ram'],swap:['swap'],disk:['disk'],net:['rx','tx'],conn:['tcp','udp']},ranges={},last;
+var cards={cpu:['cpu'],ram:['ram'],swap:['swap'],disk:['disk'],net:['rx','tx'],conn:['vless','hy2','awg']},ranges={},last;
 document.querySelectorAll('[data-range]').forEach(function(s){var key=s.dataset.range,kept=remember('range-'+key);
 if(kept&&s.querySelector('option[value="'+Number(kept)+'"]'))s.value=kept;ranges[key]=+s.value;
 s.onchange=function(){ranges[key]=+s.value;remember('range-'+key,s.value);update(true)}});
@@ -470,7 +477,7 @@ function y(v){return (98-Math.min(v/top,1)*90).toFixed(2)}
 list.forEach(function(s,k){var n=s.data.p.length;if(!n)return;
 var pts=s.data.p.map(function(v,i){return Math.max(100-(n-1-i)*s.data.every*100/(range-s.data.every),0).toFixed(2)+' '+y(v)});
 if(n===1)pts.unshift('99 '+y(s.data.p[0]));
-var line='M'+pts.join('L'),two=k?' two':'';
+var line='M'+pts.join('L'),two=['',' two',' three'][k];
 svg.appendChild(shape('path','area'+two,line+'L100 100L'+pts[0].split(' ')[0]+' 100Z'));
 svg.appendChild(shape('path','line'+two,line))});
 if(average!==undefined)svg.appendChild(shape('path','avg','M0 '+y(average)+'H100'));
@@ -502,14 +509,24 @@ put(key+'-a','среднее '+pct(s.avg));put(key+'-m',key==='disk'?'свобо
 draw(key,ranges[key],l,key==='cpu'?Math.min(Math.max(s.max*1.25,10),100):100,pct,false,s.avg)});
 put('tx',speed(now.tx));put('rx',speed(now.rx));put('tx-all',size(d.tx_total));put('rx-all',size(d.rx_total));
 if(ready('net')){var l=of('net');l[0].name='↓';l[1].name='↑';
-put('net-m','пик '+speed(peak(l,0))+(d.have<ranges.net?' · история за '+span(d.have):''));
-put('net-a',['↑ '+speed(l[1].data.avg),'↓ '+speed(l[0].data.avg)].map(function(t){return t.replace(/ /g,'\u00a0')}).join('  '));
+put('rx-a','в среднем '+speed(l[0].data.avg));put('tx-a','в среднем '+speed(l[1].data.avg));
+put('net-m',speed(peak(l,0)));put('net-h',d.have<ranges.net?'история за '+span(d.have):'');
 draw('net',ranges.net,l,peak(l,12500)*1.05,speed,true)}
-put('conn',count(now.tcp+now.udp));put('tcp',count(now.tcp));put('udp',count(now.udp));
-if(ready('conn')){var c=of('conn');c[0].name='TCP';c[1].name='UDP';draw('conn',ranges.conn,c,peak(c,10)*1.15,count,true)}
-put('up-xray',d.xray_up?span(d.xray_up):'не работает');put('up-os',span(d.uptime));put('p-up',span(d.panel_up));
-put('p-mem',size(d.panel_mem));put('p-thr',d.panel_threads);
+put('vless',count(now.vless));put('hy2',count(now.hy2));put('awg',count(now.awg));put('conn',count(now.vless+now.hy2+now.awg));
+put('tcp',count(d.tcp));put('udp',count(d.udp));
+if(ready('conn')){var c=of('conn');c[0].name='VLESS';c[1].name='Hysteria';c[2].name='AmneziaWG';
+put('conn-m','пик: '+count(peak(c,0)));draw('conn',ranges.conn,c,peak(c,4)*1.15,count,true)}
+modules(d.modules);put('up-os',span(d.uptime));put('p-thr',d.panel_threads);
 put('ip4',d.ip4.join(', ')||'нет');put('ip6',d.ip6.join(', ')||'нет')}
+function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function row(cls,name,up,mem){var r=node('div',cls);r.append(name,node('span','val',up),node('span','val',mem));return r}
+var states={bad:'не работает',off:'выключен',absent:'не установлен'};
+function modules(list){
+var t=el('modules');t.textContent='';t.appendChild(row('th',node('span','','Служба'),'Работает','Память'));
+list.forEach(function(m){
+var who=node('span','who'),text=node('span');text.append(node('b','',m.name),node('small','',states[m.state]||m.note));
+who.append(node('i','dot'+(m.state==='ok'?' ok':m.state==='bad'?'':' idle')),text);
+t.appendChild(row('',who,m.up?span(m.up):'—',m.mem?size(m.mem):'—'))})}
 var busy=false;
 function update(force){
 if(document.hidden||(busy&&force!==true))return;

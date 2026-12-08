@@ -24,22 +24,23 @@ func TestMonitor(t *testing.T) {
 	put("uptime", "5000.5 100\n")
 	mon := newMonitor()
 	mon.proc = dir
-	mon.xrayStarted = func() float64 { return 1000 }
+	mon.services = func() map[string]unit { return map[string]unit{"vpnpanel-xray": {true, 1000, 5}} }
 	mon.addresses = func(string) ([]string, []string) { return []string{"192.0.2.1"}, nil }
 	mon.look()
 	start := time.Now()
 	write("100 0 100 800 0 0 0 0 50 0", "1000", "2000")
+	mon.connected(online{VLESS: 2, Hy2: 1})
 	mon.take(start)
 	write("200 0 200 1400 200 0 0 0 90 0", "6000", "12000")
 	mon.take(start.Add(5 * time.Second))
 	s := mon.snapshot([]string{"cpu:120", "rx:120", "bad:120", "cpu:0", "cpu:999999"})
-	want := map[string]float64{"cpu": 20, "ram": 25, "swap": 40, "rx": 1000, "tx": 2000, "tcp": 12, "udp": 7}
+	want := map[string]float64{"cpu": 20, "ram": 25, "swap": 40, "rx": 1000, "tx": 2000, "vless": 2, "hy2": 1, "awg": 0}
 	for k, v := range want {
 		if s.Now[k] != v {
 			t.Fatal(k, s.Now[k], v)
 		}
 	}
-	if s.Now["disk"] <= 0 || s.XrayUp != 4000 || s.Uptime != 5000 || s.PanelMem != 2048*1024 || s.PanelThr != 7 || s.RxTotal != 6000 || len(s.IP4) != 1 {
+	if s.Now["disk"] <= 0 || s.TCP != 12 || s.UDP != 7 || s.Uptime != 5000 || s.PanelMem != 2048*1024 || s.PanelThr != 7 || s.RxTotal != 6000 || len(s.IP4) != 1 {
 		t.Fatalf("%+v", s)
 	}
 	if len(s.Series) != 2 || s.Series["rx:120"].Max != 1000 || len(s.Series["cpu:120"].P) != 1 {
@@ -62,11 +63,23 @@ func TestMonitor(t *testing.T) {
 	}
 }
 
-func TestParseStarted(t *testing.T) {
-	if v := parseStarted("ActiveState=active\nActiveEnterTimestampMonotonic=2500000\n"); v != 2.5 {
-		t.Fatal(v)
+func TestModules(t *testing.T) {
+	u := parseUnits("Id=vpnpanel-xray.service\nActiveState=active\nActiveEnterTimestampMonotonic=2500000\nMemoryCurrent=4096\n\nId=caddy.service\nActiveState=failed\nMemoryCurrent=[not set]\n")
+	if u["vpnpanel-xray"] != (unit{true, 2.5, 4096}) || u["caddy"] != (unit{}) {
+		t.Fatalf("%+v", u)
 	}
-	if v := parseStarted("ActiveState=failed\nActiveEnterTimestampMonotonic=2500000\n"); v != 0 {
-		t.Fatal(v)
+	d := NewData("vpn.example.com", "pw")
+	got := map[string]module{}
+	for _, m := range d.modules(stats{Uptime: 100, units: u}) {
+		got[m.Name] = m
+	}
+	if x := got["Xray"]; x.State != "ok" || x.Up != 97 || x.Mem != 4096 {
+		t.Fatalf("%+v", x)
+	}
+	if got["Веб-сервер"].State != "bad" || got["Прокси Telegram"].State != "absent" || got["Панель"].State != "ok" {
+		t.Fatalf("%+v", got)
+	}
+	if _, ok := got["nginx"]; ok {
+		t.Fatal("nginx without Telegram")
 	}
 }
