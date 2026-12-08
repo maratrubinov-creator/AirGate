@@ -11,7 +11,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
 MARKER=/etc/vpnpanel.telegram
-TELEMT_VERSION=3.5.16
+TELEMT_VERSION=3.5.17
 . "$HERE/lib.sh"
 
 die() { echo "$(t ОШИБКА ERROR): $*" >&2; exit 1; }
