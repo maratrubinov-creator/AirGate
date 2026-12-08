@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.39
+- A third theme, “Protoka”, in the brand colours, between light and dark.
+
 ## 0.38
 - The panel is now called Protoka, with an emblem and a tab icon. The sign-in page stays nameless.
 

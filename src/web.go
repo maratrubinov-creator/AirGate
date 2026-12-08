@@ -49,7 +49,7 @@ type theme struct{ ID, Title string }
 
 // The theme is a per-browser choice, kept in a cookie. Without one the panel
 // follows the system.
-var themes = []theme{{"light", "Светлая"}, {"dark", "Тёмная"}}
+var themes = []theme{{"light", "Светлая"}, {"protoka", "Protoka"}, {"dark", "Тёмная"}}
 
 // tabs of the panel; the first one lives at the panel root.
 var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Сайт"}, {"settings", "Настройки"}}
