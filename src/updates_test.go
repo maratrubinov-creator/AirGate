@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -49,7 +50,8 @@ func TestReleaseMatchesChangelog(t *testing.T) {
 		t.Skip(err)
 	}
 	out, _ := exec.Command("bash", "-c", `. ../maintain.sh; SRC=..; repo_release`).Output()
-	if got := strings.TrimSpace(string(out)); got != "26" || release != 26 || !strings.Contains(string(b), "## Бета 26") {
+	want := strconv.Itoa(release)
+	if got := strings.TrimSpace(string(out)); got != want || !strings.Contains(string(b), "## Бета "+want+"\n") {
 		t.Fatal("release", got)
 	}
 }
