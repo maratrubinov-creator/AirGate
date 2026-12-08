@@ -39,6 +39,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
 - **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
+- **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
 - **Panel:** password change, hidden behind a random address.
 - **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
 - **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
