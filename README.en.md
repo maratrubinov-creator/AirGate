@@ -5,7 +5,7 @@
 
 A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
 
-**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram proxies install, but do not yet connect from mobile or home networks in Russia.
+**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia; MTProto Fake TLS does not yet.
 
 > The panel interface and the website are in Russian; the installer speaks Russian or English.
 
@@ -117,7 +117,7 @@ GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git -C ~/vpnpanel pull && sudo bash ~/v
 
 ## Telegram proxies
 
-Web proxy and MTProto Fake TLS powered by [telemt](https://github.com/telemt/telemt).
+The web proxy (the one to use) and MTProto Fake TLS (shelved, off by default) on [telemt](https://github.com/telemt/telemt).
 Two more names with A records to the same server are needed, for example `tg.domain` and `tgs.domain`.
 
 ```bash
@@ -155,7 +155,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
-- The Telegram proxies do not connect from mobile or home networks in Russia (on mobile they work with a foreign VPN running alongside). A small MSS did not help.
+- MTProto Fake TLS does not connect on Russian networks: part of the first packet of the app never reaches the server. telemt settings did not help. It is shelved and off by default.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
 - Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template and rollback. Not yet tested: connecting from outside through the port-hopping range, uploading your own ZIP, installing Telegram from the panel.

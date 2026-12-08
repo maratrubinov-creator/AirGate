@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.46
+- MTProto Fake TLS is folded into "shelved protocols" and starts switched off when the proxies are installed. The web proxy is the Telegram proxy to use.
+
 ## 0.45
 - The installer language can be chosen: Russian or English. The panel itself is still Russian only.
 

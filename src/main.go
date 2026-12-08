@@ -84,6 +84,9 @@ func main() {
 			case len(os.Args) == 3 && arg == "off":
 				check(d.SetTelegram("", "", ""))
 			case len(os.Args) == 5:
+				if !d.tgOn() { // Fake TLS does not get through at present, so it starts switched off
+					d.SetProtocol("tgtls", false)
+				}
 				check(d.SetTelegram(os.Args[2], os.Args[3], os.Args[4]))
 			default:
 				log.Fatal("usage: vpnpanel telegram [WEB FAKETLS IP | off]")
