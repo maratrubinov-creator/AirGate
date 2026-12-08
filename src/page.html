@@ -3,7 +3,17 @@
 <button type="button" class="ico" data-qr="copy" title="Скопировать QR-код" aria-label="Скопировать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 5V4H4v11h1"/></svg></button>
 <button type="button" class="ico" data-qr="save" data-file="qr-{{.ID}}.png" title="Скачать QR-код" aria-label="Скачать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
 {{if .File}}<a class="ico" href="{{.File}}" title="Скачать файл .conf" aria-label="Скачать файл .conf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H6V3zM14 3v4h4M12 11v6M9.500 14.500L12 17l2.500-2.500"/></svg></a>{{end}}
-</div></div><textarea readonly hidden id="{{.ID}}">{{.Value}}</textarea>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+</div></div><textarea readonly hidden id="{{.ID}}">{{.Value}}</textarea>{{end}}{{define "userpops"}}<div class="pop" id="ren-{{.ID}}" popover>
+<div class="pophead"><b>Переименовать</b><button type="button" popovertarget="ren-{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<form class="stack" method="post" action="{{.Base}}rename"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="from" value="{{.From}}">
+<input type="text" name="name" value="{{.Name}}" maxlength="40" required autofocus aria-label="Имя пользователя"><button class="primary">Сохранить</button></form>
+</div>
+<div class="pop" id="del-{{.ID}}" popover>
+<div class="pophead"><b>Удалить пользователя?</b><button type="button" popovertarget="del-{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<p><b>{{.Name}}</b> потеряет доступ, его ссылки и конфигурации перестанут работать. Отменить это нельзя.</p>
+<form class="inline end" method="post" action="{{.Base}}delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="sure" value="yes">
+<button type="button" popovertarget="del-{{.ID}}" popovertargetaction="hide">Отмена</button><button class="warn">Удалить</button></form>
+</div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -43,6 +53,14 @@ button.switch[aria-checked=true]{background:var(--accent)}button.switch[aria-che
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{display:inline-block}.chip.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 .stack>input[type=hidden]+*{margin-top:0}
+.named{display:flex;align-items:center;gap:.6rem;min-width:0}.named h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;align-items:center;gap:1rem;flex:none}.ico.small{width:2.2rem;height:2.2rem;flex:none}.ico.small svg{width:1.1rem;height:1.1rem}
+button.ico.danger{color:var(--bad)}button.warn{background:var(--bad);border-color:var(--bad);color:var(--on);font-weight:600}.end{justify-content:flex-end}
+.proto.sub .pad{padding:0 1.1rem 1.1rem}
+.list.users{overflow:visible}.menu{position:relative;flex:none}.menu summary{list-style:none;display:grid;place-items:center;width:2.2rem;height:2.2rem;margin:0;border-radius:9px;font-size:1.3rem;color:var(--muted)}
+.menu summary::-webkit-details-marker{display:none}.menu summary:hover,.menu[open] summary{background:var(--soft);color:var(--text);margin:0}
+.menu>div{position:absolute;right:0;top:calc(100% + .3rem);z-index:3;display:grid;gap:.15rem;min-width:12rem;padding:.35rem;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004}
+.menu>div button{display:flex;align-items:center;gap:.6rem;border:0;text-align:left}.menu>div button:hover{background:var(--soft)}.menu svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .qrbox{display:flex;justify-content:center;align-items:center;gap:1rem}.qrbox .qr{flex:0 1 15rem;min-width:0}
 .icons{display:grid;gap:.6rem;flex:none}.ico{display:grid;place-items:center;width:2.8rem;height:2.8rem;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}
 .ico:hover{border-color:var(--accent);color:var(--accent)}.ico svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -135,8 +153,9 @@ body.app{display:flex}
 <button class="primary">Войти</button>
 </form></div>
 {{else if .Device}}{{$u := index .Users .Device.ID}}
-<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}users">← Все пользователи</a><h1>{{.Device.Name}}</h1></div></div>
-<form method="post" action="{{.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="on" value="{{if .Device.Disabled}}1{{else}}0{{end}}"><input type="hidden" name="back" value="user"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form></div>
+<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}users">← Все пользователи</a><div class="named"><h1>{{.Device.Name}}</h1><button type="button" class="ico small" popovertarget="ren-{{.Device.ID}}" title="Переименовать" aria-label="Переименовать">{{template "pen"}}</button></div></div></div>
+<div class="actions"><form method="post" action="{{.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="on" value="{{if .Device.Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form>
+<button type="button" class="ico danger" popovertarget="del-{{.Device.ID}}" title="Удалить пользователя" aria-label="Удалить пользователя">{{template "bin"}}</button></div></div>
 <div class="card alert" id="offnote"{{if not .Device.Disabled}} hidden{{end}}>Пользователь отключён: ссылки не работают.</div>
 <div class="stats three">
 <div class="card stat small"><b data-card="{{.Device.ID}}">{{if $u.Now}}<i class="dot ok"></i>{{$u.Now}}{{else}}<i class="dot idle"></i>не в сети{{end}}</b><span>подключения сейчас</span></div>
@@ -145,35 +164,31 @@ body.app{display:flex}
 </div>
 <div class="cols">
 <div>
-<h2>Протоколы и профили</h2>
-<div class="card list">{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+<h2>Подключение</h2>
+<div class="card list">
+<div class="proto sub"><div class="row"><div class="name"><b>Подписка</b><small>Добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</small></div>
+<button type="button" class="ico small" popovertarget="new-{{.Device.ID}}" title="Новая ссылка-подписка" aria-label="Новая ссылка-подписка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 00-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0014.500 4L20 15M20 20v-5h-5"/></svg></button></div>
+<div class="pad">{{template "share" (share "sub" .SubQR .Sub "")}}</div></div>
+{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
 <form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
 <div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и QR-код</summary>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}</div></div>{{end}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
 <div>
-<h2>Подписка</h2>
-<div class="card">
-{{template "share" (share "sub" .SubQR .Sub "")}}
-<div class="muted">Подписка добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</div>
-</div>
 <h2>Устройства</h2>
 {{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
 <form method="post" action="{{$.Base}}forget"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="key" value="{{.Key}}"><button class="quiet" aria-label="Убрать из списка: {{.Title}}" title="Убрать из списка">✕</button></form></div>{{end}}</div>
 {{else}}<div class="card muted">Пока никто не загружал подписку.</div>{{end}}
 <p class="muted">Сюда попадают приложения, загружавшие подписку. Если приложение не присылает идентификатор устройства, два одинаковых телефона выглядят как один. Удаление из списка доступ не закрывает.</p>
-<h2>Имя</h2>
-<form class="card inline" method="post" action="{{.Base}}rename">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
-<input type="text" name="name" value="{{.Device.Name}}" maxlength="40" required aria-label="Имя пользователя"><button>Переименовать</button>
-</form>
-<h2>Удаление</h2>
-<form class="card stack" method="post" action="{{.Base}}delete">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Да, удалить этого пользователя</label>
-<button class="danger">Удалить</button>
-</form>
 </div>
+</div>
+{{template "userpops" (who .Base .CSRF .Device.ID .Device.Name "user")}}
+<div class="pop" id="new-{{.Device.ID}}" popover>
+<div class="pophead"><b>Новая ссылка-подписка</b><button type="button" popovertarget="new-{{.Device.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<form class="stack" method="post" action="{{.Base}}newlink"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="sure" value="yes">
+<p>Старая ссылка перестанет открываться. Подписку на устройствах нужно будет добавить заново.</p>
+<label class="check"><input type="checkbox" name="keys" value="yes" checked> Сменить и ключи подключения. Нужно, если ссылка или QR-код попали к посторонним: иначе уже добавленные у них профили продолжат работать.</label>
+<button class="primary">Выпустить новую ссылку</button></form>
 </div>
 {{else}}
 <div class="top">
@@ -289,15 +304,19 @@ body.app{display:flex}
 </div>
 </div>
 {{else}}
-{{if .Data.Devices}}<div class="card list">
+{{if .Data.Devices}}<div class="card list users">
 {{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
 <a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}<span class="tags">{{range $u.Protocol}}<span class="tag">{{.}}</span>{{end}}</span></a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Devices}}<small>устройства</small></a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{(index $.Use .ID).Month}}<small>за месяц</small></a>
 <form method="post" action="{{$.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
+<details class="menu"><summary aria-label="Действия: {{.Name}}" title="Действия">⋮</summary><div>
+<button type="button" popovertarget="ren-{{.ID}}">{{template "pen"}}Переименовать</button>
+<button type="button" class="danger" popovertarget="del-{{.ID}}">{{template "bin"}}Удалить</button></div></details>
 </div>{{end}}
-</div>{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
+</div>
+{{range .Data.Devices}}{{template "userpops" (who $.Base $.CSRF .ID .Name "list")}}{{end}}{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
 <form class="card inline add" method="post" action="{{.Base}}add">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>
 </form>
@@ -359,6 +378,8 @@ form.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed
 var body=new URLSearchParams(new FormData(form));body.set('theme',b.value);
 fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).catch(function(){})})});
 
+// A row menu closes when something else is clicked or one of its items chosen.
+document.addEventListener('click',function(e){each('.menu[open]',function(m){if(!m.contains(e.target)||e.target.closest('button'))m.open=false})});
 var peek=document.getElementById('peek');
 if(peek)peek.onchange=function(){document.getElementById('pw').type=peek.checked?'text':'password'};
 // The icon turns green when it worked and red when the browser refused.

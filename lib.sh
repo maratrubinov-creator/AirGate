@@ -227,6 +227,35 @@ start_hysteria() {
 # принимает только перечисленные ниже команды и сам проверяет их.
 LIBDIR=/usr/local/lib/vpnpanel
 
+# Xray перезапускается только по просьбе панели: изменения одних пользователей
+# она передаёт работающему Xray сама.
+setup_reload() {
+  cat >/usr/local/sbin/vpnpanel-reload <<'SH'
+#!/bin/sh
+# Повторяет перезапуск, если во время него попросили ещё раз.
+f=/var/lib/vpnpanel/xray.restart
+while :; do
+  a=$(cat "$f" 2>/dev/null)
+  systemctl restart vpnpanel-xray || exit 1
+  [ "$a" = "$(cat "$f" 2>/dev/null)" ] && break
+done
+SH
+  chmod 0755 /usr/local/sbin/vpnpanel-reload
+  cat >/etc/systemd/system/vpnpanel-reload.path <<'UNIT'
+[Unit]
+Description=Watch Xray restart requests
+
+[Path]
+PathChanged=/var/lib/vpnpanel/xray.restart
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable vpnpanel-reload.path >/dev/null 2>&1
+  systemctl restart vpnpanel-reload.path
+}
+
 setup_helper() { # папка репозитория
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
@@ -283,10 +312,16 @@ read -r hy from to awg mtu <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel 
 [[ "$hy $from $to $awg $mtu" =~ ^[0-9]+\ [0-9]+\ [0-9]+\ [0-9]+\ [0-9]+$ ]]
 hop=""
 if [ "$from" -gt 0 ]; then hop="udp dport $from-$to redirect to :$hy"; fi
+panel_uid="$(id -u vpnpanel)"
 nft -f - <<NFT
 table inet vpnpanel
 delete table inet vpnpanel
 table inet vpnpanel {
+	# API Xray умеет добавлять пользователей: к нему ходят только панель и root.
+	chain output {
+		type filter hook output priority filter; policy accept;
+		ip daddr 127.0.0.1 tcp dport 10085 meta skuid != { 0, $panel_uid } reject with tcp reset
+	}
 	chain pre {
 		type nat hook prerouting priority dstnat; policy accept;
 		$hop
@@ -457,6 +492,7 @@ ExecStart=/usr/local/sbin/vpnpanel-net
 WantedBy=multi-user.target
 UNIT
   rm -f /var/lib/vpnpanel-task/result
+  setup_reload
   # Панель меняет сайт сама.
   chown -R vpnpanel:vpnpanel "$SITE"
   install -d -m 0755 /etc/systemd/system/vpnpanel.service.d
