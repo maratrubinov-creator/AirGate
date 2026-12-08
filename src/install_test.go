@@ -81,4 +81,31 @@ func TestHysteriaButton(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(s.dir, "task")); string(b) != "hysteria install\n" {
 		t.Fatalf("task %q", b)
 	}
+	// Right away, before the helper has spoken, the row shows the installation.
+	if page := do("GET", "protocols", ""); !strings.Contains(page, "data-job=") || strings.Contains(page, `id="job"`) {
+		t.Fatal("no progress in the row")
+	}
+	os.WriteFile(filepath.Join(taskDir, "result"), []byte("running hysteria\n"), 0o600)
+	log := "== Скачиваю Hysteria\n" + strings.Repeat("x\n", 40) + "Hysteria: 9.0 из 18.0 МБ (50 %)\n"
+	os.WriteFile(filepath.Join(taskDir, "log"), []byte(log), 0o600)
+	if got := do("GET", "task", ""); !strings.Contains(got, `"step":"Скачиваю Hysteria"`) || !strings.Contains(got, `"percent":50`) {
+		t.Fatal(got)
+	}
+	os.WriteFile(filepath.Join(taskDir, "result"), []byte("error hysteria\n"), 0o600)
+	if page := do("GET", "protocols", ""); !strings.Contains(page, "Не удалось: Скачиваю Hysteria") {
+		t.Fatal("no failure in the row")
+	}
+}
+
+// The download shows how far it is and passes on a failure.
+func TestFetchShow(t *testing.T) {
+	out, err := exec.Command("bash", "-c", `set -euo pipefail
+. ../lib.sh
+curl() { case "$1" in -fsSLI) printf 'Content-Length: 2097152\r\n' ;; *) head -c 2097152 /dev/zero >"${@: -2:1}" ;; esac; }
+fetch_show http://x "$1" file
+curl() { return 22; }
+fetch_show http://x "$1.2" other || echo failed`, "_", t.TempDir()+"/f").CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "file: 2.0 из 2.0 МБ (100 %)") || !strings.Contains(string(out), "failed") {
+		t.Fatalf("%v: %s", err, out)
+	}
 }

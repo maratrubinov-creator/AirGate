@@ -90,7 +90,59 @@ func readTask() task {
 		return task{}
 	}
 	state, name, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
-	return task{state, name, tail(filepath.Join(taskDir, "log"))}
+	log := filepath.Join(taskDir, "log")
+	t := task{state, name, tail(log)}
+	// Package managers talk a lot: keep the stage when it has scrolled away.
+	if t.Step() == "" {
+		whole, _ := os.ReadFile(log)
+		if stage := (task{Log: string(whole)}).Step(); stage != "" {
+			t.Log = "== " + stage + "\n" + t.Log
+		}
+	}
+	return t
+}
+
+// Line is the latest thing the task has said below its stage.
+func (t task) Line() string {
+	lines := strings.Split(t.Log, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		l := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(l, "== ") {
+			break
+		}
+		if l != "" {
+			return l
+		}
+	}
+	return ""
+}
+
+var percentRe = regexp.MustCompile(`\((\d{1,3}) %\)$`)
+
+// Percent of the download being reported, or -1 when it cannot be told.
+func (t task) Percent() int {
+	if m := percentRe.FindStringSubmatch(t.Line()); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		return min(n, 100)
+	}
+	return -1
+}
+
+// rowOf names the protocol whose installation each task is.
+var rowOf = map[string]string{"hysteria": "hy2", "awg": "awg", "telegram": "tg"}
+
+// InRow tells whether the Protocols tab shows the task in a row of its own.
+func (t task) InRow() bool { return rowOf[t.Name] != "" }
+
+// install asks the helper to add or remove a protocol and remembers it, so that
+// the page opened right after already shows it running.
+func (s *server) install(words ...string) error {
+	at := time.Now()
+	if err := request(s.dir, words...); err != nil {
+		return err
+	}
+	s.wanted, s.wantedAt = task{State: "running", Name: words[0]}, at
+	return nil
 }
 
 // Step is the latest stage the task has announced in its log.

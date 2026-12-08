@@ -70,6 +70,31 @@ ask_yes() { # переменная вопрос ответ-по-умолчани
 # Чистый экран для адреса и пароля. Прокрутка назад с журналом установки остаётся.
 clear_screen() { if [ -t 1 ]; then printf '\033[2J\033[H'; fi; }
 
+# Скачивание, за которым видно: в терминале одна обновляющаяся строка, в панели
+# строки журнала.
+fetch_show() { # адрес файл название
+  local size got pid line last=""
+  size="$(curl -fsSLI --connect-timeout 15 "$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {n=$2} END {print n+0}')" || size=0
+  curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$2" "$1" &
+  pid=$!
+  local alive=1
+  while [ "$alive" = 1 ]; do
+    # Сначала проверка, потом размер: последняя строка показывает весь файл.
+    kill -0 "$pid" 2>/dev/null || alive=0
+    got="$(stat -c %s "$2" 2>/dev/null)" || got=0
+    line="$(awk -v g="$got" -v s="$size" -v n="$3" -v of="$(t "из" "of")" -v mb="$(t "МБ" "MB")" 'BEGIN {
+      if (s > 0) printf "%s: %.1f %s %.1f %s (%d %%)", n, g / 1048576, of, s / 1048576, mb, (g < s ? g * 100 / s : 100)
+      else printf "%s: %.1f %s", n, g / 1048576, mb }')"
+    if [ "$line" != "$last" ]; then
+      if [ -t 1 ]; then printf '\r%s' "$line"; else echo "$line"; fi
+      last="$line"
+    fi
+    if [ "$alive" = 1 ]; then sleep 1; fi
+  done
+  if [ -t 1 ]; then echo; fi
+  wait "$pid"
+}
+
 install_ready() { # откуда
   rm -rf "$READY"
   install -d -m 0755 "$READY"
@@ -217,9 +242,10 @@ install_hysteria_binary() { # папка репозитория
   local tmp url want
   tmp="$(mktemp -d)"
   url="https://github.com/HyNetworks/hysteria/releases/download/app%2F$HY2_VERSION"
-  for f in hysteria-linux-amd64 hashes.txt; do
-    curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$tmp/$f" "$url/$f"
-  done
+  echo "== $(t "Скачиваю Hysteria $HY2_VERSION" "Downloading Hysteria $HY2_VERSION")"
+  fetch_show "$url/hysteria-linux-amd64" "$tmp/hysteria-linux-amd64" Hysteria
+  curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$tmp/hashes.txt" "$url/hashes.txt"
+  echo "== $(t "Проверяю контрольную сумму и ставлю" "Checking the checksum and installing")"
   want="$(awk '$2 ~ /(^|\/)hysteria-linux-amd64$/ {print $1}' "$tmp/hashes.txt")"
   [ -n "$want" ]
   echo "$want  $tmp/hysteria-linux-amd64" | sha256sum --quiet -c -
@@ -229,6 +255,7 @@ install_hysteria_binary() { # папка репозитория
 
 setup_hysteria() { # домен папка-репозитория
   install_hysteria_binary "$2"
+  echo "== $(t "Настраиваю службу и сертификат" "Setting up the service and the certificate")"
 
   cat >/etc/systemd/system/vpnpanel-hy2.service <<'UNIT'
 [Unit]
@@ -343,6 +370,7 @@ start_hysteria() {
 add_hysteria() { # домен папка-репозитория
   setup_hysteria "$1" "$2"
   runuser -u vpnpanel -- env XRAY_LOCATION_ASSET=/usr/local/share/xray /usr/local/bin/vpnpanel render
+  echo "== $(t "Запускаю Hysteria" "Starting Hysteria")"
   start_hysteria
   if [ -x /usr/local/sbin/vpnpanel-net ]; then /usr/local/sbin/vpnpanel-net; fi
 }
@@ -542,12 +570,18 @@ SH
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 if ! command -v awg >/dev/null || ! modinfo amneziawg >/dev/null 2>&1; then
-  apt-get update -qq
-  apt-get install -y -qq software-properties-common "linux-headers-$(uname -r)"
+  # Без Use-Pty и -qq apt пишет, что качает и ставит: это видно в панели.
+  echo "== Обновляю список пакетов"
+  apt-get update -q
+  echo "== Скачиваю и ставлю заголовки ядра"
+  apt-get -o Dpkg::Use-Pty=0 install -y -q software-properties-common "linux-headers-$(uname -r)"
+  echo "== Подключаю репозиторий Amnezia"
   add-apt-repository -y ppa:amnezia/ppa
-  apt-get update -qq
-  apt-get install -y -qq amneziawg amneziawg-tools
+  apt-get update -q
+  echo "== Скачиваю и собираю модуль AmneziaWG (несколько минут)"
+  apt-get -o Dpkg::Use-Pty=0 install -y -q amneziawg amneziawg-tools
 fi
+echo "== Запускаю AmneziaWG"
 modprobe amneziawg || { echo "Модуль не загрузился. Обновите ядро, перезагрузите сервер и повторите."; exit 1; }
 echo "net.ipv4.ip_forward=1" >/etc/sysctl.d/91-vpnpanel-awg.conf
 sysctl -q -p /etc/sysctl.d/91-vpnpanel-awg.conf
