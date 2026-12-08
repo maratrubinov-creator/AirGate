@@ -12,6 +12,7 @@ DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
 MARKER=/etc/vpnpanel.installed
 . "$HERE/lib.sh"
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l # пакеты ставятся без окон на английском
 
 die() { echo "ОШИБКА: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
