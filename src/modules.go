@@ -35,7 +35,11 @@ func (d *Data) modules(st stats) []module {
 		list = append(list, m)
 	}
 	active := func(id string) bool { return st.units[id].Active }
-	add("Xray", "VLESS XHTTP и Vision", "vpnpanel-xray", true, d.On("xhttp") || d.On("vision"), active("vpnpanel-xray"))
+	note := "VLESS XHTTP и Vision"
+	if d.Paused { // it keeps running: the website and the panel are behind it
+		note = "VPN выключен, держит сайт и панель"
+	}
+	add("Xray", note, "vpnpanel-xray", true, d.Paused || d.On("xhttp") || d.On("vision"), active("vpnpanel-xray"))
 	add("Hysteria 2", "UDP", "vpnpanel-hy2", hy2Ready(), d.On("hy2"), active("vpnpanel-hy2"))
 	_, err := os.Stat(filepath.Join(sysNet, awgIface))
 	add("AmneziaWG", "в ядре системы", "vpnpanel-awg", d.AWG != nil && awgReady(), d.On("awg"), err == nil)

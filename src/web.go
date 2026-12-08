@@ -34,7 +34,13 @@ type share struct {
 // who is what the dialogs about one user need.
 type who struct{ Base, CSRF, ID, Name, From string }
 
+// sure is a confirmation popup that posts one field.
+type sure struct{ Base, CSRF, ID, Title, Text, Action, Field, Value, Button string }
+
 var page = template.Must(template.New("p").Funcs(template.FuncMap{
+	"sure": func(base, csrf, id, title, text, action, field, value, button string) sure {
+		return sure{base, csrf, id, title, text, action, field, value, button}
+	},
 	"who":   func(base, csrf, id, name, from string) who { return who{base, csrf, id, name, from} },
 	"share": func(id string, qr template.HTML, value, file string) share { return share{id, value, file, qr} },
 }).Parse(pageHTML))
@@ -135,6 +141,7 @@ type view struct {
 	Online                                  int
 	Clients                                 []clientView
 	Switches                                []switchView
+	Versions                                versions
 }
 
 type userView struct {
@@ -404,6 +411,11 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 
 	if token, ok := strings.CutPrefix(r.URL.Path, "/s/"); ok {
+		// While the VPN is paused apps keep the profiles they have.
+		if s.data.Paused {
+			http.Error(w, "VPN выключен", http.StatusServiceUnavailable)
+			return
+		}
 		for _, x := range s.data.Devices {
 			if !x.Disabled && subtle.ConstantTimeCompare([]byte(token), []byte(x.Token)) == 1 {
 				s.clients.seen(x.ID, r.Header, time.Now())
@@ -730,6 +742,23 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		case "restartweb":
 			err = request(s.dir, "web")
+		case "maintain":
+			// Everything but looking asks for a confirmation.
+			switch do := r.PostFormValue("do"); {
+			case do == "check" || do == "key":
+				err = request(s.dir, "maintain", do)
+			case slices.Contains([]string{"modules", "system", "panel", "restart"}, do) && r.PostFormValue("sure") == "yes":
+				err = request(s.dir, "maintain", do)
+			default:
+				err = errors.New("действие не подтверждено")
+			}
+		case "vpn":
+			if on := r.PostFormValue("on"); r.PostFormValue("sure") == "yes" && (on == "1" || on == "0") {
+				err = s.apply(func(d *Data) { d.Paused = on == "0" })
+				if err == nil && s.data.AWG != nil && awgReady() {
+					err = request(s.dir, "net")
+				}
+			}
 		case "fingerprint":
 			if f := r.PostFormValue("fp"); slices.Contains(fingerprints, f) {
 				err = s.apply(func(d *Data) { d.Fingerprint = f })
@@ -757,6 +786,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if siteActions[path] {
 				tab = "site"
 			}
+			if path == "maintain" || path == "vpn" {
+				tab = "settings"
+			}
 			if slices.Contains([]string{"add", "toggle", "delete", "userproto", "rename", "newlink"}, path) {
 				tab = "users"
 			}
@@ -778,6 +810,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if siteActions[path] {
 			to += "site?done"
+		}
+		if path == "maintain" || path == "vpn" {
+			to += "settings"
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
@@ -875,11 +910,14 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	case xray:
 		status = "без Hysteria"
 	}
+	if s.data.Paused {
+		status = "выключен"
+	}
 	var services []service
 	if tab == "protocols" {
 		add := func(id, name, about string, running bool) {
-			on := s.data.On(id)
-			services = append(services, service{ID: id, Name: name, About: about, On: on, OK: on && running})
+			on := s.data.Enabled(id)
+			services = append(services, service{ID: id, Name: name, About: about, On: on, OK: s.data.On(id) && running})
 		}
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "основной профиль, TCP 443", x)
@@ -916,7 +954,11 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 			notice = "Готово."
 		}
 	}
-	s.show(w, r, view{AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	var found versions
+	if tab == "settings" {
+		found = s.data.versions()
+	}
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

@@ -4,6 +4,12 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 26
+- In Settings: version check for Xray, Hysteria 2, telemt, Caddy, nginx and the panel; separate buttons to update the modules, the system packages and the panel itself.
+- The panel updates from the repository with a read-only key created on the server.
+- Buttons to restart the services and to switch the VPN off. The website and the panel stay reachable while it is off.
+- update.sh no longer takes back modules updated from the panel.
+
 ## Beta 25
 - The Server tab shows our modules: Xray, Hysteria 2, AmneziaWG, Telegram proxy, web server and panel, with state, uptime and memory.
 - The connections graph now shows VPN connections per protocol; server-wide TCP and UDP remain as numbers.

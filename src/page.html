@@ -13,7 +13,12 @@
 <p><b>{{.Name}}</b> потеряет доступ, его ссылки и конфигурации перестанут работать. Отменить это нельзя.</p>
 <form class="inline end" method="post" action="{{.Base}}delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="sure" value="yes">
 <button type="button" popovertarget="del-{{.ID}}" popovertargetaction="hide">Отмена</button><button class="warn">Удалить</button></form>
-</div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+</div>{{end}}{{define "sure"}}<div class="pop" id="{{.ID}}" popover>
+<div class="pophead"><b>{{.Title}}</b><button type="button" popovertarget="{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<p>{{.Text}}</p>
+<form class="inline end" method="post" action="{{.Base}}{{.Action}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="{{.Field}}" value="{{.Value}}"><input type="hidden" name="sure" value="yes">
+<button type="button" popovertarget="{{.ID}}" popovertargetaction="hide">Отмена</button><button class="primary">{{.Button}}</button></form>
+</div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Title}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -102,6 +107,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .table>div:first-child{border:0}.table .who{display:flex;align-items:center;min-width:0}.table .who .dot{margin-right:.7rem}.table .who>span{min-width:0}.table .who>span{display:flex;align-items:baseline;gap:.5rem}.table small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.table .who b{white-space:nowrap}
 .table .val{text-align:right;white-space:nowrap}.table .th{padding:.2rem 0;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .table.pairs>div{grid-template-columns:auto minmax(0,1fr)}.table.pairs .val{white-space:normal}.table code{font-size:.9rem;word-break:normal;overflow-wrap:anywhere}
+.table.versions>div{grid-template-columns:minmax(0,1fr) 6.2rem 6.2rem;gap:.4rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.table .new{color:var(--accent)}
 .hide code{filter:blur(6px);user-select:none}.mhead button{padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
 body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:grid;place-content:center;justify-items:center}
@@ -169,6 +175,7 @@ body.app{display:flex}
 <main>
 {{if and .Error (not .Login)}}<div class="card alert">{{.Error}}</div>{{end}}
 <div class="card alert" id="fail" hidden></div>
+{{if and (not .Login) .Data.Paused}}<div class="card alert">VPN выключен: подключения и подписки не работают. Включить можно в <a href="{{.Base}}settings"><u>настройках</u></a>.</div>{{end}}
 {{if .Notice}}<div class="card notice">{{.Notice}}</div>{{end}}
 {{if .Login}}
 <div class="gate"><form class="card login stack" method="post" action="{{.Base}}login">
@@ -333,9 +340,38 @@ body.app{display:flex}
 </div>
 </div>
 {{else if eq .Tab "settings"}}
+{{template "task" .}}{{if .Task.Running}}<div data-running></div>{{end}}
 <div class="panels">
 <div>
-<h2 class="first">Пароль панели</h2>
+<h2 class="first">Обновления</h2>
+<div class="card stack">
+<div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="val">Свежая</span></div>
+{{range .Versions.List}}<div><span>{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span></div>{{end}}</div>
+<form class="inline wrap" method="post" action="{{.Base}}maintain"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button><span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
+<div class="inline wrap"><button type="button" popovertarget="up-modules"{{if not .Versions.Modules}} disabled{{end}}>Обновить модули</button><button type="button" popovertarget="up-system"{{if not .Versions.System}} disabled{{end}}>Обновить пакеты</button><button type="button" popovertarget="up-panel"{{if not .Versions.Panel}} disabled{{end}}>Обновить панель</button></div>
+<details><summary>Доступ к репозиторию панели</summary><div class="stack">
+{{if .Versions.Key}}<div class="muted">Добавьте этот открытый ключ на GitHub: репозиторий панели → Settings → Deploy keys → Add deploy key. Галочку «Allow write access» не ставьте.</div>
+<textarea readonly id="deploy-key" aria-label="Открытый ключ">{{.Versions.Key}}</textarea><button type="button" data-copy="deploy-key">Скопировать ключ</button>
+{{else}}<div class="muted">Чтобы панель обновлялась кнопкой, серверу нужен ключ только для чтения репозитория.</div>
+<form method="post" action="{{.Base}}maintain"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="key"><button>Создать ключ</button></form>{{end}}
+</div></details>
+</div>
+</div>
+<div>
+<h2 class="first">Службы VPN и панели</h2>
+<div class="card stack"><div class="muted">{{if .Data.Paused}}VPN выключен. Сайт и панель работают.{{else}}Выключение останавливает все подключения, сайт и панель остаются доступны.{{end}}</div>
+<div class="inline wrap"><button type="button" popovertarget="up-restart">Перезагрузить</button>{{if .Data.Paused}}<button type="button" class="primary" popovertarget="up-vpn">Включить VPN</button>{{else}}<button type="button" class="danger" popovertarget="up-vpn">Выключить VPN</button>{{end}}</div></div>
+</div>
+</div>
+{{$c := .CSRF}}{{$base := .Base}}
+{{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
+{{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "Caddy и nginx обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
+{{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. После этого нужно войти снова. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
+{{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд. После этого нужно войти снова." "maintain" "do" "restart" "Перезагрузить")}}
+{{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
+<div class="panels">
+<div>
+<h2>Пароль панели</h2>
 <form class="card stack" method="post" action="{{.Base}}password"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <input type="password" name="old" placeholder="Текущий пароль" required autocomplete="current-password">
 <input type="password" name="new" placeholder="Новый пароль, от 10 символов" minlength="10" maxlength="200" required autocomplete="new-password">
@@ -343,7 +379,7 @@ body.app{display:flex}
 <button class="primary">Сменить пароль</button></form>
 </div>
 <div>
-<h2 class="first">Резервная копия</h2>
+<h2>Резервная копия</h2>
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
 </div>
 </div>
@@ -424,6 +460,9 @@ fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'b
 
 // A row menu closes when something else is clicked or one of its items chosen.
 document.addEventListener('click',function(e){each('.menu[open]',function(m){if(!m.contains(e.target)||e.target.closest('button'))m.open=false})});
+// A task is followed until it ends; the panel may restart on the way.
+if(document.querySelector('[data-running]'))setTimeout(function again(){
+fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw r;location.reload()}).catch(function(){setTimeout(again,3000)})},4000);
 var peek=document.getElementById('peek');
 if(peek)peek.onchange=function(){document.getElementById('pw').type=peek.checked?'text':'password'};
 // The icon turns green when it worked and red when the browser refused.

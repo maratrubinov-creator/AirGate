@@ -64,7 +64,8 @@ for p in 7444 8445 8446 18080; do
 done
 
 step "telemt $TELEMT_VERSION"
-if ! { [ -x /usr/local/bin/telemt ] && /usr/local/bin/telemt --version 2>/dev/null | grep -q "$TELEMT_VERSION"; }; then
+HAVE="$(/usr/local/bin/telemt --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1')" || true
+if ! { [ -n "$HAVE" ] && at_least "$HAVE" "$TELEMT_VERSION"; }; then
   TMP="$(mktemp -d)"
   F=telemt-x86_64-linux-gnu.tar.gz
   if [ -f "$HERE/$F" ] && [ -f "$HERE/$F.sha256" ]; then

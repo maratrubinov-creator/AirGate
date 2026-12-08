@@ -69,6 +69,7 @@ type Data struct {
 	TgTLS       string   `json:"telegram_tls,omitempty"`
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
+	Paused      bool     `json:"paused,omitempty"` // the whole VPN is switched off in the settings
 	// Protocol settings; the zero value of each is the default.
 	HyObfs    string   `json:"hy2_obfs,omitempty"` // Salamander password, empty: off
 	HyUp      int      `json:"hy2_up,omitempty"`   // limit per device, Mbit/s: server to device
@@ -83,7 +84,10 @@ type Data struct {
 // Protocols that can be switched off in the panel. Everything is on by default.
 var protocols = []string{"xhttp", "vision", "hy2", "awg", "tgweb", "tgtls"}
 
-func (d *Data) On(p string) bool { return !slices.Contains(d.Off, p) }
+func (d *Data) On(p string) bool { return !d.Paused && d.Enabled(p) }
+
+// Enabled is the switch of a protocol itself, whether or not the VPN is paused.
+func (d *Data) Enabled(p string) bool { return !slices.Contains(d.Off, p) }
 
 func (d *Data) SetProtocol(p string, on bool) {
 	d.Off = slices.DeleteFunc(slices.Clone(d.Off), func(x string) bool { return x == p })
