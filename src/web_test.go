@@ -131,29 +131,12 @@ func TestFlow(t *testing.T) {
 	if saved, _ := load(dir); saved.Devices[1].Name != "Планшет" || saved.Devices[1].UUID != b.UUID || !os.SameFile(before, now) {
 		t.Fatal("rename must keep keys and not touch the VPN config")
 	}
-	set := req("POST", base+"theme", url.Values{"theme": {"dark"}, "csrf": {csrf}}).Result().Cookies()
-	if len(set) != 1 || set[0].Value != "dark" {
-		t.Fatal("theme cookie")
-	}
-	if len(req("POST", base+"theme", url.Values{"theme": {"x\"><"}, "csrf": {csrf}}).Result().Cookies()) != 0 {
-		t.Fatal("unknown theme accepted")
-	}
-	r := httptest.NewRequest("GET", base, nil)
-	r.AddCookie(cookie)
-	r.AddCookie(set[0])
-	themed := httptest.NewRecorder()
-	s.ServeHTTP(themed, r)
-	if !strings.Contains(themed.Body.String(), `data-theme="dark"`) || newMonitor().snapshot(nil).Cores < 1 {
-		t.Fatal("theme or cores")
+	if newMonitor().snapshot(nil).Cores < 1 {
+		t.Fatal("cores")
 	}
 	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "Опубликовать", "settings": "Скачать настройки"} {
-		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "") {
+		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
-		}
-	}
-	for back, want := range map[string]string{"settings": "settings", "user/" + b.ID: "user/" + b.ID, "//evil.example": "", "user/none": ""} {
-		if got := req("POST", base+"theme", url.Values{"theme": {"light"}, "back": {back}, "csrf": {csrf}}).Header().Get("Location"); got != base+want {
-			t.Fatal("back", back, got)
 		}
 	}
 	set1 := func(p, on string) {

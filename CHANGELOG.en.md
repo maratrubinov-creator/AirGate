@@ -7,6 +7,7 @@ Changes from 7–8 December 2026.
 ## 0.40
 - New name, AirGate, with a new emblem.
 - The former light colours are back. The Protoka and dark themes are removed for now.
+- The panel now follows Fluent Design.
 
 ## 0.39
 - A third theme, “Protoka”, in the brand colours, between light and dark.
