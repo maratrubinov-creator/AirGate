@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/pbkdf2"
 	"crypto/rand"
@@ -11,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -196,30 +198,66 @@ func (d *Data) Validate() error {
 	return nil
 }
 
+// load reads the settings. A file damaged beyond reading, as after a power cut,
+// is replaced by the copy made before the last change.
 func load(dir string) (*Data, error) {
-	b, err := os.ReadFile(filepath.Join(dir, "data.json"))
+	path := filepath.Join(dir, "data.json")
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	d := &Data{}
-	if err := json.Unmarshal(b, d); err != nil {
-		return nil, err
+	if broken := json.Unmarshal(b, d); broken != nil {
+		prev, err := os.ReadFile(path + ".prev")
+		d = &Data{}
+		if err != nil || json.Unmarshal(prev, d) != nil {
+			return nil, broken
+		}
+		log.Print("data.json повреждён, взята копия перед последним изменением (data.json.prev)")
 	}
 	return d, d.Validate()
 }
 
+// writeAtomic replaces a file so that after a power cut it holds either the old
+// content or the new one.
 func writeAtomic(path string, b []byte, mode os.FileMode) error {
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, mode); err != nil {
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
 		return err
 	}
-	if err := os.Chmod(tmp, mode); err != nil {
+	err = f.Chmod(mode)
+	if err == nil {
+		_, err = f.Write(b)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	// The new name has to reach the disk too; not every file system lets us ask.
+	if dir, err := os.Open(filepath.Dir(path)); err == nil {
+		dir.Sync()
+		dir.Close()
+	}
+	return nil
 }
 
 func save(dir string, d *Data) error {
 	b, _ := json.MarshalIndent(d, "", "  ")
-	return writeAtomic(filepath.Join(dir, "data.json"), b, 0o600)
+	path := filepath.Join(dir, "data.json")
+	// A damaged file must not take the place of a good copy.
+	if old, err := os.ReadFile(path); err == nil && json.Valid(old) && !bytes.Equal(old, b) {
+		if err := writeAtomic(path+".prev", old, 0o600); err != nil {
+			return err
+		}
+	}
+	return writeAtomic(path, b, 0o600)
 }

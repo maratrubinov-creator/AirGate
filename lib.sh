@@ -88,6 +88,20 @@ CADDY
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
 }
 
+# Возвращает настройки из копии. Каталог принадлежит панели, поэтому подложенная
+# в нём ссылка удаляется, а не открывается с правами root.
+restore_data() { # копия каталог
+  cp -a --remove-destination "$1/data.json" "$1/xray.json" "$2/"
+}
+
+# Оставляет три последние копии прежних версий: в них секретные ключи.
+# Удаляются только папки с именем из даты и времени.
+prune_backups() { # где лежат
+  find "${1:-/root}" -mindepth 1 -maxdepth 1 -type d \
+    -regex '.*/vpnpanel-backup-[0-9]+-[0-9]+' | sort -r | tail -n +4 |
+    while IFS= read -r old; do rm -rf -- "$old"; done
+}
+
 # Версия не ниже нужной: обновлённое из панели назад не откатывается.
 at_least() { [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1)" = "${2#v}" ]; }
 

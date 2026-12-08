@@ -199,7 +199,7 @@ rollback() {
   echo "Возвращаю как было..."
   systemctl stop vpnpanel
   systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
-  cp -a "$BACKUP/data.json" "$BACKUP/xray.json" "$DATA/"
+  restore_data "$BACKUP" "$DATA"
   rm -f "$DATA/telemt.toml"
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
   systemctl restart caddy vpnpanel-xray vpnpanel
@@ -334,3 +334,4 @@ echo
 echo "ГОТОВО. Ссылки для Telegram: панель -> Устройства -> нужное устройство."
 echo "Подключение самого Telegram эта проверка не делает: проверьте ссылки с телефона."
 echo "Копия прежних настроек (в ней ключи): $BACKUP"
+prune_backups || echo "старые копии удалить не удалось"
