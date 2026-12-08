@@ -313,10 +313,10 @@ body.app{display:flex}
 {{else if .Absent}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="on">
 <div class="muted">Web proxy и MTProto Fake TLS. Нужны два дополнительных имени с A-записью на этот сервер.</div>
 <input type="text" name="web" placeholder="Домен web proxy" required><input type="text" name="tls" placeholder="Домен Fake TLS" required>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут, в панель нужно будет войти заново.</label><button class="primary">Установить прокси</button></form>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут.</label><button class="primary">Установить прокси</button></form>
 {{else}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="off">
 <div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого пользователя. Чтобы сменить домены, удалите прокси и установите заново.</div>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить оба прокси Telegram. VPN прервётся на несколько секунд, в панель нужно будет войти заново.</label><button class="danger">Удалить прокси</button></form>{{end}}
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить оба прокси Telegram. VPN прервётся на несколько секунд.</label><button class="danger">Удалить прокси</button></form>{{end}}
 </div>{{end}}
 {{else if eq .Tab "site"}}
 <div class="panels">
@@ -370,7 +370,7 @@ body.app{display:flex}
 <h2 class="first">Службы VPN и панели</h2>
 <div class="card acts">
 <div><button type="button" popovertarget="up-restart">Перезагрузить</button>
-<p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд, потом нужно войти снова. Сам сервер не перезагружается.</p></div>
+<p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд. Сам сервер не перезагружается.</p></div>
 <div>{{if .Data.Paused}}<button type="button" class="primary" popovertarget="up-vpn">Включить VPN</button>
 <p class="muted">VPN сейчас выключен, сайт и панель работают. Подключения вернутся с прежними пользователями и ключами.</p>{{else}}<button type="button" class="danger" popovertarget="up-vpn">Выключить VPN</button>
 <p class="muted">Отключает всех пользователей, никого не удаляя. Сайт и панель остаются доступны. VPN не включится, пока вы не включите его сами.</p>{{end}}</div>
@@ -380,8 +380,8 @@ body.app{display:flex}
 {{$c := .CSRF}}{{$base := .Base}}
 {{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
 {{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "Caddy и nginx обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
-{{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. После этого нужно войти снова. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
-{{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд. После этого нужно войти снова." "maintain" "do" "restart" "Перезагрузить")}}
+{{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
+{{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд." "maintain" "do" "restart" "Перезагрузить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 <div class="panels">
 <div>

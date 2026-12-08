@@ -66,11 +66,6 @@ func validName(s string) bool { return s != "" && len([]rune(s)) <= 40 }
 
 var siteActions = map[string]bool{"sitebuild": true, "siteupload": true, "siterestore": true, "restartweb": true}
 
-type session struct {
-	csrf    string
-	expires time.Time
-}
-
 type server struct {
 	mu       sync.Mutex
 	dir      string
@@ -325,9 +320,9 @@ func (s *server) session(r *http.Request) (session, bool) {
 	if err != nil {
 		return session{}, false
 	}
-	x, ok := s.sessions[c.Value]
+	x, ok := s.sessions[sid(c.Value)]
 	if !ok || time.Now().After(x.expires) {
-		delete(s.sessions, c.Value)
+		delete(s.sessions, sid(c.Value))
 		return session{}, false
 	}
 	return x, true
@@ -453,7 +448,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		s.fails = 0
 		id := randHex(32)
-		s.sessions[id] = session{randHex(32), time.Now().Add(12 * time.Hour)}
+		s.sessions[sid(id)] = session{randHex(32), time.Now().Add(sessionLife)}
+		s.keepSessions()
 		http.SetCookie(w, &http.Cookie{Name: "s", Value: id, Path: s.base(), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 		http.Redirect(w, r, s.base(), http.StatusSeeOther)
 		return
@@ -618,7 +614,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.data = &next
 				// Everyone else has to sign in again.
 				c, _ := r.Cookie("s")
-				s.sessions = map[string]session{c.Value: sess}
+				s.sessions = map[string]session{sid(c.Value): sess}
+				s.keepSessions()
 				http.Redirect(w, r, s.base()+"settings?changed", http.StatusSeeOther)
 				return
 			}
@@ -780,7 +777,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case "logout":
 			if c, e := r.Cookie("s"); e == nil {
-				delete(s.sessions, c.Value)
+				delete(s.sessions, sid(c.Value))
+				s.keepSessions()
 			}
 		}
 		if err != nil {

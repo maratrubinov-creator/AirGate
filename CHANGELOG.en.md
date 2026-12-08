@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.34
+- Updating or restarting the panel no longer asks for the password again: the sign-in lasts its usual 12 hours.
+
 ## 0.33
 - Protocols are shown as a list.
 - The task and its log are shown in the side panel on every tab.

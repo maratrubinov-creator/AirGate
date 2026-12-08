@@ -17,7 +17,7 @@ func TestNewLinkAndRename(t *testing.T) {
 	t.Setenv("XRAY_BIN", stub)
 	d := NewData("example.org", "pw")
 	d.Devices = []Device{{ID: "aa", Name: "a", UUID: "uuid-a", Token: "01"}}
-	s := &server{dir: dir, data: d, sessions: map[string]session{"x": {"c", time.Now().Add(time.Hour)}}, clients: newRegistry(dir)}
+	s := &server{dir: dir, data: d, sessions: map[string]session{sid("x"): {"c", time.Now().Add(time.Hour)}}, clients: newRegistry(dir)}
 	req := func(method, path string, form url.Values) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
