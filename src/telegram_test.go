@@ -88,7 +88,7 @@ func TestTelegramSwitches(t *testing.T) {
 	if !strings.Contains(c, `user = "aa"`) || strings.Contains(c, "nobody") || !strings.Contains(c, "tls = false") {
 		t.Fatal("fake tls off", c)
 	}
-	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "Web proxy" {
+	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "Telegram web proxy" {
 		t.Fatal("links", l)
 	}
 }

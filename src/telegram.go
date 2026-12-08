@@ -164,7 +164,7 @@ func tgLinks(d *Data, x Device) []link {
 	fake := url.Values{"server": {d.TgTLS}, "port": {fmt.Sprint(portPublic)}, "secret": {"ee" + secret + hex.EncodeToString([]byte(d.TgTLS))}}
 	var out []link
 	if d.On("tgweb") {
-		out = append(out, link{"Web proxy", "tg://webproxy?" + web.Encode()})
+		out = append(out, link{"Telegram web proxy", "tg://webproxy?" + web.Encode()})
 	}
 	if d.On("tgtls") {
 		out = append(out, link{"MTProto Fake TLS", "tg://proxy?" + fake.Encode()})

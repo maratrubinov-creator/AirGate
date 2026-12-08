@@ -10,9 +10,9 @@
 <meta name="robots" content="noindex">
 <title>Панель</title>
 <style>
-:root{color-scheme:light;--bg:#f2f4f8;--card:#fff;--text:#172033;--muted:#647089;--line:#e2e7f0;--accent:#2f66e8;--on:#fff;--soft:#e8effd;--ok:#0f8a5a;--bad:#c9374c;--shadow:0 1px 2px #1720330a,0 6px 20px #1720330a;--side:#141b2b;--side-text:#e8ecf5;--side-muted:#919cb4;--side-on:#25304a;--side-line:#253049}
-:root[data-theme=dark]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#e9edf6;--muted:#98a3b9;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-on:#1b2333;--side-line:#1d2433}
-@media(prefers-color-scheme:dark){:root[data-theme=auto]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#e9edf6;--muted:#98a3b9;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-on:#1b2333;--side-line:#1d2433}}
+:root{color-scheme:light;--bg:#f6f7fa;--card:#fff;--text:#0a1120;--muted:#404b63;--line:#dde2ec;--accent:#2f66e8;--on:#fff;--soft:#e8effd;--ok:#0f8a5a;--bad:#c9374c;--shadow:0 1px 2px #1720330a,0 6px 20px #1720330a;--side:#e3e7ef;--side-text:#0a1120;--side-muted:#3c475f;--side-on:#fff;--side-line:#cfd6e3}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}
+@media(prefers-color-scheme:dark){:root[data-theme=auto]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#f5f7fc;--muted:#bac4d8;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-text:#f0f3fa;--side-muted:#a7b1c6;--side-on:#1d2638;--side-line:#1d2433}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{width:100%;min-width:0;max-width:90rem;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
 h1{font-size:1.5rem;margin:0;letter-spacing:-.02em;line-height:1.25}h2{font-size:.95rem;margin:1.75rem .1rem .6rem}
@@ -23,7 +23,7 @@ h1{font-size:1.5rem;margin:0;letter-spacing:-.02em;line-height:1.25}h2{font-size
 .list{padding:0;overflow:hidden}.row{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--line)}.row:last-child{border:0}
 .avatar{position:relative;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700;flex:none;text-transform:uppercase}
 .avatar.live::after{content:"";position:absolute;right:-1px;bottom:-1px;width:.75rem;height:.75rem;border-radius:50%;background:var(--ok);border:2px solid var(--card)}
-.name{flex:1;min-width:0}.name b,.name small{display:block;overflow-wrap:anywhere}.name small{color:var(--muted)}.name small.live{color:var(--ok)}.off .avatar,.off .name,.off .num{opacity:.45}.dim{opacity:.55}
+.name{flex:1;min-width:0}.name b,.name small{display:block;overflow-wrap:anywhere}.name small{color:var(--muted)}.name small.live{color:var(--ok)}.off .avatar,.off .name,.off .num{opacity:.55}.dim{opacity:.55}
 .tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}.tag{font-size:.72rem;line-height:1.4;padding:.05rem .45rem;border-radius:6px;background:var(--soft);color:var(--muted)}
 .num{display:none;text-align:right;font-variant-numeric:tabular-nums;min-width:6.5rem}.num small{display:block;color:var(--muted)}
 form{margin:0}input,select,button,textarea{font:inherit;color:inherit}
@@ -54,7 +54,13 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .load polyline{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.load polyline.tx{stroke:var(--ok)}
 .bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
 .card>button+.muted{margin-top:.7rem}
-.login{max-width:21rem;margin:18vh auto 0}
+.gate{min-height:calc(100dvh - 4rem);display:grid;place-content:center;justify-items:center}
+.login{width:min(22rem,calc(100vw - 2rem));padding:2rem 1.5rem 1.5rem;text-align:center}
+.login .mark{display:grid;place-items:center;width:3.5rem;height:3.5rem;margin:0 auto;border-radius:16px;background:var(--soft);color:var(--accent)}
+.login .mark svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.login input[type=password],.login input[type=text]{text-align:left;padding:.8rem .9rem}.login .primary{width:100%;padding:.75rem}.login label.check{justify-content:flex-start;text-align:left}
+.login .alert{margin:0;padding:.6rem .8rem;border:1px solid var(--bad);border-radius:9px;font-size:.9rem}
+[hidden]{display:none!important}
 .cols>div{min-width:0}
 .burger{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;flex:none}
 #nav{position:absolute;opacity:0;pointer-events:none}#nav:focus-visible~main .burger{outline:2px solid var(--accent)}
@@ -62,7 +68,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 #nav:checked~.side{transform:none;visibility:visible;box-shadow:0 0 40px #0008}
 .shade{display:none;position:fixed;inset:0;z-index:4;background:#0007}#nav:checked~.shade{display:block}
 .brand{padding:0 .75rem 1.25rem;overflow-wrap:anywhere}.brand b{display:block;font-size:1.2rem}.brand span{color:var(--side-muted);font-size:.82rem}
-.side a{display:flex;align-items:center;gap:.7rem;padding:.65rem .75rem;border-radius:9px;color:var(--side-muted)}.side a:hover{color:var(--side-text)}.side a[aria-current]{background:var(--side-on);color:var(--side-text);font-weight:600}
+.side a{display:flex;align-items:center;gap:.7rem;padding:.65rem .75rem;border-radius:9px;color:var(--side-muted)}.side a:hover{color:var(--side-text)}.side a[aria-current]{background:var(--side-on);color:var(--side-text);font-weight:600;box-shadow:0 1px 3px #0a112014}
 .side a svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .foot{margin-top:auto;padding-top:1rem;display:grid;gap:.5rem}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--side-line);border-radius:10px}
@@ -104,20 +110,24 @@ main{padding:1.75rem 2rem 3rem}
 </aside>
 <label class="shade" for="nav"></label>{{end}}
 <main>
-{{if .Error}}<div class="card alert">{{.Error}}</div>{{end}}
+{{if and .Error (not .Login)}}<div class="card alert">{{.Error}}</div>{{end}}
+<div class="card alert" id="fail" hidden></div>
 {{if .Notice}}<div class="card notice">{{.Notice}}</div>{{end}}
 {{if .Login}}
-<form class="card login stack" method="post" action="{{.Base}}login">
-<h1>Вход</h1>
-<input type="password" name="password" placeholder="Пароль" required autocomplete="current-password" autofocus>
+<div class="gate"><form class="card login stack" method="post" action="{{.Base}}login">
+<div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3M12 14.500v2"/></svg></div>
+<h1>Вход в панель</h1>
+{{if .Error}}<div class="alert" role="alert">{{.Error}}</div>{{end}}
+<input type="password" id="pw" name="password" placeholder="Пароль" aria-label="Пароль" required autocomplete="current-password" autofocus>
+<label class="check"><input type="checkbox" id="peek"> Показать пароль</label>
 <button class="primary">Войти</button>
-</form>
+</form></div>
 {{else if .Device}}{{$u := index .Users .Device.ID}}
 <div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}users">← Все пользователи</a><h1>{{.Device.Name}}</h1></div></div>
-<form method="post" action="{{.Base}}toggle"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="back" value="user"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form></div>
-{{if .Device.Disabled}}<div class="card alert">Пользователь отключён: ссылки не работают.</div>{{end}}
+<form method="post" action="{{.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="on" value="{{if .Device.Disabled}}1{{else}}0{{end}}"><input type="hidden" name="back" value="user"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form></div>
+<div class="card alert" id="offnote"{{if not .Device.Disabled}} hidden{{end}}>Пользователь отключён: ссылки не работают.</div>
 <div class="stats three">
-<div class="card stat small"><b{{if not .Device.Disabled}} data-card="{{.Device.ID}}"{{end}}>{{if $u.Now}}<i class="dot ok"></i>{{$u.Now}}{{else}}<i class="dot idle"></i>не в сети{{end}}</b><span>подключения сейчас</span></div>
+<div class="card stat small"><b data-card="{{.Device.ID}}">{{if $u.Now}}<i class="dot ok"></i>{{$u.Now}}{{else}}<i class="dot idle"></i>не в сети{{end}}</b><span>подключения сейчас</span></div>
 <div class="card stat small"><b>{{len .Clients}}</b><span>устройства, получавшие подписку</span></div>
 {{with index .Use .Device.ID}}<div class="card stat small wide"><b>{{.Month}}</b><span>за месяц · отдано {{.MonthUp}}, получено {{.MonthDown}} · всего {{.All}} · активность: {{.Seen}}</span></div>{{end}}
 </div>
@@ -130,6 +140,7 @@ main{padding:1.75rem 2rem 3rem}
 <button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
 <div class="muted">Подписка добавляет все разрешённые профили сразу и обновляет их.</div>
 </div>
+<div id="profiles">
 <h2>Профили по отдельности</h2>
 {{if not .Links}}<div class="card muted">VPN-профилей нет: включите протоколы этому пользователю или на вкладке «Протоколы».</div>{{end}}{{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
 {{if .AWGConf}}<h2>AmneziaWG</h2>
@@ -137,10 +148,11 @@ main{padding:1.75rem 2rem 3rem}
 {{if .TgLinks}}<h2>Telegram</h2>
 {{range $i, $l := .TgLinks}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="t{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="t{{$i}}">Скопировать</button><div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div></details>{{end}}{{end}}
 </div>
+</div>
 <div>
 <h2>Протоколы пользователя</h2>
 <div class="card list">{{range .Switches}}<div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
-<form method="post" action="{{$.Base}}userproto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>{{end}}</div>
+<form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>{{end}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 <h2>Устройства</h2>
 {{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
@@ -182,8 +194,8 @@ main{padding:1.75rem 2rem 3rem}
 {{else if eq .Tab "protocols"}}
 {{template "task" .}}
 <div class="grid protos">
-{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small>{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
-{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
+{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
+{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
 </div>
 <p class="muted">Выключенный протокол пропадает из подписки. После переключения и смены настроек обновите подписку на устройствах. Панель и сайт работают всегда.</p>
 
@@ -275,12 +287,12 @@ main{padding:1.75rem 2rem 3rem}
 </div>
 {{else}}
 {{if .Data.Devices}}<div class="card list">
-{{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}"{{if not .Disabled}} data-row="{{.ID}}"{{end}}>
+{{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
 <a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}<span class="tags">{{range $u.Protocol}}<span class="tag">{{.}}</span>{{end}}</span></a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Devices}}<small>устройства</small></a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{(index $.Use .ID).Month}}<small>за месяц</small></a>
-<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
+<form method="post" action="{{$.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
 </div>{{end}}
 </div>{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
 <form class="card inline add" method="post" action="{{.Base}}add">
@@ -291,23 +303,66 @@ main{padding:1.75rem 2rem 3rem}
 </main>
 <script nonce="{{.Nonce}}">
 (function(){
-var base={{.Base}},total=document.querySelector('[data-total]'),card=document.querySelector('[data-card]'),rows=document.querySelectorAll('[data-row]');
-if(!total&&!card&&!rows.length)return;
+var base={{.Base}},total=document.querySelector('[data-total]'),card=document.querySelector('[data-card]'),fail=document.getElementById('fail'),timer;
+function each(sel,fn){document.querySelectorAll(sel).forEach(fn)}
+function rows(){return document.querySelectorAll('[data-row]')}
+function say(text){fail.textContent=text;fail.hidden=false;setTimeout(function(){location.reload()},4000)}
+function status(el,n){var i=document.createElement('i');i.className='dot '+(n?'ok':'idle');el.textContent=n||'не в сети';el.prepend(i)}
 function update(){
 if(document.hidden)return;
 fetch(base+'online',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+if(d.error)say(d.error);
 if(total)total.textContent=d.total;
-if(card){var n=d.users[card.dataset.card],i=document.createElement('i');i.className='dot '+(n?'ok':'idle');card.textContent=n||'не в сети';card.prepend(i)}
-rows.forEach(function(row){var n=d.users[row.dataset.row],s=row.querySelector('.name small');
+if(card)status(card,d.users[card.dataset.card]);
+rows().forEach(function(row){if(row.classList.contains('off'))return;
+var n=d.users[row.dataset.row],s=row.querySelector('.name small');
 row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=n?'в сети: '+n:'не в сети'});
 }).catch(function(){})}
-setInterval(update,5000);document.addEventListener('visibilitychange',update);
-})();
-document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
+if(total||card||rows().length){update();setInterval(update,5000);document.addEventListener('visibilitychange',update)}
+
+// The switch moves at once; the server applies the change right after answering.
+function paint(form,on){
+form.querySelector('button.switch').setAttribute('aria-checked',on);form.elements.on.value=on?'0':'1';
+var kind=form.dataset.bg,row=form.closest('.row');
+if(kind==='user'&&row){row.classList.toggle('off',!on);row.querySelector('.avatar').classList.remove('live');
+var s=row.querySelector('.name small');s.className='';s.textContent=on?'не в сети':'отключён'}
+if(kind==='user'&&!row){document.getElementById('offnote').hidden=on;if(card&&!on)status(card,'')}
+if(kind==='service'){var small=row.querySelector('.name small');small.textContent=(on?'':'выключен · ')+small.dataset.about;
+row.querySelector('.name').classList.toggle('dim',!on);row.querySelector('.dot').className='dot '+(on?'ok':'idle')}
+}
+// Links and QR codes on a user's page depend on the switches.
+function profiles(){
+var box=document.getElementById('profiles');if(!box)return;
+fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+var next=new DOMParser().parseFromString(t,'text/html').getElementById('profiles');if(next)box.replaceWith(next)}).catch(function(){})}
+function send(form,body,again){
+return fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).then(function(r){if(r.status!==204)throw r})
+.catch(function(e){if(!again)throw e;
+// The connection may have been cut by the restart of an earlier switch.
+return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return send(form,body,false)})})}
+each('form[data-bg]',function(form){form.addEventListener('submit',function(e){
+e.preventDefault();
+var on=form.elements.on.value==='1',body=new URLSearchParams(new FormData(form));
+paint(form,on);
+send(form,body,true).then(function(){clearTimeout(timer);timer=setTimeout(function(){update();profiles()},2000)})
+.catch(function(){paint(form,!on);say('Не удалось переключить. Страница обновится.')})})});
+
+each('.seg',function(form){form.addEventListener('submit',function(e){
+var b=e.submitter;if(!b)return;e.preventDefault();
+document.documentElement.dataset.theme=b.value;
+form.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+var body=new URLSearchParams(new FormData(form));body.set('theme',b.value);
+fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).catch(function(){})})});
+
+var peek=document.getElementById('peek');
+if(peek)peek.onchange=function(){document.getElementById('pw').type=peek.checked?'text':'password'};
+document.addEventListener('click',function(e){
+var b=e.target.closest('[data-copy]');if(!b)return;
 var t=document.getElementById(b.dataset.copy),old=b.textContent;
 function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}
 if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');done()}
-}});
+});
+})();
 (function(){
 var box=document.getElementById('load');if(!box)return;
 function el(id){return document.getElementById(id)}

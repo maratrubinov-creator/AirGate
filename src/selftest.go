@@ -20,22 +20,22 @@ func selftest(d *Data) error {
 		return fmt.Errorf("нет включённых пользователей")
 	}
 	failed, tried := 0, 0
-	for _, p := range []struct{ id, name string }{{"xhttp", "основной"}, {"vision", "запасной"}, {"hy2", "Hysteria 2"}} {
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS XHTTP"}, {"vision", "VLESS Vision"}, {"hy2", "Hysteria 2"}} {
 		if !d.On(p.id) || p.id == "hy2" && !hy2Ready() {
 			continue
 		}
 		// Each profile is checked with a user who is allowed to use it.
 		i := slices.IndexFunc(d.Devices, func(x Device) bool { return d.Has(x, p.id) })
 		if i < 0 {
-			fmt.Printf("  %s профиль: не проверен, ни у кого не включён\n", p.name)
+			fmt.Printf("  профиль %s: не проверен, ни у кого не включён\n", p.name)
 			continue
 		}
 		tried++
 		if err := try(d, &d.Devices[i], p.name); err != nil {
-			fmt.Printf("  %s профиль: НЕ РАБОТАЕТ: %v\n", p.name, err)
+			fmt.Printf("  профиль %s: НЕ РАБОТАЕТ: %v\n", p.name, err)
 			failed++
 		} else {
-			fmt.Printf("  %s профиль: работает\n", p.name)
+			fmt.Printf("  профиль %s: работает\n", p.name)
 		}
 	}
 	if tried == 0 {
@@ -59,7 +59,7 @@ func try(d *Data, dev *Device, profile string) error {
 	enc := "none"
 	stream := m{"network": "raw", "security": "reality", "realitySettings": m{
 		"serverName": d.Domain, "fingerprint": d.Fingerprint, "password": d.RealityPub, "shortId": d.ShortID}}
-	if profile == "основной" {
+	if profile == "VLESS XHTTP" {
 		enc = encryption(d)
 		stream["network"] = "xhttp"
 		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": d.XHTTPMode()}
