@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.50"
+const release = "0.51"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -159,7 +159,7 @@ func (d *Data) versions() versions {
 }
 
 var taskTitles = map[string]string{
-	"net": "настройка портов", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера",
+	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера",
 	"telegram": "прокси Telegram", "maintain check": "проверка версий", "maintain key": "ключ репозитория",
 	"maintain modules": "обновление модулей", "maintain system": "обновление пакетов", "maintain panel": "обновление панели",
 	"maintain restart": "перезапуск служб",

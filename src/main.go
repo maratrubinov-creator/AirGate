@@ -25,7 +25,7 @@ func main() {
 		dir = "/var/lib/vpnpanel"
 	}
 	if len(os.Args) < 2 {
-		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info | render | telegram [WEB FAKETLS IP | off]")
+		log.Fatal("usage: vpnpanel init DOMAIN | restore FILE | passwd | serve | selftest | info | render | awg | telegram [WEB FAKETLS IP | off]")
 	}
 	cmd, arg := os.Args[1], ""
 	if len(os.Args) > 2 {
@@ -80,6 +80,13 @@ func main() {
 			d.fillReserve()
 			check(render(dir, d))
 			if missing {
+				check(save(dir, d))
+			}
+		case "awg": // install.sh calls it while the panel is stopped
+			if d.AWG == nil {
+				d.enableAWG("3.1")
+				check(d.Validate())
+				check(render(dir, d))
 				check(save(dir, d))
 			}
 		case "reserve": // for the root scripts: the path Caddy passes to Xray

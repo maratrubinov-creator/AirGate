@@ -95,7 +95,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the language, the main domain and, optionally, a domain for the Telegram proxy:
+**3.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Anything skipped can be added in the panel. The panel address and password appear at the very end:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git

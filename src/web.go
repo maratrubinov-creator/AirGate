@@ -600,6 +600,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, s.base()+"settings?changed", http.StatusSeeOther)
 				return
 			}
+		case "hyinstall":
+			if r.PostFormValue("sure") != "yes" {
+				break
+			}
+			if err = s.apply(func(d *Data) { d.SetProtocol("hy2", true) }); err == nil {
+				err = request(s.dir, "hysteria", "install")
+			}
 		case "awginstall":
 			version := r.PostFormValue("version")
 			if version == "" {
@@ -608,23 +615,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if r.PostFormValue("sure") != "yes" {
 				break
 			}
-			if err = s.apply(func(d *Data) {
-				if d.AWG == nil {
-					from, to := d.hop()
-					port := 30000 + rand.IntN(19999)
-					for port == d.HyPort() || port >= from && port <= to {
-						port = 30000 + rand.IntN(19999)
-					}
-					d.AWG = newAWG(port, version)
-				} else if d.AWG.Version != version {
-					a := *d.AWG
-					a.Version = version
-					a.shuffle()
-					d.AWG = &a
-				}
-				d.numberDevices()
-				d.SetProtocol("awg", true)
-			}); err == nil {
+			if err = s.apply(func(d *Data) { d.enableAWG(version) }); err == nil {
 				err = request(s.dir, "awg", "install")
 			}
 		case "awg":
@@ -779,7 +770,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Print(err)
 			tab := ""
-			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {
+			if slices.Contains([]string{"protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall", "hyinstall"}, path) {
 				tab = "protocols"
 			}
 			if siteActions[path] {
@@ -804,7 +795,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if path == "add" || path == "toggle" || path == "delete" || path == "rename" {
 			to += "users"
 		}
-		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {
+		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall", "hyinstall"}, path) {
 			to += "protocols"
 		}
 		if siteActions[path] {
@@ -928,7 +919,11 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		add("xhttp", "VLESS + XHTTP + REALITY", "TCP 443", x)
 		add("vision", "VLESS + Vision + REALITY", "TCP 443", x)
 		add("xhttptls", "VLESS + XHTTP + TLS", "резерв · TCP 443", x && active("caddy"))
-		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
+		if hy2Ready() {
+			add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), active("vpnpanel-hy2"))
+		} else {
+			services = append(services, service{ID: "hy2", Name: "Hysteria 2", Absent: true})
+		}
 		if s.data.AWG != nil && awgReady() {
 			_, e := os.Stat(filepath.Join(sysNet, awgIface))
 			add("awg", "AmneziaWG "+s.data.AWG.Version, fmt.Sprintf("UDP %d", s.data.AWG.Port), e == nil)

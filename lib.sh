@@ -52,6 +52,24 @@ ask_domain() { # переменная вопрос нужный-адрес мо�
 }
 
 # Кладёт на сервер готовые сайты и скрипт, который раскладывает их по доменам.
+ask_yes() { # переменная вопрос ответ-по-умолчанию(да|нет); заданное заранее не спрашивается
+  local var="$1" question="$2" def="$3" answer hint
+  if [ -n "${!var:-}" ]; then return 0; fi
+  if [ ! -t 0 ] && [ -z "${ASK_PIPE:-}" ]; then printf -v "$var" '%s' "$def"; return 0; fi
+  if [ "$def" = yes ]; then hint="$(t "Д/н" "Y/n")"; else hint="$(t "д/Н" "y/N")"; fi
+  while :; do
+    read -r -p "$question [$hint]: " answer || answer=""
+    case "$answer" in
+      "") printf -v "$var" '%s' "$def"; return 0 ;;
+      д | Д | да | Да | y | Y | yes) printf -v "$var" yes; return 0 ;;
+      н | Н | нет | Нет | n | N | no) printf -v "$var" no; return 0 ;;
+    esac
+  done
+}
+
+# Чистый экран для адреса и пароля. Прокрутка назад с журналом установки остаётся.
+clear_screen() { if [ -t 1 ]; then printf '\033[2J\033[H'; fi; }
+
 install_ready() { # откуда
   rm -rf "$READY"
   install -d -m 0755 "$READY"
@@ -321,6 +339,14 @@ start_hysteria() {
   systemctl restart vpnpanel-hy2-reload.path vpnpanel-hy2
 }
 
+# Hysteria целиком: из install.sh и по кнопке «Установить» в панели.
+add_hysteria() { # домен папка-репозитория
+  setup_hysteria "$1" "$2"
+  runuser -u vpnpanel -- env XRAY_LOCATION_ASSET=/usr/local/share/xray /usr/local/bin/vpnpanel render
+  start_hysteria
+  if [ -x /usr/local/sbin/vpnpanel-net ]; then /usr/local/sbin/vpnpanel-net; fi
+}
+
 # Помощник с правами root. Панель кладёт одну строку в файл task, а помощник
 # принимает только перечисленные ниже команды и сам проверяет их.
 LIBDIR=/usr/local/lib/vpnpanel
@@ -384,6 +410,12 @@ case "$cmd" in
   net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
   awg) [ "$a" = install ] && [ -z "$b" ] && run=(/usr/local/sbin/vpnpanel-awg-setup) ;;
   web) [ -z "$a" ] && run=(systemctl restart caddy) ;;
+  hysteria)
+    if [ "$a" = install ] && [ -z "$b" ]; then
+      domain="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel info | sed -E 's#.*https://([^/]+)/.*#\1#')"
+      [[ "$domain" =~ $name ]] &&
+        run=(bash -c 'set -euo pipefail; . /usr/local/lib/vpnpanel/lib.sh; add_hysteria "$1" /usr/local/lib/vpnpanel' _ "$domain")
+    fi ;;
   maintain)
     if [[ "$a" =~ ^(check|key|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/maintain.sh "$a")
