@@ -80,7 +80,7 @@ button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.5rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-high)}
 .pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.25rem}.pophead b{font-weight:600}.pophead button{border:0;color:var(--muted);width:2.25rem;padding:0;flex:none}
 .pop h3{font-size:.95rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
-.shelf{border-top:1px solid var(--line)}.shelf summary{padding:.9rem 1.1rem;margin:0;font-weight:400;color:var(--muted)}.shelf[open] summary{margin:0}.shelf p{margin:0;padding:0 1.1rem}.gear{border:0;background:none;color:var(--muted);width:2.25rem;padding:0;font-size:1.15rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:8px;background:#fff}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
+.gear{border:0;background:none;color:var(--muted);width:2.25rem;padding:0;font-size:1.15rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:8px;background:#fff}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
@@ -275,8 +275,8 @@ body.app{display:flex}
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
 <div class="card list protos">
-{{range .Services}}{{if .Shelved}}<details class="shelf"><summary>Отложенные протоколы</summary><p class="muted">MTProto Fake TLS в российских сетях пока не подключается. Вернёмся к нему после обновлений Telegram или telemt. Для Telegram используйте web proxy.</p>{{end}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
-{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{if .Shelved}}</details>{{end}}{{end}}
+{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
+{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
 </div>
 <p class="muted">Выключенный протокол пропадает из подписки. После переключения и смены настроек обновите подписку на устройствах. Панель и сайт работают всегда.</p>
 
@@ -312,12 +312,12 @@ body.app{display:flex}
 <button class="primary">Сохранить</button>
 <div class="muted">После изменений заново добавьте конфигурацию на устройствах. Порт должен быть открыт и в файрволе хостинга.</div></form>{{end}}
 {{else if .Absent}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="on">
-<div class="muted">Web proxy и MTProto Fake TLS. Нужны два дополнительных имени с A-записью на этот сервер.</div>
-<input type="text" name="web" placeholder="Домен web proxy" required><input type="text" name="tls" placeholder="Домен Fake TLS" required>
+<div class="muted">Нужно ещё одно имя с A-записью на этот сервер.</div>
+<input type="text" name="web" placeholder="Домен web proxy" required>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут.</label><button class="primary">Установить прокси</button></form>
 {{else}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="off">
-<div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого пользователя. Чтобы сменить домены, удалите прокси и установите заново.</div>
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить оба прокси Telegram. VPN прервётся на несколько секунд.</label><button class="danger">Удалить прокси</button></form>{{end}}
+<div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого пользователя. Чтобы сменить домен, удалите прокси и установите заново.</div>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить прокси Telegram. VPN прервётся на несколько секунд.</label><button class="danger">Удалить прокси</button></form>{{end}}
 </div>{{end}}
 {{else if eq .Tab "site"}}
 <div class="panels">

@@ -8,6 +8,8 @@ import (
 )
 
 func TestTelegram(t *testing.T) {
+	mtproto = true
+	defer func() { mtproto = false }()
 	dir := t.TempDir()
 	os.WriteFile(dir+"/xray", []byte("#!/bin/sh\nexit 0\n"), 0o755)
 	t.Setenv("XRAY_BIN", dir+"/xray")
@@ -68,6 +70,8 @@ func TestTelegram(t *testing.T) {
 }
 
 func TestTelegramSwitches(t *testing.T) {
+	mtproto = true
+	defer func() { mtproto = false }()
 	d := NewData("vpn.example.org", "pw")
 	a := Device{ID: "aa", Name: "a", UUID: newUUID(), Token: "ab"}
 	d.Devices = []Device{a}
@@ -90,5 +94,22 @@ func TestTelegramSwitches(t *testing.T) {
 	}
 	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "Telegram web proxy" {
 		t.Fatal("links", l)
+	}
+}
+
+// Fake TLS is shelved: no link, off in telemt, and one name is enough.
+func TestWebOnly(t *testing.T) {
+	d := NewData("vpn.example.org", "pw")
+	a := Device{ID: "aa", Name: "a", UUID: newUUID(), Token: "ab"}
+	d.Devices = []Device{a}
+	if err := d.SetTelegram("web.example.org", "", "192.0.2.1"); err != nil {
+		t.Fatal(err)
+	}
+	c := string(telemtConfig(d))
+	if !strings.Contains(c, "tls = false") || !strings.Contains(c, `tls_domain = "web.example.org"`) {
+		t.Fatal(c)
+	}
+	if l := tgLinks(d, a); len(l) != 1 || l[0].Title != "Telegram web proxy" || d.Validate() != nil {
+		t.Fatal(l)
 	}
 }

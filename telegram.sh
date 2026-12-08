@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Включает или выключает прокси для Telegram (telemt): web proxy и MTProto Fake TLS.
+# Включает или выключает прокси для Telegram (telemt): web proxy.
+#   bash telegram.sh web.example.com
+# Второе имя (MTProto Fake TLS) пока не нужно: этот прокси отложен.
 #   bash telegram.sh web.example.com tls.example.com
 #   bash telegram.sh off
 # Пока прокси включены, порт 443 принимает nginx и разводит соединения по именам.
@@ -24,6 +26,7 @@ INFO="$(panel info)"
 DOMAIN="$(sed -E 's#.*https://([^/]+)/.*#\1#' <<<"$INFO")"
 PANEL_PATH="$(sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#' <<<"$INFO")"
 read -r OLD_WEB OLD_TLS OLD_IP <<<"$(panel telegram)" || true
+[ "$OLD_TLS" != - ] || OLD_TLS=""
 
 # Отвечает ли имя через общий порт 443 с действующим сертификатом и страницей 200.
 page() { curl -fsS -m 10 -o /dev/null --resolve "$1:443:127.0.0.1" "https://$1/"; }
@@ -44,17 +47,17 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   exit 0
 fi
 
-[ $# = 2 ] || die "$(t "использование: bash telegram.sh web.домен tls.домен  |  bash telegram.sh off" "usage: bash telegram.sh web.domain tls.domain  |  bash telegram.sh off")"
-WEB="$1" TLS="$2"
+[ $# = 1 ] || [ $# = 2 ] || die "$(t "использование: bash telegram.sh web.домен  |  bash telegram.sh off" "usage: bash telegram.sh web.domain  |  bash telegram.sh off")"
+WEB="$1" TLS="${2:-}"
 cmp -s "$HERE/vpnpanel" /usr/local/bin/vpnpanel || die "$(t "панель старой версии, сначала запустите update.sh" "the panel is outdated, run update.sh first")"
-[ -z "$OLD_WEB" ] || die "$(t "прокси уже включены ($OLD_WEB, $OLD_TLS); сначала bash telegram.sh off" "the proxies are already on ($OLD_WEB, $OLD_TLS); run bash telegram.sh off first")"
-for d in "$WEB" "$TLS"; do
+[ -z "$OLD_WEB" ] || die "$(t "прокси уже включён ($OLD_WEB); сначала bash telegram.sh off" "the proxy is already on ($OLD_WEB); run bash telegram.sh off first")"
+for d in "$WEB" ${TLS:+"$TLS"}; do
   [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || die "$(t "имя $d: нужны строчные латинские буквы" "name $d: lowercase Latin letters are required")"
 done
-[ "$WEB" != "$TLS" ] && [ "$WEB" != "$DOMAIN" ] && [ "$TLS" != "$DOMAIN" ] || die "$(t "нужны три разных имени" "three different names are required")"
+[ "$WEB" != "$TLS" ] && [ "$WEB" != "$DOMAIN" ] && [ "$TLS" != "$DOMAIN" ] || die "$(t "имена должны быть разными" "the names must be different")"
 IP="$(getent ahostsv4 "$DOMAIN" | awk '{print $1; exit}')" || true
 [ -n "$IP" ] || die "$(t "не удалось узнать адрес $DOMAIN" "could not resolve $DOMAIN")"
-for d in "$WEB" "$TLS"; do
+for d in "$WEB" ${TLS:+"$TLS"}; do
   got="$(getent ahostsv4 "$d" | awk '{print $1; exit}')" || true
   [ "$got" = "$IP" ] || die "$(t "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)" "$d must point to $IP but points to '${got:-nowhere}' (check the A record, no Cloudflare proxying)")"
 done
@@ -208,10 +211,10 @@ rollback() {
 }
 trap rollback ERR
 
-step "$(t "Сертификаты для $WEB и $TLS (до 2 минут)" "Certificates for $WEB and $TLS (up to 2 minutes)")"
+step "$(t "Сертификаты для $WEB $TLS (до 2 минут)" "Certificates for $WEB $TLS (up to 2 minutes)")"
 write_caddyfile "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS"
 systemctl restart caddy
-for d in "$WEB" "$TLS"; do
+for d in "$WEB" ${TLS:+"$TLS"}; do
   ok=
   for _ in $(seq 60); do
     # Здесь важен только сертификат: telemt ещё не запущен.
@@ -242,7 +245,7 @@ stream {
 	log_format sni '\$time_iso8601 \$ssl_preread_server_name \$upstream_addr in=\$bytes_received out=\$bytes_sent t=\$session_time st=\$status';
 	map \$ssl_preread_server_name \$backend {
 		$WEB 127.0.0.1:7444;
-		$TLS 127.0.0.1:8445;
+${TLS:+		$TLS 127.0.0.1:8445;}
 		default 127.0.0.1:8446;
 	}
 	server {
@@ -294,7 +297,7 @@ cp "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
 
 step "$(t "Переключаю порт 443 (VPN прервётся на несколько секунд)" "Switching port 443 (the VPN drops for a few seconds)")"
 systemctl stop vpnpanel
-panel telegram "$WEB" "$TLS" "$IP"
+panel telegram "$WEB" "${TLS:--}" "$IP"
 systemctl restart vpnpanel-xray
 systemctl enable vpnpanel-telemt vpnpanel-telemt-reload.path nginx >/dev/null 2>&1
 systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx
@@ -325,8 +328,10 @@ systemctl is-active --quiet vpnpanel-telemt
 systemctl is-active --quiet nginx
 for _ in $(seq 15); do page "$WEB" 2>/dev/null && break; sleep 2; done
 page "$WEB"; echo "$(t "  $WEB: сайт отвечает (nginx -> telemt)" "  $WEB: the site answers (nginx -> telemt)")"
-for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
-page "$TLS"; echo "$(t "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)" "  $TLS: the site answers (nginx -> telemt -> Caddy)")"
+if [ -n "$TLS" ]; then
+  for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
+  page "$TLS"; echo "$(t "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)" "  $TLS: the site answers (nginx -> telemt -> Caddy)")"
+fi
 panel selftest
 
 trap - ERR

@@ -5,7 +5,7 @@
 
 A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
 
-**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia; MTProto Fake TLS does not yet.
+**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia.
 
 > The panel interface and the website are in Russian; the installer speaks Russian or English.
 
@@ -16,7 +16,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
 - **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
 - **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
-- **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
+- **Telegram proxy (optional):** web proxy on port 443, installed from the panel.
 
 <img src="docs/protocols.png" alt="Protocol settings" width="100%">
 
@@ -95,7 +95,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the language, the main domain and, optionally, two domains for the Telegram proxies:
+**3.** Install. The script asks for the language, the main domain and, optionally, a domain for the Telegram proxy:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -117,23 +117,21 @@ GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git -C ~/vpnpanel pull && sudo bash ~/v
 
 ## Telegram proxies
 
-The web proxy (the one to use) and MTProto Fake TLS (shelved, off by default) on [telemt](https://github.com/telemt/telemt).
-Two more names with A records to the same server are needed, for example `tg.domain` and `tgs.domain`.
+The web proxy runs on [telemt](https://github.com/telemt/telemt). It needs one more name with an A record pointing to the same server, for example `tg.domain`.
 
 ```bash
-sudo bash ~/vpnpanel/telegram.sh tg.domain tgs.domain   # on
-sudo bash ~/vpnpanel/telegram.sh off                    # off
+sudo bash ~/vpnpanel/telegram.sh tg.domain   # on
+sudo bash ~/vpnpanel/telegram.sh off         # off
 ```
 
-While the proxies are on, nginx takes port 443 and routes connections by server name:
+While the proxy is on, nginx owns port 443 and routes connections by name:
 
 | Name | Goes to |
 | --- | --- |
 | `tg.domain` | nginx (HTTPS), then telemt (web proxy) |
-| `tgs.domain` | telemt (Fake TLS); outsiders see the website |
-| anything else | Xray |
+| everything else | Xray |
 
-`tg://` links appear on each user page. Disabling or deleting a user revokes them too.
+The `tg://` link appears on every user's page. Disabling or deleting a user revokes it.
 
 ## Commands
 
@@ -155,7 +153,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
-- MTProto Fake TLS does not connect on Russian networks: part of the first packet of the app never reaches the server. telemt settings did not help. It is shelved and off by default.
+- MTProto Fake TLS is removed from the panel: it does not connect on Russian networks. The code stays in the project.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
 - Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template and rollback. Not yet tested: connecting from outside through the port-hopping range, uploading your own ZIP, installing Telegram from the panel.

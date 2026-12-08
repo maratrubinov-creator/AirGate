@@ -30,7 +30,7 @@ func TestUserProtocols(t *testing.T) {
 	for _, p := range []string{"xhttp", "hy2", "tg"} {
 		d.SetUserProtocol("aa", p, false)
 	}
-	if len(links(d, a())) != 0 || len(tgLinks(d, a())) != 0 || len(tgLinks(d, d.Devices[1])) != 2 {
+	if len(links(d, a())) != 0 || len(tgLinks(d, a())) != 0 || len(tgLinks(d, d.Devices[1])) != 1 {
 		t.Fatal("links of a user without protocols")
 	}
 	for name, cfg := range map[string]string{"xray": string(serverConfig(d)), "hy2": string(hy2Config(d)), "telemt": string(telemtConfig(d))} {

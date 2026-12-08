@@ -61,15 +61,10 @@ case " $(hostname -I) " in
   *" $RESOLVED "*) ;;
   *) echo "$(t "ВНИМАНИЕ: домен указывает на $RESOLVED, этого адреса нет на интерфейсах сервера." "WARNING: the domain points to $RESOLVED, which is not an address of this server.")" ;;
 esac
-WEB="" TLS=""
+WEB=""
 if [ -t 0 ]; then
-  echo "$(t "Для прокси Telegram нужны ещё два домена на этот же сервер. Нажмите Enter, чтобы пропустить." "The Telegram proxies need two more domains pointing here. Press Enter to skip.")"
+  echo "$(t "Для прокси Telegram нужен ещё один домен на этот же сервер. Нажмите Enter, чтобы пропустить." "The Telegram proxy needs one more domain pointing here. Press Enter to skip.")"
   ask_domain WEB "$(t "Домен web-прокси Telegram" "Domain of the Telegram web proxy")" "$RESOLVED" optional "$DOMAIN"
-  [ -z "$WEB" ] || ask_domain TLS "$(t "Домен MTProto Fake TLS" "Domain of MTProto Fake TLS")" "$RESOLVED" optional "$DOMAIN" "$WEB"
-  if [ -n "$WEB" ] && [ -z "$TLS" ]; then
-    echo "$(t "Нужны оба домена, прокси Telegram не ставлю." "Both domains are needed, skipping the Telegram proxies.")"
-    WEB=""
-  fi
 fi
 
 trap 'echo; echo "$(t "Установка прервана. Пришлите вывод выше. Очистка" "Installation stopped. Send the output above. Clean up with"): sudo bash $HERE/uninstall.sh"' ERR
@@ -103,7 +98,7 @@ if [ -n "$BACKUP" ]; then
   rm -f "$DATA/restore.json"
   if [ -n "$(panel telegram)" ]; then
     panel telegram off
-    [ -n "$WEB" ] || echo "$(t "Прокси Telegram включите после установки: bash telegram.sh web.домен tls.домен" "Turn the Telegram proxies on after the installation: bash telegram.sh web.domain tls.domain")"
+    [ -n "$WEB" ] || echo "$(t "Прокси Telegram включите после установки: bash telegram.sh web.домен" "Turn the Telegram proxy on after the installation: bash telegram.sh web.domain")"
   fi
 else
   echo "$(t "---------- СОХРАНИТЕ ЭТИ ДВЕ СТРОКИ ----------" "---------- SAVE THESE TWO LINES ----------")"
@@ -229,8 +224,8 @@ else
 fi
 if [ -n "$WEB" ]; then
   step "$(t "Прокси для Telegram" "Telegram proxies")"
-  bash "$HERE/telegram.sh" "$WEB" "$TLS" ||
-    echo "$(t "Прокси Telegram не включились, панель при этом работает. Повторить: sudo bash $HERE/telegram.sh $WEB $TLS" "The Telegram proxies did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB $TLS")"
+  bash "$HERE/telegram.sh" "$WEB" ||
+    echo "$(t "Прокси Telegram не включились, панель при этом работает. Повторить: sudo bash $HERE/telegram.sh $WEB" "The Telegram proxies did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB")"
 fi
 echo
 if [ -n "${INIT:-}" ]; then echo "$INIT"; else panel info; fi
