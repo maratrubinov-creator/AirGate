@@ -31,7 +31,11 @@ type share struct {
 	QR              template.HTML
 }
 
+// who is what the dialogs about one user need.
+type who struct{ Base, CSRF, ID, Name, From string }
+
 var page = template.Must(template.New("p").Funcs(template.FuncMap{
+	"who":   func(base, csrf, id, name, from string) who { return who{base, csrf, id, name, from} },
 	"share": func(id string, qr template.HTML, value, file string) share { return share{id, value, file, qr} },
 }).Parse(pageHTML))
 
@@ -477,7 +481,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if !validName(name) {
 				break
 			}
-			if err = s.rename(id, name); err == nil && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
+			if err = s.rename(id, name); err == nil && r.PostFormValue("from") != "list" &&
+				slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
 				http.Redirect(w, r, s.base()+"user/"+id, http.StatusSeeOther)
 				return
 			}
@@ -514,6 +519,28 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}); err == nil {
 					s.clients.forget(id, "")
 				}
+			}
+		case "newlink":
+			if r.PostFormValue("sure") != "yes" || !slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
+				break
+			}
+			keys := r.PostFormValue("keys") == "yes"
+			if err = s.apply(func(d *Data) {
+				for i := range d.Devices {
+					if d.Devices[i].ID != id {
+						continue
+					}
+					d.Devices[i].Token = randHex(16)
+					// Every other secret of the user is derived from the UUID.
+					if keys {
+						d.Devices[i].UUID = newUUID()
+					}
+				}
+			}); err == nil {
+				// The list is made of those who used the old link.
+				s.clients.forget(id, "")
+				http.Redirect(w, r, s.base()+"user/"+id, http.StatusSeeOther)
+				return
 			}
 		case "userproto", "forget":
 			if !slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
@@ -730,7 +757,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if siteActions[path] {
 				tab = "site"
 			}
-			if slices.Contains([]string{"add", "toggle", "delete", "userproto"}, path) {
+			if slices.Contains([]string{"add", "toggle", "delete", "userproto", "rename", "newlink"}, path) {
 				tab = "users"
 			}
 			s.main(w, r, sess, tab, "Не применено: "+err.Error())
@@ -743,7 +770,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, to+"user/"+id, http.StatusSeeOther)
 			return
 		}
-		if path == "add" || path == "toggle" || path == "delete" {
+		if path == "add" || path == "toggle" || path == "delete" || path == "rename" {
 			to += "users"
 		}
 		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {

@@ -65,9 +65,10 @@ func serverConfig(d *Data) []byte {
 					"sockopt": m{"acceptProxyProtocol": true}}},
 		},
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
-		// Per-user counters, read by the panel through a local API.
+		// Per-user counters and user changes, through a local API that the
+		// firewall opens to the panel and root only.
 		"stats":  m{},
-		"api":    m{"tag": "api", "listen": xrayAPI, "services": []string{"StatsService"}},
+		"api":    m{"tag": "api", "listen": xrayAPI, "services": []string{"StatsService", "HandlerService"}},
 		"policy": m{"levels": m{"0": m{"statsUserUplink": true, "statsUserDownlink": true, "statsUserOnline": true}}},
 		// VPN clients must not reach services bound to the server itself.
 		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
@@ -107,11 +108,13 @@ func render(dir string, d *Data) error {
 	return renderHy2(dir, d)
 }
 
-// renderXray validates the config with Xray before replacing the live one.
-// systemd watches the live file and restarts Xray when it changes.
+// renderXray validates the config with Xray before replacing the live one. A change
+// of users only is handed to the running Xray; anything else asks systemd, which
+// watches xray.restart, to restart it.
 func renderXray(dir string, d *Data) error {
 	live, config := filepath.Join(dir, "xray.json"), serverConfig(d)
-	if old, err := os.ReadFile(live); err == nil && bytes.Equal(old, config) {
+	old, oldErr := os.ReadFile(live)
+	if oldErr == nil && bytes.Equal(old, config) {
 		return nil
 	}
 	tmp := filepath.Join(dir, "xray.candidate.json")
@@ -134,7 +137,13 @@ func renderXray(dir string, d *Data) error {
 	if out, err := exec.Command(xrayBin(), "run", "-test", "-c", test).CombinedOutput(); err != nil {
 		return fmt.Errorf("Xray rejected the config: %s", strings.TrimSpace(string(out)))
 	}
-	return os.Rename(tmp, live)
+	if err := os.Rename(tmp, live); err != nil {
+		return err
+	}
+	if oldErr == nil && switchUsers(dir, old, config) {
+		return nil
+	}
+	return writeAtomic(filepath.Join(dir, "xray.restart"), []byte(randHex(8)+"\n"), 0o640)
 }
 
 type link struct{ Title, URL string }

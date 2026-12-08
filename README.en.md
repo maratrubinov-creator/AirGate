@@ -30,6 +30,8 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
 - **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
 - **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
+- **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
+- **New subscription link:** one button, optionally with new keys.
 - **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
 - **Traffic:** per user, this month and total.
 - **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
@@ -125,6 +127,7 @@ server are done by a separate helper that accepts only these commands and valida
 
 ## Not verified yet, and limitations
 
+- Hysteria 2 and the Telegram proxies still restart when their user list changes.
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.

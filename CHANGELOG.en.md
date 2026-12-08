@@ -4,6 +4,13 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 23
+- Xray users are added and removed without a restart. Revoking access from a connected user still restarts Xray to drop their connections.
+- The Xray API is open to the panel and root only.
+- New subscription link, optionally with new keys.
+- Subscription and profiles in one block; rename next to the name and in the list menu; deletion confirmed in a popup.
+- Update: `update.sh` is enough.
+
 ## Beta 22
 - Links and configurations are no longer shown as text: icons next to the QR code copy the link, copy the QR picture and download it; AmneziaWG also has a .conf download.
 - Update: `update.sh` is enough.
