@@ -165,6 +165,7 @@ type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 type service struct {
 	ID, Name, About string
 	On, OK, Absent  bool
+	Shelved         bool // folded away until it works again
 }
 
 type linkView struct {
@@ -938,6 +939,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 			t := active("vpnpanel-telemt") && active("nginx")
 			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
 			add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
+			services[len(services)-1].Shelved = true
 		} else {
 			services = append(services, service{ID: "tg", Name: "Прокси для Telegram", Absent: true})
 		}
