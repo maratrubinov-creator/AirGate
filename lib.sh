@@ -66,6 +66,20 @@ install_site() {
 }
 
 write_caddyfile() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
+  # Резервный профиль XHTTP поверх обычного TLS: свой секретный путь на основном домене.
+  local reserve pack="encode gzip" pass=""
+  reserve="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel reserve 2>/dev/null)" || reserve=""
+  if [[ "$reserve" =~ ^[0-9a-f]+$ ]]; then
+    pack="@pack not path /$reserve/*
+	encode @pack gzip"
+    pass="handle /$reserve/* {
+		reverse_proxy h2c://127.0.0.1:2098 {
+			flush_interval -1
+			header_up X-Forwarded-For 192.0.2.1
+			header_up X-Reserve 1
+		}
+	}"
+  fi
   cat >/etc/caddy/Caddyfile <<CADDY
 {
 	admin off
@@ -86,12 +100,13 @@ https://$1:8444 {
 			disable_tlsalpn_challenge
 		}
 	}
-	encode gzip
+	$pack
 	# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
 	@worker header Service-Worker *
 	handle @worker {
 		respond 404
 	}
+	$pass
 	handle /$2/* {
 		reverse_proxy 127.0.0.1:2096
 	}

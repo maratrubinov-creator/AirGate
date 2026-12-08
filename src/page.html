@@ -288,6 +288,7 @@ body.app{display:flex}
 <label>Соединений XHTTP (1–16)<input type="number" name="mux" min="1" max="16" value="{{$.Data.XHTTPMux}}" required></label>
 <button class="primary">Сохранить</button></form>
 {{template "vless" $}}
+{{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена. Настраивать нечего.</div>
 {{else if eq .ID "vision"}}<div class="muted">У профиля Vision своих настроек нет.</div>
 {{template "vless" $}}
 {{else if eq .ID "hy2"}}<form class="stack" method="post" action="{{$.Base}}hysteria"><input type="hidden" name="csrf" value="{{$.CSRF}}">

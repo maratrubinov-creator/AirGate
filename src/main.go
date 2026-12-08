@@ -62,6 +62,7 @@ func main() {
 		check(err)
 		d := &Data{}
 		check(json.Unmarshal(b, d))
+		d.fillReserve()
 		check(d.Validate())
 		check(render(dir, d))
 		check(save(dir, d))
@@ -74,8 +75,15 @@ func main() {
 			newPassword(d)
 			check(save(dir, d))
 			fmt.Println("Перезапустите панель: systemctl restart vpnpanel")
-		case "render":
+		case "render": // update.sh calls it first, so settings from older versions are completed here
+			missing := d.Reserve == ""
+			d.fillReserve()
 			check(render(dir, d))
+			if missing {
+				check(save(dir, d))
+			}
+		case "reserve": // for the root scripts: the path Caddy passes to Xray
+			fmt.Println(d.Reserve)
 		case "telegram":
 			switch {
 			case len(os.Args) == 2:

@@ -13,7 +13,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 ### Protocols
 
-- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
+- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, a reserve VLESS + XHTTP + TLS, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
 - **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
 - **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
 - **Telegram proxy (optional):** web proxy on port 443, installed from the panel.

@@ -20,8 +20,8 @@ func selftest(d *Data) error {
 		return fmt.Errorf("нет включённых пользователей")
 	}
 	failed, tried := 0, 0
-	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS XHTTP"}, {"vision", "VLESS Vision"}, {"hy2", "Hysteria 2"}} {
-		if !d.On(p.id) || p.id == "hy2" && !hy2Ready() {
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS XHTTP"}, {"xhttptls", reserveTitle}, {"vision", "VLESS Vision"}, {"hy2", "Hysteria 2"}} {
+		if !d.On(p.id) || p.id == "hy2" && !hy2Ready() || p.id == "xhttptls" && d.Reserve == "" {
 			continue
 		}
 		// Each profile is checked with a user who is allowed to use it.
@@ -64,8 +64,14 @@ func try(d *Data, dev *Device, profile string) error {
 		stream["network"] = "xhttp"
 		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": d.XHTTPMode()}
 	}
+	flow := "xtls-rprx-vision"
+	if profile == reserveTitle {
+		flow = ""
+		stream = m{"network": "xhttp", "security": "tls", "xhttpSettings": m{"path": "/" + d.Reserve, "mode": "auto"},
+			"tlsSettings": m{"serverName": d.Domain, "fingerprint": d.Fingerprint, "alpn": []string{"h2"}}}
+	}
 	out := m{"protocol": "vless", "streamSettings": stream, "settings": m{
-		"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": "xtls-rprx-vision"}}
+		"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": flow}}
 	c := m{
 		"log":       m{"loglevel": "warning"},
 		"inbounds":  []m{{"listen": "127.0.0.1", "port": port, "protocol": "http"}},

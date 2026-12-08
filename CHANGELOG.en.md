@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.48
+- A reserve profile, VLESS + XHTTP + TLS with the real certificate, in case REALITY stops getting through.
+
 ## 0.47
 - MTProto Fake TLS is removed from the panel and the installer and is switched off by the update. The code stays in the project. The Telegram proxy needs one domain.
 
