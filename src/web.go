@@ -29,12 +29,12 @@ var page = template.Must(template.New("p").Parse(pageHTML))
 
 type theme struct{ ID, Title string }
 
-// The theme is a per-browser choice, kept in a cookie. "auto" follows the system.
-var themes = []theme{{"auto", "Авто"}, {"light", "Светлая"}, {"dark", "Тёмная"}, {"black", "Чёрная"},
-	{"ocean", "Океан"}, {"forest", "Лес"}, {"sunset", "Закат"}}
+// The theme is a per-browser choice, kept in a cookie. Without one the panel
+// follows the system.
+var themes = []theme{{"light", "Светлая"}, {"dark", "Тёмная"}}
 
 // tabs of the panel; the first one lives at the panel root.
-var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"devices", "Устройства"}, {"site", "Сайт"}, {"settings", "Настройки"}}
+var tabs = []theme{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Сайт"}, {"settings", "Настройки"}}
 
 func isTab(path string) bool {
 	return slices.ContainsFunc(tabs, func(t theme) bool { return t.ID == path })
@@ -62,9 +62,11 @@ type server struct {
 	blocked  time.Time
 	mon      *monitor
 	traffic  *meter
+	clients  *registry
+	online   map[string]online // connected right now, refreshed by count
 }
 
-// count adds up device traffic while the panel runs.
+// count adds up traffic and looks who is connected while the panel runs.
 func (s *server) count() {
 	// The interface counters keep growing while the panel restarts, so the last
 	// values seen are stored to avoid counting them twice.
@@ -86,6 +88,10 @@ func (s *server) count() {
 			writeAtomic(lastFile, j, 0o600)
 		}
 		s.traffic.add(d, now)
+		connected := collectOnline(data, now)
+		s.mu.Lock()
+		s.online = connected
+		s.mu.Unlock()
 	}
 }
 
@@ -101,7 +107,7 @@ type view struct {
 	Nonce, Theme                            string
 	Themes                                  []theme
 	Tabs                                    []theme
-	Tab, Here, ThemeTitle                   string
+	Tab, Here                               string
 	Active                                  int
 	Services                                []service
 	TgLinks                                 []linkView
@@ -115,7 +121,27 @@ type view struct {
 	AWGReady                                bool
 	AWGConf                                 string
 	AWGQR                                   template.HTML
+	Users                                   map[string]userView
+	Online                                  int
+	Clients                                 []clientView
+	Switches                                []switchView
 }
+
+type userView struct {
+	Now      string // how the user is connected, empty: not at all
+	Devices  int    // devices known from the subscription
+	Protocol []string
+}
+
+type clientView struct{ Key, Title, Detail string }
+
+type switchView struct {
+	ID, Name, Note string
+	On, Usable     bool
+}
+
+// Short names, as shown in the list of users.
+var protocolTags = map[string]string{"xhttp": "XHTTP", "vision": "Vision", "hy2": "Hysteria", "awg": "AmneziaWG", "tg": "Telegram"}
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
@@ -161,15 +187,68 @@ const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; 
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
+// serverHas tells whether the server offers the protocol to anyone at all.
+func (d *Data) serverHas(p string) bool {
+	switch p {
+	case "hy2":
+		return d.On(p) && hy2Ready()
+	case "awg":
+		return d.On(p) && d.AWG != nil && awgReady()
+	case "tg":
+		return d.tgOn() && (d.On("tgweb") || d.On("tgtls"))
+	}
+	return d.On(p)
+}
+
+func switches(d *Data, x Device) []switchView {
+	var out []switchView
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP"}, {"vision", "VLESS + Vision"},
+		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Прокси для Telegram"}} {
+		v := switchView{ID: p.id, Name: p.name, On: x.Allows(p.id), Usable: d.serverHas(p.id)}
+		if !v.Usable {
+			v.Note = "выключен или не установлен на сервере"
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+func connectedText(o online) string {
+	var parts []string
+	for _, p := range []struct {
+		name string
+		n    int
+	}{{"VLESS", o.VLESS}, {"Hysteria", o.Hy2}, {"AmneziaWG", o.AWG}} {
+		if p.n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", p.name, p.n))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func clientViews(l []client) []clientView {
+	var out []clientView
+	for _, c := range l {
+		title := c.Model
+		if title == "" {
+			title = c.App
+		}
+		var detail []string
+		for _, v := range []string{c.OS, c.App} {
+			if v != "" && v != title {
+				detail = append(detail, v)
+			}
+		}
+		detail = append(detail, "обновлял подписку "+c.Last.UTC().Format("02.01 15:04")+" UTC")
+		out = append(out, clientView{c.Key, title, strings.Join(detail, " · ")})
+	}
+	return out
+}
+
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	v.Theme, v.Themes = "auto", themes
 	if c, err := r.Cookie("theme"); err == nil && knownTheme(c.Value) {
 		v.Theme = c.Value
-	}
-	for _, t := range themes {
-		if t.ID == v.Theme {
-			v.ThemeTitle = t.Title
-		}
 	}
 	v.Tabs = tabs
 	if v.Data != nil {
@@ -188,6 +267,20 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			month += u.MonthUp + u.MonthDown
 		}
 		v.Total = size(month)
+		v.Users = map[string]userView{}
+		for _, x := range v.Data.Devices {
+			u := userView{Devices: len(s.clients.of(x.ID))}
+			if o := s.online[x.ID]; !x.Disabled && o.Total() > 0 {
+				u.Now = connectedText(o)
+				v.Online += o.Total()
+			}
+			for _, p := range userProtocols {
+				if x.Allows(p) && v.Data.serverHas(p) {
+					u.Protocol = append(u.Protocol, protocolTags[p])
+				}
+			}
+			v.Users[x.ID] = u
+		}
 	}
 	v.Base = s.base()
 	v.Nonce = randHex(16)
@@ -284,6 +377,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if token, ok := strings.CutPrefix(r.URL.Path, "/s/"); ok {
 		for _, x := range s.data.Devices {
 			if !x.Disabled && subtle.ConstantTimeCompare([]byte(token), []byte(x.Token)) == 1 {
+				s.clients.seen(x.ID, r.Header, time.Now())
 				h.Set("Content-Type", "text/plain; charset=utf-8")
 				io.WriteString(w, subscription(s.data, x))
 				return
@@ -348,7 +442,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			if err = s.rename(id, name); err == nil && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
-				http.Redirect(w, r, s.base()+"device/"+id, http.StatusSeeOther)
+				http.Redirect(w, r, s.base()+"user/"+id, http.StatusSeeOther)
 				return
 			}
 		case "theme":
@@ -358,7 +452,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			// Return to the page the menu was opened on, and nowhere else.
 			back := r.PostFormValue("back")
-			if d, ok := strings.CutPrefix(back, "device/"); !isTab(back) &&
+			if d, ok := strings.CutPrefix(back, "user/"); !isTab(back) &&
 				!(ok && slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == d })) {
 				back = ""
 			}
@@ -374,9 +468,26 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			})
 		case "delete":
 			if r.PostFormValue("sure") == "yes" {
-				err = s.apply(func(d *Data) {
+				if err = s.apply(func(d *Data) {
 					d.Devices = slices.DeleteFunc(d.Devices, func(x Device) bool { return x.ID == id })
-				})
+				}); err == nil {
+					s.clients.forget(id, "")
+				}
+			}
+		case "userproto", "forget":
+			if !slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
+				break
+			}
+			if path == "forget" {
+				if key := r.PostFormValue("key"); key != "" {
+					s.clients.forget(id, key)
+				}
+			} else if p, on := r.PostFormValue("p"), r.PostFormValue("on"); slices.Contains(userProtocols, p) && (on == "1" || on == "0") {
+				err = s.apply(func(d *Data) { d.SetUserProtocol(id, p, on == "1") })
+			}
+			if err == nil {
+				http.Redirect(w, r, s.base()+"user/"+id, http.StatusSeeOther)
+				return
 			}
 		case "protocol":
 			p, on := r.PostFormValue("p"), r.PostFormValue("on")
@@ -578,12 +689,21 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if siteActions[path] {
 				tab = "site"
 			}
+			if slices.Contains([]string{"add", "toggle", "delete", "userproto"}, path) {
+				tab = "users"
+			}
 			s.main(w, r, sess, tab, "Не применено: "+err.Error())
 			return
 		}
 		to := s.base()
+		// The switch on a user's own page returns there.
+		if path == "toggle" && r.PostFormValue("back") == "user" &&
+			slices.ContainsFunc(s.data.Devices, func(x Device) bool { return x.ID == id }) {
+			http.Redirect(w, r, to+"user/"+id, http.StatusSeeOther)
+			return
+		}
 		if path == "add" || path == "toggle" || path == "delete" {
-			to += "devices"
+			to += "users"
 		}
 		if slices.Contains([]string{"fingerprint", "rotate", "protocol", "hysteria", "xhttp", "telegram", "awg", "awginstall"}, path) {
 			to += "protocols"
@@ -603,7 +723,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if id, ok := strings.CutPrefix(path, "awgconf/"); ok {
 		for _, x := range s.data.Devices {
-			if x.ID == id && x.Num != 0 && s.data.AWG != nil {
+			if x.ID == id && x.Num != 0 && s.data.AWG != nil && x.Allows("awg") {
 				h.Set("Content-Type", "application/octet-stream")
 				h.Set("Content-Disposition", `attachment; filename="awg-`+x.ID+`.conf"`)
 				io.WriteString(w, awgClientConfig(s.data, x))
@@ -613,19 +733,21 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
-	if id, ok := strings.CutPrefix(path, "device/"); ok {
+	if id, ok := strings.CutPrefix(path, "user/"); ok {
 		for _, x := range s.data.Devices {
 			if x.ID == id {
 				v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Here: path, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
 				v.SubQR = qr(v.Sub)
-				v.Tab = "devices"
+				v.Tab = "users"
+				v.Switches = switches(s.data, x)
+				v.Clients = clientViews(s.clients.of(x.ID))
 				for _, l := range tgLinks(s.data, x) {
 					v.TgLinks = append(v.TgLinks, linkView{l.Title, l.URL, qr(l.URL)})
 				}
 				for _, l := range links(s.data, x) {
 					v.Links = append(v.Links, linkView{l.Title, l.URL, qr(l.URL)})
 				}
-				if a := s.data.AWG; a != nil && awgReady() && s.data.On("awg") && x.Num != 0 {
+				if a := s.data.AWG; a != nil && awgReady() && s.data.Offers(x, "awg") && x.Num != 0 {
 					v.AWGConf = awgClientConfig(s.data, x)
 					v.AWGQR = qr(v.AWGConf)
 				}
