@@ -20,7 +20,7 @@
 <button type="button" popovertarget="{{.ID}}" popovertargetaction="hide">Отмена</button><button class="primary">{{.Button}}</button></form>
 </div>{{end}}{{define "overlay"}}<div id="busy" role="alertdialog" aria-modal="true" aria-labelledby="busy-title" data-url="{{.Base}}task"{{if .Task.Maintaining}} data-task="{{.Task.Name}}"{{else}} hidden{{end}}>
 <div class="box"><svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="3"/><circle cx="20" cy="12" r="3" opacity=".7"/><circle cx="12" cy="20" r="3" opacity=".45"/><circle cx="4" cy="12" r="3" opacity=".25"/></svg>
-<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Title}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -79,7 +79,7 @@ button.ico.danger{color:var(--bad)}button.warn{background:var(--bad);border-colo
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.25rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0006}
 .pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
 .pop h3{font-size:.95rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
-.gear{padding:.55rem .75rem}.grid .row{gap:.7rem}.grid.protos{grid-template-columns:repeat(auto-fill,minmax(min(100%,26rem),1fr))}
+.gear{padding:.55rem .75rem}.grid .row{gap:.7rem}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
@@ -141,6 +141,8 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .side .seg button[aria-pressed=true],:root[data-theme=auto] .seg button[value=light]{background:var(--side-on);color:var(--side-text)}
 @media(prefers-color-scheme:dark){:root[data-theme=auto] .seg button[value=light]{background:none;color:var(--side-muted)}:root[data-theme=auto] .seg button[value=dark]{background:var(--side-on);color:var(--side-text)}}
 .side .out{width:100%;border-color:var(--side-line)}
+.job{padding:.6rem .75rem;border:1px solid var(--side-line);border-radius:10px;font-size:.85rem;min-width:0}.job.bad{border-color:var(--bad)}.job>div{display:flex;align-items:center;gap:.35rem}.job>div span::first-letter{text-transform:uppercase}.job>div span{display:inline-block;color:var(--side-text)}.job small{display:block;color:var(--side-muted)}.job .dot.run{background:var(--accent)}
+.job summary{margin:.3rem 0 0;font-weight:400;color:var(--side-muted)}.job details[open] summary{margin-bottom:.3rem}.job pre{margin:0;max-height:35vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem}
 .title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
@@ -176,6 +178,7 @@ body.app{display:flex}
 <div class="brand"><b>Панель</b><span>{{.Data.Domain}}</span></div>
 {{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{template "icon" .ID}}{{.Title}}</a>{{end}}
 <div class="foot">
+{{template "task" .}}
 <form class="seg" method="post" action="{{.Base}}theme" aria-label="Тема"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
 <form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="out">Выйти</button></form>
 </div>
@@ -270,8 +273,7 @@ body.app{display:flex}
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
-{{template "task" .}}
-<div class="grid protos">
+<div class="card list protos">
 {{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
 {{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
 </div>
@@ -345,11 +347,9 @@ body.app{display:flex}
 <h2>Сертификаты</h2>
 <div class="card list">{{range .Certs}}<div class="row"><i class="dot{{if .OK}} ok{{end}}"></i><div class="name"><b>{{.Name}}</b><small>{{.Text}}</small></div></div>{{end}}</div>
 <form class="card stack" method="post" action="{{.Base}}restartweb"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Сертификаты веб-сервер получает и продлевает сам. Перезапуск поможет, если что-то зависло.</div><button>Перезапустить веб-сервер</button></form>
-{{template "task" .}}
 </div>
 </div>
 {{else if eq .Tab "settings"}}
-{{template "task" .}}{{if and .Task.Running (not .Task.Maintaining)}}<div data-running></div>{{end}}
 <div class="panels">
 <div>
 <h2 class="first">Обновления</h2>
@@ -474,9 +474,23 @@ fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'b
 
 // A row menu closes when something else is clicked or one of its items chosen.
 document.addEventListener('click',function(e){each('.menu[open]',function(m){if(!m.contains(e.target)||e.target.closest('button'))m.open=false})});
-// Other tasks reload the page when they end.
-if(document.querySelector('[data-running]'))setTimeout(function again(){
-fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw r;location.reload()}).catch(function(){setTimeout(again,3000)})},4000);
+// Other tasks are followed in the side panel. The pages they change are
+// reloaded when they end, the rest are left alone.
+(function(){
+var job=document.getElementById('job');if(!job||!job.dataset.url)return;
+function again(){setTimeout(poll,3000)}
+function poll(){
+fetch(job.dataset.url,{credentials:'same-origin',cache:'no-store'}).then(function(r){
+if(!r.ok)throw r;
+if((r.headers.get('content-type')||'').indexOf('json')<0)return location.reload();
+return r.json().then(function(t){
+var log=job.querySelector('pre');if(log)log.textContent=t.log;
+if(t.state==='running')return again();
+if(job.dataset.reload)return location.reload();
+job.classList.toggle('bad',t.state!=='ok');job.querySelector('.dot').className='dot'+(t.state==='ok'?' ok':'');
+job.querySelector('small').textContent=t.state==='ok'?'готово':'не удалось'})
+}).catch(again)}
+again()})();
 
 // Updates and restarts are followed in an overlay until they end.
 (function(){
