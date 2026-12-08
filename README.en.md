@@ -44,6 +44,8 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
 - **Panel:** password change, hidden behind a random address.
 - **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
+- **Installing modules from the panel:** the stage, download percentage and installer output show in the protocol row.
+- **Full removal:** one command, `sudo airgate-uninstall`.
 - **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
 - **Migration:** settings export to a single file.
 
@@ -109,7 +111,11 @@ Save the panel address and password.
 **4.** Open a user in the panel and add its subscription to v2rayNG, v2rayN or Happ.
 Use a recent app (Xray core 26.3.27 or newer).
 
+**5.** To update the panel with a button, give it its own key: Settings → repository access → create the key (the panel interface is in Russian: «Настройки» → «Доступ к репозиторию панели» → «Создать ключ»). Add it in *Settings → Deploy keys* without write access (a second key, separate from the one in step 1), then check versions. Without it the latest version of the panel stays empty.
+
 ## Update
+
+In the panel: check versions, then update the panel (needs the key from step 5). Or on the server:
 
 ```bash
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git -C ~/vpnpanel pull && sudo bash ~/vpnpanel/update.sh
@@ -144,7 +150,7 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 
 ## Privileges
 
-The panel runs without root. Installing Telegram proxies and AmneziaWG, opening ports and restarting the web
+The panel runs without root. Installing Hysteria 2, AmneziaWG and the Telegram proxy, updates, opening ports and restarting the web
 server are done by a separate helper that accepts only these commands and validates their arguments itself.
 
 ## Not verified yet, and limitations
@@ -152,6 +158,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Hysteria 2 and the Telegram proxies still restart when their user list changes.
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
+- The module choice in the installer, the progress in the protocol row and `airgate-uninstall` have not been run on a real server yet.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - MTProto Fake TLS is removed from the panel: it does not connect on Russian networks. The code stays in the project.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
@@ -180,4 +187,4 @@ cd src && go test ./...
 
 GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`): changes go to a `release/version` branch, the build is added there after the tests, then the branch is moved to `main`.
 
-Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, Caddy from Ubuntu.
+Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, Caddy from Ubuntu.

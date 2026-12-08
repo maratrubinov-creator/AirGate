@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.54
+- The installer sets up telemt 3.5.17.
+- README updated: repository access for the panel, install progress, full removal.
+
 ## 0.53
 - `sudo airgate-uninstall` removes the panel with all components, settings, certificates and copies.
 
