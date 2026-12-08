@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 27
+- The version check finds Hysteria 2 again: the project moved to HyNetworks/hysteria. Renamed repositories no longer break the check.
+
 ## Beta 26
 - In Settings: version check for Xray, Hysteria 2, telemt, Caddy, nginx and the panel; separate buttons to update the modules, the system packages and the panel itself.
 - The panel updates from the repository with a read-only key created on the server.

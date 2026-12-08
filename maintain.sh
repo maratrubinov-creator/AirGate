@@ -26,15 +26,17 @@ fetch() { curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-time
 repo_of() {
   case "$1" in
     xray) echo XTLS/Xray-core ;;
-    hysteria) echo apernet/hysteria ;;
+    hysteria) echo HyNetworks/hysteria ;;
     telemt) echo telemt/telemt ;;
   esac
 }
 
-# Номер последнего выпуска без предварительных, из переадресации GitHub.
+# Номер последнего выпуска без предварительных: куда ведёт releases/latest.
+# Переадресации проходятся все, чтобы переименование репозитория не мешало.
 latest() {
   local url tag
-  url="$(curl -fsS --retry 3 --connect-timeout 15 -m 30 -o /dev/null -w '%{redirect_url}' "$GITHUB/$(repo_of "$1")/releases/latest")" || return 1
+  url="$(curl -fsSIL --max-redirs 5 --retry 3 --connect-timeout 15 -m 30 -o /dev/null -w '%{url_effective}' "$GITHUB/$(repo_of "$1")/releases/latest")" || return 1
+  [[ "$url" == */releases/tag/* ]] || return 1
   tag="${url##*/tag/}"
   tag="${tag//%2F//}"
   tag="${tag##*/}"

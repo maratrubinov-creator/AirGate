@@ -105,7 +105,7 @@ install_hysteria_binary() { # папка репозитория
   fi
   local tmp url want
   tmp="$(mktemp -d)"
-  url="https://github.com/apernet/hysteria/releases/download/app%2F$HY2_VERSION"
+  url="https://github.com/HyNetworks/hysteria/releases/download/app%2F$HY2_VERSION"
   for f in hysteria-linux-amd64 hashes.txt; do
     curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$tmp/$f" "$url/$f"
   done
