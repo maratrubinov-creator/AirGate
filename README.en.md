@@ -1,22 +1,55 @@
-# AirGate
+<p align="center"><img src="docs/banner.svg" alt="AirGate" width="100%"></p>
+
 
 [Русский](README.md) · **English**
 
 A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
 
-**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram proxies install, but do not yet connect from a mobile network in Russia.
+**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram proxies install, but do not yet connect from mobile or home networks in Russia.
 
 > The panel interface, the installer messages and the website are in Russian.
 
-<img src="docs/server.png" alt="Server tab: status and load" width="100%">
+## Features
+
+### Protocols
+
+- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
+- **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
+- **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
+- **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 
 <img src="docs/protocols.png" alt="Protocol settings" width="100%">
 
-<img src="docs/site.png" alt="Site tab: generator with preview" width="100%">
+### Users
 
-| Users | User page |
+- **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
+- **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
+- **New subscription link:** one button, optionally with new keys.
+- **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
+- **Traffic:** per user, this month and total.
+
+| List | User page |
 | --- | --- |
 | <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
+
+### Cover site
+
+- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
+- **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
+
+<img src="docs/site.png" alt="Site tab: generator with preview" width="100%">
+
+### Server and maintenance
+
+- **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
+- **Panel:** password change, hidden behind a random address.
+- **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
+- **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
+- **Migration:** settings export to a single file.
+
+<img src="docs/server.png" alt="Server tab: status and load" width="100%">
+
+### On a phone
 
 <p align="center">
   <img src="docs/mobile-server.png" alt="Phone: server load" width="30%">
@@ -26,29 +59,12 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <sub>Screenshots show sample data.</sub>
 
-## Features
-
-- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
-- **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
-- **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
-- **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
-- **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
-- **New subscription link:** one button, optionally with new keys.
-- **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
-- **Traffic:** per user, this month and total.
-- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
-- **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
-- **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
-- **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
-- **Panel:** password change, hidden behind a random address.
-- **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
-- **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
-- **Migration:** settings export to a single file.
-
 ## How it works
 
 ```mermaid
 flowchart LR
+  classDef gate fill:#2f66e8,stroke:#2f66e8,color:#fff
+  classDef node fill:#e8effd,stroke:#2f66e8,color:#0a1120
   C([Devices]) -->|TCP 443| X[Xray: VLESS + REALITY]
   C -->|UDP 443| H[Hysteria 2]
   B([Browser]) -->|TCP 443| X
@@ -58,6 +74,8 @@ flowchart LR
   P -.->|config| H
   X --> I((Internet))
   H --> I
+  class X,H,W node
+  class P gate
 ```
 
 ## Installation
@@ -135,7 +153,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
-- The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.
+- The Telegram proxies do not connect from mobile or home networks in Russia (on mobile they work with a foreign VPN running alongside). A small MSS did not help.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
 - Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template and rollback. Not yet tested: connecting from outside through the port-hopping range, uploading your own ZIP, installing Telegram from the panel.
