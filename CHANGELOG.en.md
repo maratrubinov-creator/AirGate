@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.35
+- Site generator: 10 layouts, 6 kinds of drawings; palette, fonts, class and file names are new every time.
+- Preview and “another variant” before publishing. The site has no scripts and asks search engines to stay away.
+
 ## 0.34
 - Updating or restarting the panel no longer asks for the password again: the sign-in lasts its usual 12 hours.
 

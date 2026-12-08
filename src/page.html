@@ -79,7 +79,7 @@ button.ico.danger{color:var(--bad)}button.warn{background:var(--bad);border-colo
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.25rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0006}
 .pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
 .pop h3{font-size:.95rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
-.gear{padding:.55rem .75rem}.grid .row{gap:.7rem}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
+.gear{padding:.55rem .75rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:9px;background:#fff}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
@@ -321,14 +321,19 @@ body.app{display:flex}
 {{else if eq .Tab "site"}}
 <div class="panels">
 <div>
-<h2 class="first">Шаблон и тексты</h2>
+<h2 class="first">Генератор сайта</h2>
 <div class="card stack">
-<div class="inline wrap">{{range .Templates}}<a class="chip{{if eq .ID $.Site.Template}} on{{end}}" href="{{$.Base}}site?template={{.ID}}">{{.Title}}</a>{{end}}</div>
-<form class="stack" method="post" action="{{.Base}}sitebuild"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="template" value="{{.Site.Template}}">
+<div class="inline wrap"><span class="muted">Примеры текстов:</span>{{range .Templates}}<a class="chip{{if eq .ID $.Site.Template}} on{{end}}" href="{{$.Base}}site?template={{.ID}}">{{.Title}}</a>{{end}}</div>
+<form class="stack" id="gen" method="post" action="{{.Base}}sitebuild"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="template" value="{{.Site.Template}}"><input type="hidden" name="seed" value="{{if .Site.Seed}}{{.Site.Seed}}{{end}}">
+<label>Компоновка<select name="layout"><option value="">Случайная</option>{{range .Layouts}}<option value="{{.ID}}"{{if eq .ID $.Site.Layout}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>
+<label>Картинки<select name="motif"><option value="">Случайные</option>{{range .Motifs}}<option value="{{.ID}}"{{if eq .ID $.Site.Motif}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>
 <label>Название<input type="text" name="name" value="{{.Site.Name}}" required></label>
 <label>Подзаголовок<input type="text" name="tagline" value="{{.Site.Tagline}}" required></label>
 <label>О сайте<textarea name="about" rows="3">{{.Site.About}}</textarea></label>
 <label>Записи: первая строка — заголовок, между записями строка ---<textarea name="entries" rows="10" required>{{.Site.Entries}}</textarea></label>
+<div class="inline wrap"><button formaction="{{.Base}}sitepreview" formtarget="preview" formnovalidate data-preview>Предпросмотр</button><button formaction="{{.Base}}sitepreview" formtarget="preview" formnovalidate data-preview="new">Другой вариант</button></div>
+<iframe name="preview" class="preview" title="Предпросмотр главной страницы" hidden></iframe>
+<div class="muted">Тексты замените на свои: примеры одинаковы у всех копий панели. Без скриптов, поисковикам вход запрещён.</div>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Заменить нынешний сайт</label>
 <button class="primary">Опубликовать</button></form>
 </div>
@@ -528,6 +533,11 @@ return r.text().then(function(t){end('Не запущено',t.trim().slice(0,30
 }).catch(function(){end('Не запущено','Панель не отвечает.','Закрыть',true)})})});
 if(busy.dataset.task){open(busy.dataset.task.replace('maintain ',''));again()}
 })();
+// The look comes from a number: the preview and the published site share it.
+each('[data-preview]',function(b){b.addEventListener('click',function(){
+var form=b.form,seed=form.elements.seed;
+if(b.dataset.preview==='new'||!seed.value)seed.value=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+form.querySelector('iframe').hidden=false})});
 var peek=document.getElementById('peek');
 if(peek)peek.onchange=function(){document.getElementById('pw').type=peek.checked?'text':'password'};
 // The icon turns green when it worked and red when the browser refused.
