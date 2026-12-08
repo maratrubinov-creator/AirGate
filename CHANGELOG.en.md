@@ -4,141 +4,144 @@
 
 Changes from 7–8 December 2026.
 
-## Beta 29
+## 0.30
+- New version numbering: 0.*. The former betas 1–29 are now 0.1–0.29.
+
+## 0.29
 - Version checks, updates and restarts run under an overlay with a spinner, the current step and the outcome.
 - The result of an earlier task is no longer shown in place of the one just started.
 
-## Beta 28
+## 0.28
 - Settings now explain under the Restart and VPN off buttons what each of them does.
 
-## Beta 27
+## 0.27
 - The version check finds Hysteria 2 again: the project moved to HyNetworks/hysteria. Renamed repositories no longer break the check.
 
-## Beta 26
+## 0.26
 - In Settings: version check for Xray, Hysteria 2, telemt, Caddy, nginx and the panel; separate buttons to update the modules, the system packages and the panel itself.
 - The panel updates from the repository with a read-only key created on the server.
 - Buttons to restart the services and to switch the VPN off. The website and the panel stay reachable while it is off.
 - update.sh no longer takes back modules updated from the panel.
 
-## Beta 25
+## 0.25
 - The Server tab shows our modules: Xray, Hysteria 2, AmneziaWG, Telegram proxy, web server and panel, with state, uptime and memory.
 - The connections graph now shows VPN connections per protocol; server-wide TCP and UDP remain as numbers.
 - Blocks follow one grid, and graphs and captions in neighbouring cards sit at the same height.
 
-## Beta 24
+## 0.24
 - Server tab: CPU, memory, swap and disk cards with graphs, network speed, connections, uptime, panel details and server addresses.
 - Each graph has its own period, 2 minutes to 12 hours. Values refresh every 2 seconds.
 - Server addresses stay hidden until the eye icon is pressed.
 
-## Beta 23
+## 0.23
 - Xray users are added and removed without a restart. Revoking access from a connected user still restarts Xray to drop their connections.
 - The Xray API is open to the panel and root only.
 - New subscription link, optionally with new keys.
 - Subscription and profiles in one block; rename next to the name and in the list menu; deletion confirmed in a popup.
 - Update: `update.sh` is enough.
 
-## Beta 22
+## 0.22
 - Links and configurations are no longer shown as text: icons next to the QR code copy the link, copy the QR picture and download it; AmneziaWG also has a .conf download.
 - Update: `update.sh` is enough.
 
-## Beta 21
+## 0.21
 - User page: protocols and profiles are merged; the link and QR code open under each switch.
 - Protocols on the left (on top on a phone), the subscription on the right.
 - Update: `update.sh` is enough.
 
-## Beta 20
+## 0.20
 - Fixed centring on wide screens: the sign-in page and the panel content; removed the needless scrollbar on sign-in.
 - The add-user form is as wide as the list.
 - Update: `update.sh` is enough.
 
-## Beta 19
+## 0.19
 - Switches move at once and are applied in the background; several quick clicks cause one restart.
 - Consistent protocol names: in the panel, in the self-test and in apps after a subscription refresh.
 - New sign-in page with a show-password option.
 - Light theme: a light sidebar slightly darker than the content; higher text contrast in both themes.
 - Update: `update.sh` is enough.
 
-## Beta 18
+## 0.18
 - Online status updates on the pages by itself, every 5 seconds.
 - AmneziaWG: a connection shows within about 30 seconds, a disconnect within about a minute (was up to 3.5 minutes).
 - Update: `update.sh` is enough.
 
-## Beta 17
+## 0.17
 - "Devices" are now "Users".
 - Each user has their own protocol switches.
 - Accounting: who is online and which devices have downloaded the subscription.
 - New design: light and dark themes, a dark sidebar, switches instead of buttons.
 - Update: `update.sh` is enough.
 
-## Beta 16
+## 0.16
 - Each protocol's settings open in a popup from its ⚙ button.
 - Fixed: the side menu scrolled away; blocks on the Site tab touched.
 
-## Beta 15
+## 0.15
 - AmneziaWG (kernel module): install from the panel, protocol 3.1 or 2.0, config and QR on the device page, traffic accounting.
 - Update: `update.sh` is enough.
 
-## Beta 14
+## 0.14
 - Site tab: three templates with your own texts, upload your own site as a ZIP, roll back.
 - Certificate status and web server restart from the panel.
 
-## Beta 13
+## 0.13
 - VLESS settings: XHTTP path, mode and connection count.
 - Hysteria 2 settings: port, port hopping, Salamander obfuscation, speed limits.
 - Telegram proxies are installed and removed from the panel.
 - A root helper accepts only a fixed set of commands from the panel.
 
-## Beta 12
+## 0.12
 - Change the panel password in settings; other sessions are signed out.
 - Per-device traffic: this month and total (VLESS and Hysteria 2).
 
-## Beta 11
+## 0.11
 - Protocols tab: each protocol can be switched off and on. A disabled one leaves the subscription; the website and panel keep working.
 - A disabled Hysteria 2 does not occupy UDP 443.
 - Xray restarts only when its config really changes.
 - New screenshots; project description in Russian and English.
 - Update: `update.sh` is enough.
 
-## Beta 10
+## 0.10
 - Web proxy: nginx terminates HTTPS, telemt receives the real client address.
 - telemt 3.5.16.
 - Update: first `telegram.sh off`, then `update.sh`, then `telegram.sh` again.
 
-## Beta 9
+## 0.9
 - Telegram proxies (telemt 3.5.17): web proxy and MTProto Fake TLS on port 443
   (`telegram.sh`, not yet tested on a server).
 - Tabs: Server, Protocols, Devices, Settings.
 - Fixed: enabling the proxies with Caddy 2.6 from Ubuntu.
 - Fixed: the script waits for telemt to open its ports.
 
-## Beta 8
+## 0.8
 - Side menu instead of tabs (opened with ☰ on a phone).
 - The interface uses the full screen width.
 
-## Beta 7
+## 0.7
 - Tabs: Devices, Server, Settings.
 - Theme choice moved to a drop-down menu at the top.
 
-## Beta 6
+## 0.6
 - Device renaming (without a VPN restart).
 - CPU core count in the load block.
 - Themes: Auto, Light, Dark, Black, Ocean, Forest, Sunset.
 
-## Beta 5
+## 0.5
 - Two-column layout on wide screens.
 - New repository presentation.
 
-## Beta 4
+## 0.4
 - Server load: CPU, RAM, disk, network.
 
-## Beta 3
+## 0.3
 - Hysteria 2 on the official server (UDP 443).
 - New panel interface, copy buttons.
 
-## Beta 2
+## 0.2
 - Both VLESS profiles on port 443.
 - A full camouflage website.
 - In-place update with rollback (`update.sh`).
 
-## Beta 1
+## 0.1
 - Devices, QR codes, subscription, settings export, installer.

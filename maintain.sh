@@ -144,7 +144,7 @@ packages() {
   if systemctl is-enabled --quiet nginx 2>/dev/null; then echo nginx; fi
 }
 
-repo_release() { sed -n 's/^## Бета \([0-9][0-9]*\).*/\1/p' "$SRC/CHANGELOG.md" | awk 'NR==1'; }
+repo_release() { sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' "$SRC/CHANGELOG.md" | awk 'NR==1'; }
 
 fetch_panel() {
   [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
@@ -216,12 +216,12 @@ do_panel() {
   fetch_panel
   have="$("$BIN/vpnpanel" version)"
   new="$(repo_release)"
-  if [ -z "$new" ] || [ "$new" -le "$have" ]; then
-    echo "Новой версии панели нет (сейчас бета $have)"
+  if [ -z "$new" ] || ! newer "$new" "$have"; then
+    echo "Новой версии панели нет (сейчас $have)"
     rm -rf "$SRC"
     return 0
   fi
-  echo "== Бета $have -> бета $new"
+  echo "== Панель $have -> $new"
   bash "$SRC/update.sh"
   rm -rf "$SRC"
 }

@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// release is the beta number of this build; CHANGELOG.md starts with the same.
-const release = 29
+// release is the version of this build; CHANGELOG.md starts with the same.
+const release = "0.30"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -143,7 +143,12 @@ func (d *Data) versions() versions {
 	if d.tgOn() {
 		system("nginx", "nginx", "nginx", "-v")
 	}
-	add(component{"Панель (бета)", strconv.Itoa(release), value("panel", 0), "panel"})
+	// A check made before 0.30 left a plain beta number, which is no version.
+	next := value("panel", 0)
+	if !strings.Contains(next, ".") {
+		next = ""
+	}
+	add(component{"Панель", release, next, "panel"})
 	if t, err := strconv.ParseInt(value("checked", 0), 10, 64); err == nil {
 		v.Checked = time.Unix(t, 0).Format("02.01.2006 15:04")
 	}
