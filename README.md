@@ -93,7 +93,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Добавьте строку в *Settings → Deploy keys*. Галочку *Allow write access* не ставьте.
 
-**3.** Установите. Скрипт спросит язык (русский или английский), основной домен и, по желанию, домен для прокси Telegram:
+**3.** Установите. Скрипт спросит язык (русский или английский), основной домен и что поставить сразу: Hysteria 2, AmneziaWG, прокси Telegram (для него нужен ещё один домен). Пропущенное ставится позже из панели. Адрес панели и пароль появятся в самом конце:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git

@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## 0.51
+- The installer asks what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy. Anything skipped can be added in the panel.
+- The panel address and password are shown once, at the end of the installation, on a cleared screen.
+- Updating no longer installs Hysteria where it was skipped.
+
 ## 0.50
 - "Change VLESS keys" now cuts off old reserve profile links too. Existing links keep working until the keys are changed.
 - The Xray installer comes from one pinned commit and is checked against its checksum.

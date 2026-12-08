@@ -299,6 +299,9 @@ body.app{display:flex}
 {{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена. Настраивать нечего.</div>
 {{else if eq .ID "vision"}}<div class="muted">У профиля Vision своих настроек нет.</div>
 {{template "vless" $}}
+{{else if and (eq .ID "hy2") .Absent}}<form class="stack" method="post" action="{{$.Base}}hyinstall"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<div class="muted">Ставит официальный сервер Hysteria 2 и открывает UDP 443. Это занимает около минуты.</div>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Установить на сервер</label><button class="primary">Установить Hysteria 2</button></form>
 {{else if eq .ID "hy2"}}<form class="stack" method="post" action="{{$.Base}}hysteria"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <label>UDP-порт<input type="number" name="port" min="443" max="65535" value="{{$.Data.HyPort}}"></label>
 <label>Смена портов (диапазон, пусто: выключена)<input type="text" name="hop" value="{{$.Data.HyHop}}" placeholder="20000-30000"></label>

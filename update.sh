@@ -29,7 +29,7 @@ if grep -q '"telegram_web"' "$DATA/data.json" && ! grep -q "proxy_protocol on" /
 fi
 
 HAD_HY2=0
-if [ -f "$DATA/hy2.yaml" ]; then HAD_HY2=1; fi
+if [ -f /etc/systemd/system/vpnpanel-hy2.service ]; then HAD_HY2=1; fi
 
 rollback() {
   trap - ERR
@@ -50,13 +50,15 @@ rollback() {
 }
 trap rollback ERR
 
-echo "== Hysteria 2 (официальный сервер)"
-setup_hysteria "$DOMAIN" "$HERE"
+if [ "$HAD_HY2" = 1 ]; then
+  echo "== Hysteria 2 (официальный сервер)"
+  setup_hysteria "$DOMAIN" "$HERE"
+fi
 
 echo "== Новая версия панели и настройки Xray"
 install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
 panel render
-start_hysteria
+if [ "$HAD_HY2" = 1 ]; then start_hysteria; fi
 
 echo "== Сайт и веб-сервер"
 install_site "$HERE"

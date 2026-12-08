@@ -61,9 +61,14 @@ case " $(hostname -I) " in
   *" $RESOLVED "*) ;;
   *) echo "$(t "ВНИМАНИЕ: домен указывает на $RESOLVED, этого адреса нет на интерфейсах сервера." "WARNING: the domain points to $RESOLVED, which is not an address of this server.")" ;;
 esac
+echo
+echo "$(t "Что поставить сразу. Пропущенное ставится позже из панели, вкладка «Протоколы»." "What to install now. Anything skipped can be added later in the panel, tab «Протоколы».")"
+ask_yes WITH_HY2 "$(t "Hysteria 2 (быстро)" "Hysteria 2 (quick)")" yes
+ask_yes WITH_AWG "$(t "AmneziaWG (модуль ядра, несколько минут)" "AmneziaWG (kernel module, several minutes)")" no
+ask_yes WITH_TG "$(t "Прокси Telegram, telemt (нужен ещё один домен)" "Telegram proxy, telemt (needs one more domain)")" no
 WEB=""
-if [ -t 0 ]; then
-  echo "$(t "Для прокси Telegram нужен ещё один домен на этот же сервер. Нажмите Enter, чтобы пропустить." "The Telegram proxy needs one more domain pointing here. Press Enter to skip.")"
+if [ "$WITH_TG" = yes ] && [ -t 0 ]; then
+  echo "$(t "Домен прокси должен указывать на этот же сервер. Enter: не ставить прокси." "The proxy domain must point to this server. Enter: do not install the proxy.")"
   ask_domain WEB "$(t "Домен web-прокси Telegram" "Domain of the Telegram web proxy")" "$RESOLVED" optional "$DOMAIN"
 fi
 
@@ -93,17 +98,14 @@ install -d -m 0750 -o vpnpanel -g vpnpanel "$DATA"
 install -d -m 2750 -o vpnpanel-xray -g vpnpanel /var/log/vpnpanel
 if [ -n "$BACKUP" ]; then
   install -m 0600 -o vpnpanel -g vpnpanel "$BACKUP" "$DATA/restore.json"
-  panel restore "$DATA/restore.json"
+  INIT="$(panel restore "$DATA/restore.json")"
   rm -f "$DATA/restore.json"
   if [ -n "$(panel telegram)" ]; then
     panel telegram off
     [ -n "$WEB" ] || echo "$(t "Прокси Telegram включите после установки: bash telegram.sh web.домен" "Turn the Telegram proxy on after the installation: bash telegram.sh web.domain")"
   fi
 else
-  echo "$(t "---------- СОХРАНИТЕ ЭТИ ДВЕ СТРОКИ ----------" "---------- SAVE THESE TWO LINES ----------")"
-  INIT="$(panel init "$DOMAIN")"
-  echo "$INIT"
-  echo "----------------------------------------------"
+  INIT="$(panel init "$DOMAIN")" # показывается в самом конце, на чистом экране
 fi
 PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
 
@@ -206,26 +208,66 @@ for _ in $(seq 60); do
 done
 [ -n "$OK" ] || { echo "$(t "Сертификат не получен. Проверьте A-запись и порт 80. Журнал:" "No certificate. Check the A record and port 80. Log:")"; journalctl -u caddy -n 30 --no-pager; false; }
 
-step "Hysteria 2"
-setup_hysteria "$DOMAIN" "$HERE"
-panel render
-start_hysteria
 setup_helper "$HERE"
 
-step "$(t "Самопроверка трёх профилей" "Self-test of the three profiles")"
+# Дополнения: неудача любого из них не отменяет установку панели.
+WARN=()
+HY2_STATE="$(t "не ставили" "not installed")" AWG_STATE="$HY2_STATE" TG_STATE="$HY2_STATE"
+INSTALLED="$(t "установлено" "installed")" FAILED="$(t "не установилось" "failed")"
+if [ "$WITH_HY2" = yes ]; then
+  step "Hysteria 2"
+  if bash -c 'set -euo pipefail; . "$1/lib.sh"; add_hysteria "$2" "$1"' _ "$HERE" "$DOMAIN"; then
+    HY2_STATE="$INSTALLED"
+  else
+    HY2_STATE="$FAILED"
+    WARN+=("$(t "Hysteria 2: повторите из панели, вкладка «Протоколы»." "Hysteria 2: retry in the panel, tab «Протоколы».")")
+  fi
+fi
+if [ "$WITH_AWG" = yes ]; then
+  step "AmneziaWG"
+  systemctl stop vpnpanel # настройки меняются, пока панель не держит их в памяти
+  if panel awg && systemctl start vpnpanel && /usr/local/sbin/vpnpanel-awg-setup; then
+    AWG_STATE="$INSTALLED"
+  else
+    AWG_STATE="$FAILED"
+    WARN+=("$(t "AmneziaWG: повторите из панели (если не встаёт 3.1, выберите 2.0)." "AmneziaWG: retry in the panel (choose 2.0 if 3.1 fails).")")
+  fi
+  systemctl start vpnpanel
+fi
+
+step "$(t "Самопроверка" "Self-test")"
 systemctl restart vpnpanel-xray
 sleep 2
-if panel selftest; then
-  echo; echo "$(t "ГОТОВО." "DONE.")"
-else
-  echo; echo "$(t "Установлено, но самопроверка не прошла. Пришлите вывод выше и:" "Installed, but the self-test failed. Send the output above and:")"
-  echo "  sudo journalctl -u vpnpanel-xray -n 40 --no-pager; sudo tail -n 40 /var/log/vpnpanel/xray-error.log"
+if ! panel selftest; then
+  WARN+=("$(t "Самопроверка не прошла. Пришлите журнал выше и вывод:" "The self-test failed. Send the log above and the output of:")")
+  WARN+=("  sudo journalctl -u vpnpanel-xray -n 40 --no-pager; sudo tail -n 40 /var/log/vpnpanel/xray-error.log")
 fi
 if [ -n "$WEB" ]; then
-  step "$(t "Прокси для Telegram" "Telegram proxies")"
-  bash "$HERE/telegram.sh" "$WEB" ||
-    echo "$(t "Прокси Telegram не включились, панель при этом работает. Повторить: sudo bash $HERE/telegram.sh $WEB" "The Telegram proxies did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB")"
+  step "$(t "Прокси для Telegram" "Telegram proxy")"
+  if bash "$HERE/telegram.sh" "$WEB"; then
+    TG_STATE="$INSTALLED"
+  else
+    TG_STATE="$FAILED"
+    WARN+=("$(t "Прокси Telegram не включился, панель работает. Повторить: sudo bash $HERE/telegram.sh $WEB" "The Telegram proxy did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB")")
+  fi
+fi
+rm -rf "$TMP"
+
+clear_screen
+echo "=================================================="
+echo "  $(t "AirGate установлен" "AirGate is installed")"
+echo "=================================================="
+echo
+printf '%s\n' "$INIT"
+echo
+echo "Hysteria 2:      $HY2_STATE"
+echo "AmneziaWG:       $AWG_STATE"
+echo "$(t "Прокси Telegram" "Telegram proxy"): $TG_STATE"
+if [ "${#WARN[@]}" -gt 0 ]; then
+  echo
+  printf '%s\n' "${WARN[@]}"
 fi
 echo
-if [ -n "${INIT:-}" ]; then echo "$INIT"; else panel info; fi
-rm -rf "$TMP"
+echo "$(t "Сохраните этот экран. Новый пароль, если потеряете:" "Save this screen. If you lose the password:")"
+echo "  sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel"
+echo "=================================================="

@@ -215,6 +215,25 @@ func awgReady() bool {
 }
 
 // renderAWG tells systemd that the interface description has changed.
+// enableAWG creates the AmneziaWG settings, or moves them to another version.
+func (d *Data) enableAWG(version string) {
+	if d.AWG == nil {
+		from, to := d.hop()
+		port := 30000 + rand.IntN(19999)
+		for port == d.HyPort() || port >= from && port <= to {
+			port = 30000 + rand.IntN(19999)
+		}
+		d.AWG = newAWG(port, version)
+	} else if d.AWG.Version != version {
+		a := *d.AWG
+		a.Version = version
+		a.shuffle()
+		d.AWG = &a
+	}
+	d.numberDevices()
+	d.SetProtocol("awg", true)
+}
+
 func renderAWG(dir string, d *Data) error {
 	if d.AWG == nil {
 		return nil
