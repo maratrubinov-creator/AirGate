@@ -38,7 +38,7 @@ func hy2Ready() bool {
 func hy2Config(d *Data) []byte {
 	users := map[string]string{}
 	for _, x := range d.Devices {
-		if !x.Disabled && d.On("hy2") {
+		if d.Has(x, "hy2") {
 			users[x.ID] = x.UUID
 		}
 	}

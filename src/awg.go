@@ -192,7 +192,7 @@ func awgServerConfig(d *Data) []byte {
 	fmt.Fprintf(&b, "[Interface]\nPrivateKey = %s\nListenPort = %d\n", a.Private, a.Port)
 	a.obfuscation(&b)
 	for _, x := range d.Devices {
-		if !x.Disabled && x.Num != 0 {
+		if d.Has(x, "awg") && x.Num != 0 {
 			fmt.Fprintf(&b, "[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = %s%d/32\n", wgPublic(a.deviceKey(x)), a.psk(x), awgNet, x.Num)
 		}
 	}

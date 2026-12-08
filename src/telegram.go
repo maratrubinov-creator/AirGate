@@ -60,7 +60,7 @@ func telemtConfig(d *Data) []byte {
 	}
 	n := 0
 	for _, x := range d.Devices {
-		if !x.Disabled {
+		if d.Has(x, "tg") {
 			user(x.ID, tgSecret(x))
 			if d.On("tgweb") {
 				profile(x.ID)
@@ -156,7 +156,7 @@ func renderTelegram(dir string, d *Data) error {
 }
 
 func tgLinks(d *Data, x Device) []link {
-	if !d.tgOn() {
+	if !d.tgOn() || !x.Allows("tg") {
 		return nil
 	}
 	secret := tgSecret(x)

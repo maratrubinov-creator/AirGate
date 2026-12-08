@@ -29,20 +29,25 @@ func reality(d *Data) m {
 }
 
 func serverConfig(d *Data) []byte {
-	users := []m{}
-	for _, x := range d.Devices {
-		if !x.Disabled {
-			users = append(users, m{"id": x.UUID, "email": x.ID, "flow": "xtls-rprx-vision"})
+	usersOf := func(protocol string) []m {
+		users := []m{}
+		for _, x := range d.Devices {
+			if d.Has(x, protocol) {
+				users = append(users, m{"id": x.UUID, "email": x.ID, "flow": "xtls-rprx-vision"})
+			}
 		}
+		return users
 	}
 	// The front inbound always stays: the website and the panel are behind it.
 	// Switching Vision off only removes its users.
 	front := m{"users": []m{}, "decryption": "none"}
 	if d.On("vision") {
-		front["users"] = users
+		front["users"] = usersOf("vision")
 	}
 	if d.On("xhttp") {
-		front["fallbacks"] = []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort)}}
+		// The PROXY header carries the client address on, so that connected
+		// devices can be counted behind the fallback.
+		front["fallbacks"] = []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort), "xver": 2}}
 	}
 	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
 	c := m{
@@ -55,14 +60,15 @@ func serverConfig(d *Data) []byte {
 				"settings":       front,
 				"streamSettings": m{"network": "raw", "security": "reality", "realitySettings": reality(d)}},
 			{"tag": "xhttp", "listen": xhttpAddr, "port": xhttpPort, "protocol": "vless", "sniffing": sniff,
-				"settings":       m{"users": users, "decryption": decryption(d)},
-				"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"}}},
+				"settings": m{"users": usersOf("xhttp"), "decryption": decryption(d)},
+				"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"},
+					"sockopt": m{"acceptProxyProtocol": true}}},
 		},
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
 		// Per-user counters, read by the panel through a local API.
 		"stats":  m{},
 		"api":    m{"tag": "api", "listen": xrayAPI, "services": []string{"StatsService"}},
-		"policy": m{"levels": m{"0": m{"statsUserUplink": true, "statsUserDownlink": true}}},
+		"policy": m{"levels": m{"0": m{"statsUserUplink": true, "statsUserDownlink": true, "statsUserOnline": true}}},
 		// VPN clients must not reach services bound to the server itself.
 		"routing": m{"domainStrategy": "IPIfNonMatch", "rules": []m{{"ip": []string{"geoip:private"}, "outboundTag": "block"}}},
 	}
@@ -146,14 +152,14 @@ func links(d *Data, x Device) []link {
 		return link{title, u.String()}
 	}
 	var out []link
-	if d.On("xhttp") {
+	if d.Offers(x, "xhttp") {
 		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {d.XHTTPMode()},
 			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "основной"))
 	}
-	if d.On("vision") {
+	if d.Offers(x, "vision") {
 		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"))
 	}
-	if hy2Ready() && d.On("hy2") {
+	if hy2Ready() && d.Offers(x, "hy2") {
 		out = append(out, link{"Hysteria 2", hy2Link(d, x)})
 	}
 	return out

@@ -94,7 +94,7 @@ func main() {
 		case "serve":
 			s := &server{dir: dir, data: d, sessions: map[string]session{}, mon: newMonitor()}
 			go s.mon.run()
-			s.traffic = newTraffic(dir)
+			s.traffic, s.clients = newTraffic(dir), newRegistry(dir)
 			go s.count()
 			addr := "127.0.0.1:2096"
 			hs := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 5 * time.Second,

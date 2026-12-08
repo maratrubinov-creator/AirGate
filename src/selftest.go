@@ -9,39 +9,38 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
 // selftest starts a temporary Xray client and loads a page through each profile.
 func selftest(d *Data) error {
-	var dev *Device
-	for i := range d.Devices {
-		if !d.Devices[i].Disabled {
-			dev = &d.Devices[i]
-			break
-		}
+	enabled := slices.ContainsFunc(d.Devices, func(x Device) bool { return !x.Disabled })
+	if !enabled {
+		return fmt.Errorf("нет включённых пользователей")
 	}
-	if dev == nil {
-		return fmt.Errorf("нет включённых устройств")
-	}
-	failed := 0
-	var profiles []string
+	failed, tried := 0, 0
 	for _, p := range []struct{ id, name string }{{"xhttp", "основной"}, {"vision", "запасной"}, {"hy2", "Hysteria 2"}} {
-		if d.On(p.id) && (p.id != "hy2" || hy2Ready()) {
-			profiles = append(profiles, p.name)
+		if !d.On(p.id) || p.id == "hy2" && !hy2Ready() {
+			continue
 		}
-	}
-	if len(profiles) == 0 {
-		fmt.Println("  все VPN-протоколы выключены, проверять нечего")
-		return nil
-	}
-	for _, p := range profiles {
-		if err := try(d, dev, p); err != nil {
-			fmt.Printf("  %s профиль: НЕ РАБОТАЕТ: %v\n", p, err)
+		// Each profile is checked with a user who is allowed to use it.
+		i := slices.IndexFunc(d.Devices, func(x Device) bool { return d.Has(x, p.id) })
+		if i < 0 {
+			fmt.Printf("  %s профиль: не проверен, ни у кого не включён\n", p.name)
+			continue
+		}
+		tried++
+		if err := try(d, &d.Devices[i], p.name); err != nil {
+			fmt.Printf("  %s профиль: НЕ РАБОТАЕТ: %v\n", p.name, err)
 			failed++
 		} else {
-			fmt.Printf("  %s профиль: работает\n", p)
+			fmt.Printf("  %s профиль: работает\n", p.name)
 		}
+	}
+	if tried == 0 {
+		fmt.Println("  включённых профилей нет, проверять нечего")
+		return nil
 	}
 	if failed > 0 {
 		return fmt.Errorf("не прошло профилей: %d", failed)

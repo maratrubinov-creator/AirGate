@@ -24,6 +24,31 @@ type Device struct {
 	Token    string `json:"token"`
 	Disabled bool   `json:"disabled"`
 	Num      int    `json:"num,omitempty"` // address in the AmneziaWG tunnel
+	// Protocols switched off for this user only.
+	Off []string `json:"off_protocols,omitempty"`
+}
+
+// Protocols that can be switched per user. Both Telegram proxies use one secret,
+// so they share one switch.
+var userProtocols = []string{"xhttp", "vision", "hy2", "awg", "tg"}
+
+func (x Device) Allows(p string) bool { return !slices.Contains(x.Off, p) }
+
+// Offers tells whether the protocol is part of what this user is given.
+func (d *Data) Offers(x Device, p string) bool { return x.Allows(p) && (p == "tg" || d.On(p)) }
+
+// Has tells whether the server accepts the user over the protocol right now.
+func (d *Data) Has(x Device, p string) bool { return !x.Disabled && d.Offers(x, p) }
+
+func (d *Data) SetUserProtocol(id, p string, on bool) {
+	for i := range d.Devices {
+		if x := &d.Devices[i]; x.ID == id {
+			x.Off = slices.DeleteFunc(slices.Clone(x.Off), func(v string) bool { return v == p })
+			if !on {
+				x.Off = append(x.Off, p)
+			}
+		}
+	}
 }
 
 type Data struct {

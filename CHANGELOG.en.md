@@ -4,6 +4,13 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 17
+- "Devices" are now "Users".
+- Each user has their own protocol switches.
+- Accounting: who is online and which devices have downloaded the subscription.
+- New design: light and dark themes, a dark sidebar, switches instead of buttons.
+- Update: `update.sh` is enough.
+
 ## Beta 16
 - Each protocol's settings open in a popup from its ⚙ button.
 - Fixed: the side menu scrolled away; blocks on the Site tab touched.

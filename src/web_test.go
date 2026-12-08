@@ -60,7 +60,7 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history":[]`) {
 		t.Fatal("stats")
 	}
-	body := req("GET", base+"devices", nil).Body.String()
+	body := req("GET", base+"users", nil).Body.String()
 	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]
 	req("POST", base+"add", url.Values{"name": {"<Телефон> #1"}, "csrf": {csrf}})
 	req("POST", base+"add", url.Values{"name": {"Ноутбук"}, "csrf": {csrf}})
@@ -96,8 +96,8 @@ func TestFlow(t *testing.T) {
 			t.Fatal("port", l)
 		}
 	}
-	if body := req("GET", base+"device/"+a.ID, nil).Body.String(); strings.Contains(body, "<Телефон>") || !strings.Contains(body, "/s/"+a.Token) {
-		t.Fatal("device page")
+	if body := req("GET", base+"user/"+a.ID, nil).Body.String(); strings.Contains(body, "<Телефон>") || !strings.Contains(body, "/s/"+a.Token) {
+		t.Fatal("user page")
 	}
 	req("POST", base+"toggle", url.Values{"id": {a.ID}, "csrf": {csrf}})
 	cfg, _ := os.ReadFile(dir + "/xray.json")
@@ -120,7 +120,7 @@ func TestFlow(t *testing.T) {
 		t.Fatal("hysteria without users")
 	}
 	before, _ := os.Stat(dir + "/xray.json")
-	if w := req("POST", base+"rename", url.Values{"id": {b.ID}, "name": {" Планшет "}, "csrf": {csrf}}); w.Header().Get("Location") != base+"device/"+b.ID {
+	if w := req("POST", base+"rename", url.Values{"id": {b.ID}, "name": {" Планшет "}, "csrf": {csrf}}); w.Header().Get("Location") != base+"user/"+b.ID {
 		t.Fatal("rename redirect")
 	}
 	req("POST", base+"rename", url.Values{"id": {b.ID}, "name": {"  "}, "csrf": {csrf}})
@@ -128,8 +128,8 @@ func TestFlow(t *testing.T) {
 	if saved, _ := load(dir); saved.Devices[1].Name != "Планшет" || saved.Devices[1].UUID != b.UUID || !os.SameFile(before, now) {
 		t.Fatal("rename must keep keys and not touch the VPN config")
 	}
-	set := req("POST", base+"theme", url.Values{"theme": {"ocean"}, "csrf": {csrf}}).Result().Cookies()
-	if len(set) != 1 || set[0].Value != "ocean" {
+	set := req("POST", base+"theme", url.Values{"theme": {"dark"}, "csrf": {csrf}}).Result().Cookies()
+	if len(set) != 1 || set[0].Value != "dark" {
 		t.Fatal("theme cookie")
 	}
 	if len(req("POST", base+"theme", url.Values{"theme": {"x\"><"}, "csrf": {csrf}}).Result().Cookies()) != 0 {
@@ -140,16 +140,16 @@ func TestFlow(t *testing.T) {
 	r.AddCookie(set[0])
 	themed := httptest.NewRecorder()
 	s.ServeHTTP(themed, r)
-	if !strings.Contains(themed.Body.String(), `data-theme="ocean"`) || newMonitor().snapshot().Cores < 1 {
+	if !strings.Contains(themed.Body.String(), `data-theme="dark"`) || newMonitor().snapshot().Cores < 1 {
 		t.Fatal("theme or cores")
 	}
-	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "devices": "Имя нового устройства", "site": "Опубликовать", "settings": "Скачать настройки"} {
+	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "Опубликовать", "settings": "Скачать настройки"} {
 		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || !strings.Contains(p, `name="theme"`) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
 		}
 	}
-	for back, want := range map[string]string{"settings": "settings", "device/" + b.ID: "device/" + b.ID, "//evil.example": "", "device/none": ""} {
-		if got := req("POST", base+"theme", url.Values{"theme": {"dark"}, "back": {back}, "csrf": {csrf}}).Header().Get("Location"); got != base+want {
+	for back, want := range map[string]string{"settings": "settings", "user/" + b.ID: "user/" + b.ID, "//evil.example": "", "user/none": ""} {
+		if got := req("POST", base+"theme", url.Values{"theme": {"light"}, "back": {back}, "csrf": {csrf}}).Header().Get("Location"); got != base+want {
 			t.Fatal("back", back, got)
 		}
 	}
@@ -327,11 +327,11 @@ func TestFlow(t *testing.T) {
 	if s.data.AWG == nil || s.data.AWG.Version != "3.1" || queued() != "awg install\n" || s.data.Devices[0].Num == 0 {
 		t.Fatal("awg install")
 	}
-	if strings.Contains(req("GET", base+"device/"+b.ID, nil).Body.String(), "HeaderProtectionKey") {
+	if strings.Contains(req("GET", base+"user/"+b.ID, nil).Body.String(), "HeaderProtectionKey") {
 		t.Fatal("config before the module is installed")
 	}
 	os.WriteFile(taskDir+"/awg-ready", nil, 0o600)
-	if p := req("GET", base+"device/"+b.ID, nil).Body.String(); !strings.Contains(p, "HeaderProtectionKey") {
+	if p := req("GET", base+"user/"+b.ID, nil).Body.String(); !strings.Contains(p, "HeaderProtectionKey") {
 		t.Fatal("device config")
 	}
 	if w := req("GET", base+"awgconf/"+b.ID, nil); !strings.HasPrefix(w.Body.String(), "[Interface]") || !strings.Contains(w.Header().Get("Content-Disposition"), ".conf") {

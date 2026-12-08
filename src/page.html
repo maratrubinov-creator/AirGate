@@ -1,6 +1,4 @@
-{{define "theme"}}<details class="menu"><summary>{{.ThemeTitle}}</summary>
-<form method="post" action="{{.Base}}theme"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
-</details>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -12,79 +10,85 @@
 <meta name="robots" content="noindex">
 <title>Панель</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f5f9;--card:#fff;--text:#161a23;--muted:#6b7285;--line:#e4e6ee;--accent:#5b5bf0;--on:#fff;--ok:#12a46b;--bad:#e0445a;--soft:#eeeefe}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1016;--card:#171a23;--text:#eceef5;--muted:#969db1;--line:#272b38;--accent:#7c7cff;--soft:#22243a}}
-:root[data-theme=light]{color-scheme:light;--bg:#f4f5f9;--card:#fff;--text:#161a23;--muted:#6b7285;--line:#e4e6ee;--accent:#5b5bf0;--on:#fff;--soft:#eeeefe;--ok:#12a46b}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0e1016;--card:#171a23;--text:#eceef5;--muted:#969db1;--line:#272b38;--accent:#7c7cff;--on:#fff;--soft:#22243a}
-:root[data-theme=black]{color-scheme:dark;--bg:#000;--card:#0b0b0d;--text:#f2f2f4;--muted:#8d8f99;--line:#222329;--accent:#e8e8ee;--on:#000;--soft:#1b1c22}
-:root[data-theme=ocean]{color-scheme:dark;--bg:#08141f;--card:#0f2030;--text:#e6f2fb;--muted:#8aa6bd;--line:#1d3548;--accent:#38bdf8;--on:#04202f;--soft:#12304a;--ok:#34d399}
-:root[data-theme=forest]{color-scheme:dark;--bg:#0c1410;--card:#142019;--text:#e8f3ea;--muted:#8fab98;--line:#243529;--accent:#6ccf7f;--on:#07210f;--soft:#1b3323;--ok:#e3c34a}
-:root[data-theme=sunset]{color-scheme:light;--bg:#fdf3ec;--card:#fffaf6;--text:#33211c;--muted:#8a6a60;--line:#f0ddd1;--accent:#d2492a;--on:#fff;--soft:#fbe5da;--ok:#1d8a5f}
-.actions{display:flex;gap:.5rem;align-items:center}
-.menu{position:relative}.menu summary{list-style:none;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.55rem .9rem;font-weight:400;white-space:nowrap}
-.menu summary::-webkit-details-marker{display:none}.menu summary::after{content:" ▾";color:var(--muted)}.menu[open] summary{margin:0}
-.menu form{position:absolute;right:0;top:calc(100% + .35rem);z-index:2;min-width:10rem;display:grid;gap:.15rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem;box-shadow:0 8px 24px #0003}
-.menu button{border:0;text-align:left}.menu button[aria-pressed=true]{background:var(--soft);font-weight:600}
+:root{color-scheme:light;--bg:#f2f4f8;--card:#fff;--text:#172033;--muted:#647089;--line:#e2e7f0;--accent:#2f66e8;--on:#fff;--soft:#e8effd;--ok:#0f8a5a;--bad:#c9374c;--shadow:0 1px 2px #1720330a,0 6px 20px #1720330a;--side:#141b2b;--side-text:#e8ecf5;--side-muted:#919cb4;--side-on:#25304a;--side-line:#253049}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#e9edf6;--muted:#98a3b9;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-on:#1b2333;--side-line:#1d2433}
+@media(prefers-color-scheme:dark){:root[data-theme=auto]{color-scheme:dark;--bg:#161b25;--card:#1e2532;--text:#e9edf6;--muted:#98a3b9;--line:#2c3547;--accent:#5a8bfa;--on:#0b1224;--soft:#27344f;--ok:#37c98c;--bad:#ff7084;--shadow:0 1px 2px #0003;--side:#0c0f16;--side-on:#1b2333;--side-line:#1d2433}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{width:100%;min-width:0;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
-h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.75rem .25rem .6rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}.muted{color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:0 1px 2px #0000000d}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.stats .wide{grid-column:1/-1}.stat b{display:block;font-size:1.35rem}.stat span{color:var(--muted);font-size:.85rem}
-.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem;background:var(--bad)}.dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
-.list{padding:0;overflow:hidden}.row{display:flex;align-items:center;gap:.8rem;padding:.8rem 1rem;border-bottom:1px solid var(--line)}.row:last-child{border:0}
-.avatar{width:2.4rem;height:2.4rem;border-radius:12px;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700;flex:none;text-transform:uppercase}
-.name{flex:1;min-width:0}.name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name small{color:var(--muted)}.off .avatar,.off .name{opacity:.45}.dim{opacity:.55}.dot.idle{background:var(--muted)}.row .name b,.row .name small{overflow-wrap:anywhere;white-space:normal}
+main{width:100%;min-width:0;max-width:90rem;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
+h1{font-size:1.5rem;margin:0;letter-spacing:-.02em;line-height:1.25}h2{font-size:.95rem;margin:1.75rem .1rem .6rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}.muted{color:var(--muted)}p.muted,.card .muted{font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem;box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.stats .wide{grid-column:1/-1}.stat b{display:block;font-size:1.45rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:.85rem}.stat.small b{font-size:1.05rem;letter-spacing:0}
+.dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.45rem;background:var(--bad);flex:none}.dot.ok{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}.dot.idle{background:var(--muted)}
+.list{padding:0;overflow:hidden}.row{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.avatar{position:relative;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700;flex:none;text-transform:uppercase}
+.avatar.live::after{content:"";position:absolute;right:-1px;bottom:-1px;width:.75rem;height:.75rem;border-radius:50%;background:var(--ok);border:2px solid var(--card)}
+.name{flex:1;min-width:0}.name b,.name small{display:block;overflow-wrap:anywhere}.name small{color:var(--muted)}.name small.live{color:var(--ok)}.off .avatar,.off .name,.off .num{opacity:.45}.dim{opacity:.55}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}.tag{font-size:.72rem;line-height:1.4;padding:.05rem .45rem;border-radius:6px;background:var(--soft);color:var(--muted)}
+.num{display:none;text-align:right;font-variant-numeric:tabular-nums;min-width:6.5rem}.num small{display:block;color:var(--muted)}
 form{margin:0}input,select,button,textarea{font:inherit;color:inherit}
-input[type=text],input[type=password],input[type=number],input[type=file],select,.stack textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.55rem .9rem;cursor:pointer;white-space:nowrap}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}button.danger{color:var(--bad)}
+input[type=text],input[type=password],input[type=number],input[type=file],select,.stack textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.65rem .8rem}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button,.chip{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:.55rem .9rem;cursor:pointer;white-space:nowrap}
+button:hover,.chip:hover{border-color:var(--accent)}button:disabled{cursor:default;opacity:.45;border-color:var(--line)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}button.danger{color:var(--bad)}button.quiet{border:0;background:none;color:var(--muted);padding:.4rem .5rem}
+button.switch{position:relative;flex:none;width:2.8rem;height:1.65rem;padding:0;border:0;border-radius:2rem;background:color-mix(in srgb,var(--muted) 40%,var(--card))}
+button.switch::after{content:"";position:absolute;top:3px;left:3px;width:calc(1.65rem - 6px);height:calc(1.65rem - 6px);border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+button.switch[aria-checked=true]{background:var(--accent)}button.switch[aria-checked=true]::after{left:calc(2.8rem - 1.65rem + 3px)}
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
-textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem}.chip.on{background:var(--soft);font-weight:600}
+textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{display:inline-block}.chip.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 .stack>input[type=hidden]+*{margin-top:0}
-.panels .card+.card{margin-top:.75rem}
+.panels .card+.card,.cols .card+.card{margin-top:.75rem}
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.25rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0006}
-.pop::backdrop{background:#0008}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
-.pop h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
-.gear{padding:.55rem .75rem}.grid .row{gap:.6rem}.grid.protos{grid-template-columns:repeat(auto-fill,minmax(min(100%,26rem),1fr))}
+.pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.1rem}
+.pop h3{font-size:.95rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
+.gear{padding:.55rem .75rem}.grid .row{gap:.7rem}.grid.protos{grid-template-columns:repeat(auto-fill,minmax(min(100%,26rem),1fr))}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
-.qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:17rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
-textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
-details.card{margin-bottom:.6rem}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
+.qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
+textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
+details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
 code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
-.load{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.load .card{padding:.8rem}.load b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.load{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.load .card{padding:.9rem}.load b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
 .load small{display:block;color:var(--muted);min-height:1.4em}.load svg{display:block;width:100%;height:2.6rem;margin-top:.4rem;overflow:visible}
 .load polyline{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.load polyline.tx{stroke:var(--ok)}
 .bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.card>button+.muted{margin-top:.7rem}
 .login{max-width:21rem;margin:18vh auto 0}
 .cols>div{min-width:0}
-.burger{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;flex:none}
+.burger{display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;flex:none}
 #nav{position:absolute;opacity:0;pointer-events:none}#nav:focus-visible~main .burger{outline:2px solid var(--accent)}
-.side{position:fixed;inset:0 auto 0 0;z-index:5;width:14rem;display:flex;flex-direction:column;gap:.25rem;padding:1.25rem .75rem;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
-#nav:checked~.side{transform:none;visibility:visible;box-shadow:0 0 40px #0006}
+.side{position:fixed;inset:0 auto 0 0;z-index:5;width:15rem;display:flex;flex-direction:column;gap:.2rem;padding:1.25rem .75rem 1rem;background:var(--side);color:var(--side-text);border-right:1px solid var(--side-line);overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+#nav:checked~.side{transform:none;visibility:visible;box-shadow:0 0 40px #0008}
 .shade{display:none;position:fixed;inset:0;z-index:4;background:#0007}#nav:checked~.shade{display:block}
-.brand{padding:0 .75rem 1rem;overflow-wrap:anywhere}.brand b{display:block;font-size:1.25rem}.brand span{color:var(--muted);font-size:.85rem}
-.side a{padding:.65rem .75rem;border-radius:10px;color:var(--muted)}.side a:hover{color:var(--text)}.side a[aria-current]{background:var(--soft);color:var(--text);font-weight:600}
-.side form{margin-top:auto;padding-top:1rem}.side form button{width:100%}
+.brand{padding:0 .75rem 1.25rem;overflow-wrap:anywhere}.brand b{display:block;font-size:1.2rem}.brand span{color:var(--side-muted);font-size:.82rem}
+.side a{display:flex;align-items:center;gap:.7rem;padding:.65rem .75rem;border-radius:9px;color:var(--side-muted)}.side a:hover{color:var(--side-text)}.side a[aria-current]{background:var(--side-on);color:var(--side-text);font-weight:600}
+.side a svg{width:1.15rem;height:1.15rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.foot{margin-top:auto;padding-top:1rem;display:grid;gap:.5rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--side-line);border-radius:10px}
+.side button{background:none;border-color:transparent;color:var(--side-muted);padding:.4rem .6rem}.side button:hover{color:var(--side-text);border-color:transparent}
+.side .seg button[aria-pressed=true],:root[data-theme=auto] .seg button[value=light]{background:var(--side-on);color:var(--side-text)}
+@media(prefers-color-scheme:dark){:root[data-theme=auto] .seg button[value=light]{background:none;color:var(--side-muted)}:root[data-theme=auto] .seg button[value=dark]{background:var(--side-on);color:var(--side-text)}}
+.side .out{width:100%;border-color:var(--side-line)}
 .title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
-.grid .row{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.grid .row{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .add{margin-top:.75rem;max-width:36rem}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
+@media(min-width:560px){.num{display:block}.num+.num{min-width:5rem}}
+@media(max-width:559px){.stats.three{grid-template-columns:1fr 1fr}}
 @media(min-width:800px){
-.stats{grid-template-columns:repeat(3,1fr)}.stats .wide{grid-column:auto}
+.stats{grid-template-columns:repeat(3,1fr)}.stats .wide{grid-column:auto}.stats.four{grid-template-columns:1fr 1fr}
 body.app{display:flex}
 .side{position:sticky;inset:auto;top:0;align-self:flex-start;height:100vh;flex:none;transform:none;visibility:visible;transition:none}
 #nav:checked~.side{box-shadow:none}
 .burger,#nav,.shade,#nav:checked~.shade{display:none}
-main{padding:1.5rem 2rem 3rem}
+main{padding:1.75rem 2rem 3rem}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
 }
 @media(min-width:1100px){
-.load{grid-template-columns:repeat(4,1fr)}.load svg{height:6rem}.load .bar{margin-top:3.4rem}
+.stats.four{grid-template-columns:repeat(4,1fr)}.load{grid-template-columns:repeat(4,1fr)}.load svg{height:6rem}.load .bar{margin-top:3.4rem}
 }
 </style>
 </head>
@@ -92,8 +96,11 @@ main{padding:1.5rem 2rem 3rem}
 {{if not .Login}}<input type="checkbox" id="nav" aria-label="Меню">
 <aside class="side">
 <div class="brand"><b>Панель</b><span>{{.Data.Domain}}</span></div>
-{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}
-<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Выйти</button></form>
+{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{template "icon" .ID}}{{.Title}}</a>{{end}}
+<div class="foot">
+<form class="seg" method="post" action="{{.Base}}theme" aria-label="Тема"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{range .Themes}}<button name="theme" value="{{.ID}}" aria-pressed="{{eq .ID $.Theme}}">{{.Title}}</button>{{end}}</form>
+<form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="out">Выйти</button></form>
+</div>
 </aside>
 <label class="shade" for="nav"></label>{{end}}
 <main>
@@ -105,36 +112,50 @@ main{padding:1.5rem 2rem 3rem}
 <input type="password" name="password" placeholder="Пароль" required autocomplete="current-password" autofocus>
 <button class="primary">Войти</button>
 </form>
-{{else if .Device}}
-<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}devices">← Все устройства</a><h1>{{.Device.Name}}</h1></div></div>{{template "theme" .}}</div>
-{{if .Device.Disabled}}<div class="card alert">Устройство отключено: ссылки не работают.</div>{{end}}
+{{else if .Device}}{{$u := index .Users .Device.ID}}
+<div class="top"><div class="title"><label class="burger" for="nav">☰</label><div><a class="muted" href="{{.Base}}users">← Все пользователи</a><h1>{{.Device.Name}}</h1></div></div>
+<form method="post" action="{{.Base}}toggle"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="back" value="user"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form></div>
+{{if .Device.Disabled}}<div class="card alert">Пользователь отключён: ссылки не работают.</div>{{end}}
+<div class="stats three">
+<div class="card stat small"><b>{{if $u.Now}}<i class="dot ok"></i>{{$u.Now}}{{else}}<i class="dot idle"></i>не в сети{{end}}</b><span>подключения сейчас</span></div>
+<div class="card stat small"><b>{{len .Clients}}</b><span>устройства, получавшие подписку</span></div>
+{{with index .Use .Device.ID}}<div class="card stat small wide"><b>{{.Month}}</b><span>за месяц · отдано {{.MonthUp}}, получено {{.MonthDown}} · всего {{.All}} · активность: {{.Seen}}</span></div>{{end}}
+</div>
 <div class="cols">
 <div>
+<h2>Подписка</h2>
 <div class="card">
 <div class="qr">{{.SubQR}}</div>
 <textarea readonly id="sub">{{.Sub}}</textarea>
 <button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
-<div class="muted">Подписка добавляет все профили сразу и обновляет их.</div>
+<div class="muted">Подписка добавляет все разрешённые профили сразу и обновляет их.</div>
 </div>
-</div>
-<div>
-<h2 class="first">Профили по отдельности</h2>
-{{if not .Links}}<div class="card muted">Все VPN-протоколы выключены на вкладке «Протоколы».</div>{{end}}{{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
+<h2>Профили по отдельности</h2>
+{{if not .Links}}<div class="card muted">VPN-профилей нет: включите протоколы этому пользователю или на вкладке «Протоколы».</div>{{end}}{{range $i, $l := .Links}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="l{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l{{$i}}">Скопировать</button></details>{{end}}
 {{if .AWGConf}}<h2>AmneziaWG</h2>
-<details class="card"><summary>Конфигурация</summary><div class="qr">{{.AWGQR}}</div><textarea readonly id="awg">{{.AWGConf}}</textarea><button type="button" data-copy="awg">Скопировать</button> <a class="chip" href="{{.Base}}awgconf/{{.Device.ID}}">Скачать .conf</a><div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает.</div></details>{{end}}
+<details class="card"><summary>Конфигурация</summary><div class="qr">{{.AWGQR}}</div><textarea readonly id="awg">{{.AWGConf}}</textarea><button type="button" data-copy="awg">Скопировать</button> <a class="chip" href="{{.Base}}awgconf/{{.Device.ID}}">Скачать .conf</a><div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}
 {{if .TgLinks}}<h2>Telegram</h2>
 {{range $i, $l := .TgLinks}}<details class="card"><summary>{{$l.Title}}</summary><div class="qr">{{$l.QR}}</div><textarea readonly id="t{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="t{{$i}}">Скопировать</button><div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div></details>{{end}}{{end}}
-<h2>Трафик</h2>
-{{with index .Use .Device.ID}}<div class="card"><b>{{.Month}}</b> за этот месяц<div class="muted">отдано {{.MonthUp}}, получено {{.MonthDown}} · всего {{.All}}<br>активность: {{.Seen}}</div><div class="muted">Учитываются VLESS, Hysteria 2 и AmneziaWG, без прокси Telegram.</div></div>{{end}}
-<h2>Название</h2>
+</div>
+<div>
+<h2>Протоколы пользователя</h2>
+<div class="card list">{{range .Switches}}<div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+<form method="post" action="{{$.Base}}userproto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>{{end}}</div>
+<p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
+<h2>Устройства</h2>
+{{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
+<form method="post" action="{{$.Base}}forget"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="key" value="{{.Key}}"><button class="quiet" aria-label="Убрать из списка: {{.Title}}" title="Убрать из списка">✕</button></form></div>{{end}}</div>
+{{else}}<div class="card muted">Пока никто не загружал подписку.</div>{{end}}
+<p class="muted">Сюда попадают приложения, загружавшие подписку. Если приложение не присылает идентификатор устройства, два одинаковых телефона выглядят как один. Удаление из списка доступ не закрывает.</p>
+<h2>Имя</h2>
 <form class="card inline" method="post" action="{{.Base}}rename">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
-<input type="text" name="name" value="{{.Device.Name}}" maxlength="40" required aria-label="Название устройства"><button>Переименовать</button>
+<input type="text" name="name" value="{{.Device.Name}}" maxlength="40" required aria-label="Имя пользователя"><button>Переименовать</button>
 </form>
 <h2>Удаление</h2>
 <form class="card stack" method="post" action="{{.Base}}delete">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
-<label class="check"><input type="checkbox" name="sure" value="yes" required> Да, удалить это устройство</label>
+<label class="check"><input type="checkbox" name="sure" value="yes" required> Да, удалить этого пользователя</label>
 <button class="danger">Удалить</button>
 </form>
 </div>
@@ -142,13 +163,13 @@ main{padding:1.5rem 2rem 3rem}
 {{else}}
 <div class="top">
 <div class="title"><label class="burger" for="nav">☰</label><h1>{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1></div>
-{{template "theme" .}}
 </div>
 {{if eq .Tab ""}}
-<div class="stats">
+<div class="stats four">
 <div class="card stat"><b><i class="dot{{if eq .Status "работает"}} ok{{end}}"></i>{{.Status}}</b><span>VPN-сервер</span></div>
-<div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>устройств включено</span></div>
-<div class="card stat wide"><b>{{.Total}}</b><span>трафик устройств за этот месяц</span></div>
+<div class="card stat"><b>{{.Active}} из {{len .Data.Devices}}</b><span>пользователей включено</span></div>
+<div class="card stat"><b>{{.Online}}</b><span>подключения сейчас</span></div>
+<div class="card stat"><b>{{.Total}}</b><span>трафик за этот месяц</span></div>
 </div>
 <h2>Нагрузка сервера</h2>
 <div class="load" id="load" data-url="{{.Base}}stats">
@@ -162,7 +183,7 @@ main{padding:1.5rem 2rem 3rem}
 {{template "task" .}}
 <div class="grid protos">
 {{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small>{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
-{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button{{if not .On}} class="primary"{{end}}>{{if .On}}Выключить{{else}}Включить{{end}}</button></form>{{end}}</div>{{end}}
+{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
 </div>
 <p class="muted">Выключенный протокол пропадает из подписки. После переключения и смены настроек обновите подписку на устройствах. Панель и сайт работают всегда.</p>
 
@@ -202,7 +223,7 @@ main{padding:1.5rem 2rem 3rem}
 <input type="text" name="web" placeholder="Домен web proxy" required><input type="text" name="tls" placeholder="Домен Fake TLS" required>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Установить. Это занимает несколько минут, в панель нужно будет войти заново.</label><button class="primary">Установить прокси</button></form>
 {{else}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="off">
-<div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого устройства. Чтобы сменить домены, удалите прокси и установите заново.</div>
+<div class="muted">Домен: {{if eq .ID "tgweb"}}{{$.Data.TgWeb}}{{else}}{{$.Data.TgTLS}}{{end}}. Ссылки есть на странице каждого пользователя. Чтобы сменить домены, удалите прокси и установите заново.</div>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить оба прокси Telegram. VPN прервётся на несколько секунд, в панель нужно будет войти заново.</label><button class="danger">Удалить прокси</button></form>{{end}}
 </div>{{end}}
 {{else if eq .Tab "site"}}
@@ -253,21 +274,22 @@ main{padding:1.5rem 2rem 3rem}
 </div>
 </div>
 {{else}}
-{{if .Data.Devices}}<div class="grid">
-{{range .Data.Devices}}<div class="row{{if .Disabled}} off{{end}}">
-<div class="avatar">{{printf "%.1s" .Name}}</div>
-<a class="name" href="{{$.Base}}device/{{.ID}}"><b>{{.Name}}</b><small>{{if .Disabled}}отключено{{else}}{{(index $.Use .ID).Month}} за месяц →{{end}}</small></a>
-<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button{{if .Disabled}} class="primary"{{end}}>{{if .Disabled}}Включить{{else}}Отключить{{end}}</button></form>
+{{if .Data.Devices}}<div class="card list">
+{{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}">
+<a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
+<a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}<span class="tags">{{range $u.Protocol}}<span class="tag">{{.}}</span>{{end}}</span></a>
+<a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Devices}}<small>устройства</small></a>
+<a class="num" href="{{$.Base}}user/{{.ID}}">{{(index $.Use .ID).Month}}<small>за месяц</small></a>
+<form method="post" action="{{$.Base}}toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
 </div>{{end}}
-</div>{{end}}
+</div>{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
 <form class="card inline add" method="post" action="{{.Base}}add">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового устройства" maxlength="40" required><button class="primary">Добавить</button>
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>
 </form>
 {{end}}
 {{end}}
 </main>
 <script nonce="{{.Nonce}}">
-document.addEventListener('click',function(e){var m=document.querySelector('.menu[open]');if(m&&!m.contains(e.target))m.open=false});
 document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){
 var t=document.getElementById(b.dataset.copy),old=b.textContent;
 function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}

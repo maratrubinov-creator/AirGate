@@ -2,7 +2,7 @@
 
 [Русский](README.md) · **English**
 
-A lightweight personal VPN web panel for a single server: three profiles on port 443, device management from a phone, and an ordinary website instead of a "VPN here" sign.
+A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
 
 **Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram proxies install, but do not yet connect from a mobile network in Russia.
 
@@ -10,15 +10,15 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <img src="docs/server.png" alt="Server tab: status and load" width="100%">
 
+<img src="docs/protocols.png" alt="Protocol settings, dark theme" width="100%">
+
 | Protocols | Site |
 | --- | --- |
-| <img src="docs/protocols.png" alt="Protocols and settings, dark theme"> | <img src="docs/site.png" alt="Site tab, Sunset theme"> |
-
-<img src="docs/devices.png" alt="Device list, Ocean theme" width="100%">
+| <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page, dark theme"> |
 
 <p align="center">
   <img src="docs/mobile-server.png" alt="Phone: server load" width="30%">
-  <img src="docs/mobile-protocols.png" alt="Phone: protocols" width="30%">
+  <img src="docs/mobile-users.png" alt="Phone: users" width="30%">
   <img src="docs/mobile-menu.png" alt="Phone: side menu" width="30%">
 </p>
 
@@ -28,13 +28,15 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 - **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
 - **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
-- **Devices:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
-- **Traffic:** per device, this month and total.
+- **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
+- **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
+- **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
+- **Traffic:** per user, this month and total.
 - **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
 - **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
 - **Server load:** CPU (with core count), RAM, disk and network with one-hour graphs.
-- **Panel:** password change, seven themes, hidden behind a random address.
-- **In-place update:** keys, devices and the password are kept; on failure the previous version is restored.
+- **Panel:** password change, light and dark themes, hidden behind a random address.
+- **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
 - **Migration:** settings export to a single file.
 
 ## How it works
@@ -78,7 +80,7 @@ sudo bash vpnpanel/install.sh your.domain
 On the first connection, compare the github.com fingerprint with GitHub's documentation.
 Save the panel address and password.
 
-**4.** Open a device in the panel and add its subscription to v2rayNG, v2rayN or Happ.
+**4.** Open a user in the panel and add its subscription to v2rayNG, v2rayN or Happ.
 Use a recent app (Xray core 26.3.27 or newer).
 
 ## Update
@@ -105,7 +107,7 @@ While the proxies are on, nginx takes port 443 and routes connections by server 
 | `tgs.domain` | telemt (Fake TLS); outsiders see the website |
 | anything else | Xray |
 
-`tg://` links appear on each device page. Disabling or deleting a device revokes them too.
+`tg://` links appear on each user page. Disabling or deleting a user revokes them too.
 
 ## Commands
 
@@ -123,6 +125,8 @@ server are done by a separate helper that accepts only these commands and valida
 
 ## Not verified yet, and limitations
 
+- Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by a handshake within 3 minutes. Telegram proxies are not counted. This has not been checked on a real server yet.
+- The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
