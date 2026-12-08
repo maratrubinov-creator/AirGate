@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.57
+- The web code is split by tab; every button is listed in one table.
+- A failed key rotation, fingerprint or password change is reported on its own tab.
+
 ## 0.56
 - The installer wipes the final screen with `clear`.
 
