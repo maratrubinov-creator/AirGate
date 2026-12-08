@@ -57,7 +57,7 @@ func TestFlow(t *testing.T) {
 	if req("POST", base+"add", url.Values{"name": {"x"}, "csrf": {"no"}}).Code != 403 {
 		t.Fatal("csrf")
 	}
-	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history":[]`) {
+	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"series":{}`) {
 		t.Fatal("stats")
 	}
 	if !strings.Contains(req("GET", base+"online", nil).Body.String(), `"total":0`) {
@@ -143,7 +143,7 @@ func TestFlow(t *testing.T) {
 	r.AddCookie(set[0])
 	themed := httptest.NewRecorder()
 	s.ServeHTTP(themed, r)
-	if !strings.Contains(themed.Body.String(), `data-theme="dark"`) || newMonitor().snapshot().Cores < 1 {
+	if !strings.Contains(themed.Body.String(), `data-theme="dark"`) || newMonitor().snapshot(nil).Cores < 1 {
 		t.Fatal("theme or cores")
 	}
 	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "Опубликовать", "settings": "Скачать настройки"} {

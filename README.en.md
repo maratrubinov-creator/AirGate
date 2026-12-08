@@ -36,7 +36,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Traffic:** per user, this month and total.
 - **Camouflage website:** three templates with your own texts, upload your own site as a ZIP, roll back, certificate status.
 - **Telegram proxies (optional):** web proxy and MTProto Fake TLS on port 443, installed from the panel.
-- **Server load:** CPU (with core count), RAM, disk and network with one-hour graphs.
+- **Server load:** CPU, memory, swap, disk, network speed and connections with graphs over 2 minutes to 12 hours; uptime and server addresses. History is kept in memory and starts over when the panel restarts.
 - **Panel:** password change, light and dark themes, hidden behind a random address.
 - **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
 - **Migration:** settings export to a single file.

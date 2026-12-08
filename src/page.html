@@ -79,10 +79,25 @@ textarea{width:100%;height:3.6rem;resize:vertical;background:var(--bg);border:1p
 details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
 code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
-.load{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.load .card{padding:.9rem}.load b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
-.load small{display:block;color:var(--muted);min-height:1.4em}.load svg{display:block;width:100%;height:2.6rem;margin-top:.4rem;overflow:visible}
-.load polyline{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.load polyline.tx{stroke:var(--ok)}
-.bar{height:.5rem;border-radius:1rem;background:var(--line);margin-top:1.4rem;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.mon{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.mon .card{min-width:0;padding:1rem}
+.mhead{display:flex;align-items:center;gap:.5rem;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.mhead svg{width:1.1rem;height:1.1rem;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mhead span{flex:1;min-width:0}
+.mhead select{width:auto;flex:none;padding:.25rem .4rem;font-size:.8rem;letter-spacing:0;text-transform:none;color:var(--text)}
+.mon .big{display:block;margin:.35rem 0 0;font-size:1.9rem;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.mon .big small{font-size:.9rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:.3rem}
+.mon .sub{display:block;font-size:.85rem;color:var(--muted);min-height:1.5em;font-variant-numeric:tabular-nums}
+.marks{display:flex;justify-content:space-between;gap:.75rem;margin-top:.7rem;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.chart{position:relative;height:3.5rem;margin:.4rem -1rem -1rem;border-radius:0 0 13px 13px}.chart svg{display:block;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+.chart.tall{height:11rem;margin:.75rem 0 0;border-bottom:1px solid var(--line);border-radius:0}
+.chart path{vector-effect:non-scaling-stroke;stroke-linejoin:round;fill:none}.chart .line{stroke:var(--accent);stroke-width:1.6}.chart .line.two{stroke:var(--ok)}
+.chart .area{fill:url(#fade)}.chart .area.two{fill:url(#fade2)}.chart .avg{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4;opacity:.8}.chart .grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:5 5}
+.chart .at{position:absolute;top:0;bottom:0;width:1px;background:var(--muted);pointer-events:none}
+.chart .tip{position:absolute;bottom:calc(100% - .5rem);z-index:2;padding:.3rem .55rem;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0003;font-size:.78rem;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-top:.5rem;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}.legend b{color:var(--text)}
+.legend i{display:inline-block;width:.9rem;height:2px;margin-right:.4rem;vertical-align:middle;background:var(--accent)}.legend i.two{background:var(--ok)}
+.facts{display:flex;flex-wrap:wrap;gap:.75rem 0;margin-top:.9rem}.facts>div{flex:1 1 7rem;padding:0 1rem;border-left:1px solid var(--line);min-width:0}.facts>div:first-child{padding-left:0;border:0}
+.facts span{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.facts b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.about{display:grid;gap:1.25rem;margin-top:.75rem}.about .facts{margin-top:.6rem}.about code{display:block;font-size:.95rem;word-break:normal;overflow-wrap:anywhere}#ips .facts>div:first-child{flex-basis:9rem}.about .facts>div{flex-basis:5.5rem}
+.about .hide code{filter:blur(6px);user-select:none}.about .mhead button{padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.about .mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
 body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:grid;place-content:center;justify-items:center}
 .login{width:min(22rem,calc(100vw - 2rem));padding:2rem 1.5rem 1.5rem;text-align:center}
@@ -122,9 +137,13 @@ body.app{display:flex}
 .app main{padding:1.75rem 2rem 3rem}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
+.mon.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1100px){
-.stats.four{grid-template-columns:repeat(4,1fr)}.load{grid-template-columns:repeat(4,1fr)}.load svg{height:6rem}.load .bar{margin-top:3.4rem}
+.stats.four{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:1260px){
+.mon.four{grid-template-columns:repeat(4,minmax(0,1fr))}.mon.two{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.about{grid-template-columns:1fr 1.2fr 1.2fr}.about>div+div{border-left:1px solid var(--line);padding-left:1.25rem}
 }
 </style>
 </head>
@@ -202,11 +221,29 @@ body.app{display:flex}
 <div class="card stat"><b>{{.Total}}</b><span>трафик за этот месяц</span></div>
 </div>
 <h2>Нагрузка сервера</h2>
-<div class="load" id="load" data-url="{{.Base}}stats">
-<div class="card"><span class="muted">CPU</span><b id="cpu">…</b><small id="cpu-d"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-cpu"/></svg></div>
-<div class="card"><span class="muted">RAM</span><b id="ram">…</b><small id="ram-d"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-ram"/></svg></div>
-<div class="card"><span class="muted">Диск (ROM)</span><b id="disk">…</b><small id="disk-d"></small><div class="bar"><i id="g-disk"></i></div></div>
-<div class="card"><span class="muted">Сеть</span><b id="rx">…</b><small id="tx"></small><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline id="g-rx"/><polyline class="tx" id="g-tx"/></svg></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient><linearGradient id="fade2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ok)" stop-opacity=".18"/><stop offset="1" stop-color="var(--ok)" stop-opacity="0"/></linearGradient></defs></svg>
+<div id="load" data-url="{{.Base}}stats">
+<div class="mon four">
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5M11 15a1 1 0 102 0 1 1 0 10-2 0"/></svg><span>Процессор</span><select data-range="cpu" aria-label="Период: Процессор"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="cpu">…</b><span class="sub" id="cpu-d"></span><div class="marks"><span id="cpu-a"></span><span id="cpu-m"></span></div><div class="chart" id="g-cpu"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7v4M12 7v4M16 7v4M7 17v3M17 17v3"/></svg><span>Память</span><select data-range="ram" aria-label="Период: Память"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="ram">…</b><span class="sub" id="ram-d"></span><div class="marks"><span id="ram-a"></span><span id="ram-m"></span></div><div class="chart" id="g-ram"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/></svg><span>Подкачка</span><select data-range="swap" aria-label="Период: Подкачка"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="swap">…</b><span class="sub" id="swap-d"></span><div class="marks"><span id="swap-a"></span><span id="swap-m"></span></div><div class="chart" id="g-swap"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Диск</span><select data-range="disk" aria-label="Период: Диск"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="disk">…</b><span class="sub" id="disk-d"></span><div class="marks"><span id="disk-a"></span><span id="disk-m"></span></div><div class="chart" id="g-disk"></div></div>
+</div>
+<div class="mon two" style="margin-top:.75rem">
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg><span>Скорость сети</span><select data-range="net" aria-label="Период: Скорость сети"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div>
+<div class="legend"><span><i></i>Приём <b id="rx">…</b></span><span><i class="two"></i>Отдача <b id="tx">…</b></span><span id="net-m"></span></div>
+<div class="chart tall" id="g-net"></div>
+<div class="facts"><div><span>Отправлено</span><b id="tx-all">…</b></div><div><span>Получено</span><b id="rx-all">…</b></div><div><span>Среднее за период</span><b id="net-a">…</b></div></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a3 3 0 100-6 3 3 0 000 6zM18 21a3 3 0 100-6 3 3 0 000 6zM9 6h6a3 3 0 013 3v6"/></svg><span>Соединения</span><select data-range="conn" aria-label="Период: Соединения"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="conn">…</b>
+<div class="legend"><span><i></i>TCP <b id="tcp">…</b></span><span><i class="two"></i>UDP <b id="udp">…</b></span></div>
+<div class="chart tall" id="g-conn"></div>
+<span class="sub">TCP: установленные, UDP: открытые порты</span></div>
+</div>
+<div class="card about">
+<div><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></svg><span>Время работы</span></div><div class="facts"><div><span>Xray</span><b id="up-xray">…</b></div><div><span>Система</span><b id="up-os">…</b></div></div></div>
+<div><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Панель</span></div><div class="facts"><div><span>Память</span><b id="p-mem">…</b></div><div><span>Потоки</span><b id="p-thr">…</b></div><div><span>Работает</span><b id="p-up">…</b></div></div></div>
+<div class="hide" id="ips"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg><span>IP-адреса сервера</span><button type="button" id="eye" aria-pressed="false" aria-label="Показать адреса" title="Показать адреса"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div><div class="facts"><div><span>IPv4</span><code id="ip4">…</code></div><div><span>IPv6</span><code id="ip6">…</code></div></div></div>
+</div>
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
@@ -408,22 +445,82 @@ document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revo
 (function(){
 var box=document.getElementById('load');if(!box)return;
 function el(id){return document.getElementById(id)}
-function size(n){var u=['Б','КБ','МБ','ГБ','ТБ'],i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i&&n<10?1:0)+' '+u[i]}
-function bits(n){n*=8;return n>=1e6?(n/1e6).toFixed(1)+' Мбит/с':(n/1e3).toFixed(0)+' Кбит/с'}
-function line(id,h,key,max){
-el(id).setAttribute('points',h.map(function(s,i){return (100-(h.length-1-i)*100/(Math.max(h.length,12)-1)).toFixed(2)+','+(30-Math.min(s[key]/max,1)*29).toFixed(2)}).join(' '))}
-function update(){
-if(document.hidden)return;
-fetch(box.dataset.url,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-var h=d.history;if(!h.length)return;var s=h[h.length-1];
-el('cpu').textContent=s.cpu.toFixed(0)+' %';el('ram').textContent=s.ram.toFixed(0)+' %';el('disk').textContent=s.disk.toFixed(0)+' %';
-var c=d.cores,t=c%10,u=c%100;el('cpu-d').textContent=c+(t==1&&u!=11?' ядро':t>1&&t<5&&(u<12||u>14)?' ядра':' ядер');
-el('ram-d').textContent=size(d.ram_used)+' из '+size(d.ram_total);el('disk-d').textContent=size(d.disk_used)+' из '+size(d.disk_total);
-el('rx').textContent='↓ '+bits(s.rx);el('tx').textContent='↑ '+bits(s.tx);
-var max=h.reduce(function(m,x){return Math.max(m,x.rx,x.tx)},12500);
-line('g-cpu',h,'cpu',100);line('g-ram',h,'ram',100);el('g-disk').style.width=s.disk+'%';line('g-rx',h,'rx',max);line('g-tx',h,'tx',max);
-}).catch(function(){})}
-update();setInterval(update,5000);document.addEventListener('visibilitychange',update);
+function put(id,text){el(id).textContent=text}
+function ru(n,d){return n.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d})}
+function size(n){var u=['Б','КБ','МБ','ГБ','ТБ'],i=0;while(n>=1024&&i<4){n/=1024;i++}return ru(n,i&&n<100?(n<10?2:1):0)+' '+u[i]}
+function speed(n){n*=8;return n>=1e9?ru(n/1e9,2)+' Гбит/с':n>=1e6?ru(n/1e6,1)+' Мбит/с':ru(n/1e3,0)+' Кбит/с'}
+function pct(n){return ru(n,1)+' %'}
+function count(n){return ru(n,n%1?1:0)}
+function span(s){if(s<60)return s+' с';var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+return d?d+' д '+h+' ч':h?h+' ч '+m+' мин':m+' мин'}
+function plural(n,one,few,many){var t=n%10,u=n%100;return n+' '+(t==1&&u!=11?one:t>1&&t<5&&(u<12||u>14)?few:many)}
+function remember(key,value){try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch(e){return null}}
+var cards={cpu:['cpu'],ram:['ram'],swap:['swap'],disk:['disk'],net:['rx','tx'],conn:['tcp','udp']},ranges={},last;
+document.querySelectorAll('[data-range]').forEach(function(s){var key=s.dataset.range,kept=remember('range-'+key);
+if(kept&&s.querySelector('option[value="'+Number(kept)+'"]'))s.value=kept;ranges[key]=+s.value;
+s.onchange=function(){ranges[key]=+s.value;remember('range-'+key,s.value);update(true)}});
+function shape(tag,cls,d){var p=document.createElementNS('http://www.w3.org/2000/svg',tag);p.setAttribute('class',cls);p.setAttribute('d',d);return p}
+// A chart spans the whole period: shorter history stays at the right edge.
+function draw(id,range,list,top,format,grid,average){
+var box=el('g-'+id),svg=box.querySelector('svg');
+if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');box.appendChild(svg);hover(box)}
+svg.textContent='';
+if(grid)[8,31,54,77].forEach(function(y){svg.appendChild(shape('path','grid-line','M0 '+y+'H100'))});
+function y(v){return (98-Math.min(v/top,1)*90).toFixed(2)}
+list.forEach(function(s,k){var n=s.data.p.length;if(!n)return;
+var pts=s.data.p.map(function(v,i){return Math.max(100-(n-1-i)*s.data.every*100/(range-s.data.every),0).toFixed(2)+' '+y(v)});
+if(n===1)pts.unshift('99 '+y(s.data.p[0]));
+var line='M'+pts.join('L'),two=k?' two':'';
+svg.appendChild(shape('path','area'+two,line+'L100 100L'+pts[0].split(' ')[0]+' 100Z'));
+svg.appendChild(shape('path','line'+two,line))});
+if(average!==undefined)svg.appendChild(shape('path','avg','M0 '+y(average)+'H100'));
+box.chart={range:range,list:list,format:format}}
+// Pointing at a chart shows the value and how long ago it was.
+function hover(box){
+var at=document.createElement('i'),tip=document.createElement('div');at.className='at';tip.className='tip';at.hidden=tip.hidden=true;box.append(at,tip);
+function hide(){at.hidden=tip.hidden=true}
+box.addEventListener('pointermove',function(e){var c=box.chart;if(!c)return;
+var r=box.getBoundingClientRect(),x=Math.min(Math.max((e.clientX-r.left)/r.width,0),1),ago=(1-x)*c.range,text=[];
+c.list.forEach(function(s){var n=s.data.p.length,i=n-1-Math.round(ago/s.data.every);if(i>=0&&i<n)text.push((s.name?s.name+' ':'')+c.format(s.data.p[i]))});
+if(!text.length)return hide();
+tip.textContent=text.join(' · ')+' · '+(ago<1?'сейчас':span(Math.round(ago))+' назад');at.hidden=tip.hidden=false;at.style.left=x*100+'%';
+tip.style.left=Math.min(Math.max(x*r.width-tip.offsetWidth/2,0),r.width-tip.offsetWidth)+'px'});
+box.addEventListener('pointerleave',hide);box.addEventListener('pointercancel',hide)}
+function peak(list,least){return list.reduce(function(m,s){return Math.max(m,s.data.max)},least)}
+function show(d){
+var now=d.now;if(now.cpu===undefined)return;
+function of(key){return cards[key].map(function(m){return {data:d.series[m+':'+ranges[key]],name:''}})}
+function ready(key){return of(key).every(function(s){return s.data})}
+put('cpu',pct(now.cpu));put('ram',pct(now.ram));put('disk',pct(now.disk));put('swap',d.swap_total?pct(now.swap):'—');
+put('cpu-d',plural(d.cores,'ядро','ядра','ядер')+' · '+plural(d.threads,'поток','потока','потоков')+(d.mhz?' · '+ru(d.mhz/1000,2)+' ГГц':''));
+put('ram-d',size(d.ram_used)+' из '+size(d.ram_total));
+put('swap-d',d.swap_total?size(d.swap_used)+' из '+size(d.swap_total):'не настроена');
+put('disk-d',size(d.disk_used)+' из '+size(d.disk_total));
+['cpu','ram','swap','disk'].forEach(function(key){if(!ready(key))return;var l=of(key),s=l[0].data;
+put(key+'-a','среднее '+pct(s.avg));put(key+'-m',key==='disk'?'свободно '+size(d.disk_total-d.disk_used):'пик '+pct(s.max));
+// Only the processor is scaled to its own peak: fill levels are shown of 100 %.
+draw(key,ranges[key],l,key==='cpu'?Math.min(Math.max(s.max*1.25,10),100):100,pct,false,s.avg)});
+put('tx',speed(now.tx));put('rx',speed(now.rx));put('tx-all',size(d.tx_total));put('rx-all',size(d.rx_total));
+if(ready('net')){var l=of('net');l[0].name='↓';l[1].name='↑';
+put('net-m','пик '+speed(peak(l,0))+(d.have<ranges.net?' · история за '+span(d.have):''));
+put('net-a',['↑ '+speed(l[1].data.avg),'↓ '+speed(l[0].data.avg)].map(function(t){return t.replace(/ /g,'\u00a0')}).join('  '));
+draw('net',ranges.net,l,peak(l,12500)*1.05,speed,true)}
+put('conn',count(now.tcp+now.udp));put('tcp',count(now.tcp));put('udp',count(now.udp));
+if(ready('conn')){var c=of('conn');c[0].name='TCP';c[1].name='UDP';draw('conn',ranges.conn,c,peak(c,10)*1.15,count,true)}
+put('up-xray',d.xray_up?span(d.xray_up):'не работает');put('up-os',span(d.uptime));put('p-up',span(d.panel_up));
+put('p-mem',size(d.panel_mem));put('p-thr',d.panel_threads);
+put('ip4',d.ip4.join(', ')||'нет');put('ip6',d.ip6.join(', ')||'нет')}
+var busy=false;
+function update(force){
+if(document.hidden||(busy&&force!==true))return;
+var q=[];Object.keys(cards).forEach(function(key){cards[key].forEach(function(m){q.push('q='+m+':'+ranges[key])})});
+busy=true;var mine=last=q.join('&');
+fetch(box.dataset.url+'?'+mine,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(mine===last)show(d)})
+.catch(function(){}).then(function(){busy=false})}
+function reveal(on){el('ips').classList.toggle('hide',!on);var b=el('eye'),t=on?'Скрыть адреса':'Показать адреса';b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t)}
+reveal(remember('show-ip')==='1');
+el('eye').onclick=function(){var on=el('ips').classList.contains('hide');reveal(on);remember('show-ip',on?'1':'0')};
+update();setInterval(update,2000);document.addEventListener('visibilitychange',update);
 })();
 </script>
 </body>
