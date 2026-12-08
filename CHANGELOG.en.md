@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 22
+- Links and configurations are no longer shown as text: icons next to the QR code copy the link, copy the QR picture and download it; AmneziaWG also has a .conf download.
+- Update: `update.sh` is enough.
+
 ## Beta 21
 - User page: protocols and profiles are merged; the link and QR code open under each switch.
 - Protocols on the left (on top on a phone), the subscription on the right.
