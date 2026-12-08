@@ -158,7 +158,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Hysteria 2 and the Telegram proxies still restart when their user list changes.
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
-- The module choice in the installer, the progress in the protocol row and `airgate-uninstall` have not been run on a real server yet.
+- The installer with the module choice and `airgate-uninstall` have been run on a server; the progress in the protocol row has not.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - MTProto Fake TLS is removed from the panel: it does not connect on Russian networks. The code stays in the project.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.

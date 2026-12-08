@@ -97,13 +97,14 @@ id vpnpanel-xray >/dev/null 2>&1 || useradd --system --user-group --no-create-ho
 install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
 install -d -m 0750 -o vpnpanel -g vpnpanel "$DATA"
 install -d -m 2750 -o vpnpanel-xray -g vpnpanel /var/log/vpnpanel
+WARN=()
 if [ -n "$BACKUP" ]; then
   install -m 0600 -o vpnpanel -g vpnpanel "$BACKUP" "$DATA/restore.json"
   INIT="$(panel restore "$DATA/restore.json")"
   rm -f "$DATA/restore.json"
   if [ -n "$(panel telegram)" ]; then
     panel telegram off
-    [ -n "$WEB" ] || echo "$(t "Прокси Telegram включите после установки: bash telegram.sh web.домен" "Turn the Telegram proxy on after the installation: bash telegram.sh web.domain")"
+    [ -n "$WEB" ] || WARN+=("$(t "Прокси Telegram включите после установки: bash telegram.sh web.домен" "Turn the Telegram proxy on after the installation: bash telegram.sh web.domain")")
   fi
 else
   INIT="$(panel init "$DOMAIN")" # показывается в самом конце, на чистом экране
@@ -212,7 +213,6 @@ done
 setup_helper "$HERE"
 
 # Дополнения: неудача любого из них не отменяет установку панели.
-WARN=()
 HY2_STATE="$(t "не ставили" "not installed")" AWG_STATE="$HY2_STATE" TG_STATE="$HY2_STATE"
 INSTALLED="$(t "установлено" "installed")" FAILED="$(t "не установилось" "failed")"
 if [ "$WITH_HY2" = yes ]; then
@@ -254,22 +254,7 @@ if [ -n "$WEB" ]; then
 fi
 rm -rf "$TMP"
 
-clear_screen
-echo "=================================================="
-echo "  $(t "AirGate установлен" "AirGate is installed")"
-echo "=================================================="
-echo
-printf '%s\n' "$INIT"
-echo
-echo "Hysteria 2:      $HY2_STATE"
-echo "AmneziaWG:       $AWG_STATE"
-echo "$(t "Прокси Telegram" "Telegram proxy"): $TG_STATE"
-if [ "${#WARN[@]}" -gt 0 ]; then
-  echo
-  printf '%s\n' "${WARN[@]}"
+if ! systemctl is-active --quiet vpnpanel; then
+  WARN+=("$(t "Панель не запустилась. Пришлите вывод:" "The panel did not start. Send the output of:") sudo journalctl -u vpnpanel -n 40 --no-pager")
 fi
-echo
-echo "$(t "Сохраните этот экран. Новый пароль, если потеряете:" "Save this screen. If you lose the password:")"
-echo "  sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel"
-echo "$(t "Удалить всё полностью:" "Remove everything:") sudo airgate-uninstall"
-echo "=================================================="
+final_screen "$(panel info | awk '{print $NF}')" "$(printf '%s\n' "$INIT" | sed -nE 's/^(Пароль|Password): //p')"

@@ -26,6 +26,30 @@ echo "=$A $B $C $D $E="`)
 	}
 }
 
+// The end of install.sh: only a clean run wipes the screen with its scrollback,
+// and the address comes before the password.
+func TestFinalScreen(t *testing.T) {
+	show := func(warn, password string) string {
+		out, err := exec.Command("bash", "-c", `set -euo pipefail
+. ../lib.sh
+TTY_OUT=1; HY2_STATE=a; AWG_STATE=b; TG_STATE=c; WARN=(`+warn+`)
+final_screen https://vpn.example.com/x/ '`+password+`'`).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		return string(out)
+	}
+	const wipe = "\x1b[H\x1b[2J\x1b[3J"
+	good := show("", "secret-demo")
+	address, password := strings.Index(good, "https://vpn.example.com/x/"), strings.Index(good, "secret-demo")
+	if !strings.HasPrefix(good, wipe) || address < 0 || password < address {
+		t.Fatalf("%q", good)
+	}
+	if bad := show("oops", ""); strings.Contains(bad, wipe) || !strings.Contains(bad, "oops") || !strings.Contains(bad, "прежний") {
+		t.Fatalf("%q", bad)
+	}
+}
+
 // The questions of install.sh: a wrong answer is asked again.
 func TestAskDomain(t *testing.T) {
 	bash := func(answers string) string {
