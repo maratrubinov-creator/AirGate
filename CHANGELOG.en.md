@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.56
+- The installer wipes the final screen with `clear`.
+
 ## 0.55
 - After a successful installation the screen is wiped: the panel address, then the password.
 - The installer says so when it does not understand an answer.
