@@ -70,6 +70,7 @@ type Data struct {
 	TgWeb       string   `json:"telegram_web,omitempty"` // empty: Telegram proxies are off
 	TgTLS       string   `json:"telegram_tls,omitempty"`
 	Reserve     string   `json:"reserve_path,omitempty"` // secret path of XHTTP over TLS
+	ReserveTail string   `json:"reserve_tail,omitempty"` // its part that changes with the keys
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
 	Paused      bool     `json:"paused,omitempty"` // the whole VPN is switched off in the settings
@@ -158,6 +159,7 @@ func (d *Data) RotateKeys() {
 	d.EncPriv, d.EncPub = x25519()
 	d.ShortID = randHex(8)
 	d.XHTTPPath = "/" + randHex(8)
+	d.ReserveTail = randHex(8)
 }
 
 func NewData(domain, password string) *Data {

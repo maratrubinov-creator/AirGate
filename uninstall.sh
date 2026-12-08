@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Удаляет всё, что поставил install.sh. Настройки и ключи тоже удаляются.
 set -u
+. "$(dirname "$0")/lib.sh"
 [ "$(id -u)" = 0 ] || { echo "запустите через sudo"; exit 1; }
 [ -e /etc/vpnpanel.installed ] || { echo "install.sh здесь не запускался, ничего не удаляю"; exit 1; }
 read -r -p "Удалить панель, Xray, Caddy и все настройки? / Remove the panel, Xray, Caddy and all settings? yes: " a
@@ -29,7 +30,7 @@ rm -rf /etc/vpnpanel-deploy /var/lib/vpnpanel-src # ключ репозитор�
 systemctl daemon-reload
 if [ -x /usr/local/bin/xray ]; then
   t="$(mktemp)"
-  curl -fsSL -o "$t" https://github.com/XTLS/Xray-install/raw/main/install-release.sh && bash "$t" remove --purge
+  fetch_xray_installer "$t" && bash "$t" remove --purge
   rm -f "$t"
 fi
 DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq caddy

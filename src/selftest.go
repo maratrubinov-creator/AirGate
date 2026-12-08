@@ -67,7 +67,7 @@ func try(d *Data, dev *Device, profile string) error {
 	flow := "xtls-rprx-vision"
 	if profile == reserveTitle {
 		flow = ""
-		stream = m{"network": "xhttp", "security": "tls", "xhttpSettings": m{"path": "/" + d.Reserve, "mode": "auto"},
+		stream = m{"network": "xhttp", "security": "tls", "xhttpSettings": m{"path": d.reservePath(), "mode": "auto"},
 			"tlsSettings": m{"serverName": d.Domain, "fingerprint": d.Fingerprint, "alpn": []string{"h2"}}}
 	}
 	out := m{"protocol": "vless", "streamSettings": stream, "settings": m{

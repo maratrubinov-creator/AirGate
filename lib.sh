@@ -4,6 +4,16 @@ SITE_SUM=/etc/vpnpanel.site.sha256
 SITES=/var/www/vpnpanel-sites # свои сайты для дополнительных имён: папка по имени
 READY=/usr/local/share/vpnpanel
 
+# Установщик Xray запускается от root, поэтому берётся один проверенный коммит
+# XTLS/Xray-install и сверяется его контрольная сумма. Менять их только вместе.
+XRAY_INSTALL_COMMIT=9d3ad49a3294d4c1d042f1fb6a16360b4d1befd1
+XRAY_INSTALL_SHA256=91fd40e9b6f222b5819f3ba91f0bfb4bb8c4d425a7c0ffe9d8b155d25ed79609
+fetch_xray_installer() { # куда-сохранить
+  curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 \
+    -o "$1" "https://github.com/XTLS/Xray-install/raw/$XRAY_INSTALL_COMMIT/install-release.sh" || return 1
+  echo "$XRAY_INSTALL_SHA256  $1" | sha256sum --quiet -c -
+}
+
 # Сообщения на выбранном при установке языке: UI_LANG=en, иначе русский.
 t() { if [ "${UI_LANG:-ru}" = en ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 
