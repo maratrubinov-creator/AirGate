@@ -1,0 +1,51 @@
+# Сборка панели на поддерживаемой версии Go.
+#   ветка release/*: тесты, сборка, готовый файл добавляется в эту же ветку;
+#   ветка main: проверка, что файл vpnpanel собран именно из этих исходников.
+# Новую версию Go достаточно указать в GO.
+name: build
+on:
+  push:
+    branches: [main, 'release/**']
+permissions:
+  contents: read
+env:
+  GO: go1.27.4
+jobs:
+  release:
+    if: github.repository == 'maratrubinov-creator/vpnpanel' && startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Тесты, сборка и запись в ветку
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q repo && cd repo
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q -b built FETCH_HEAD
+          export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+          (cd src && go version && go vet ./... && go test -count=1 ./... &&
+            go build -trimpath -buildvcs=false -ldflags='-s -w' -o ../vpnpanel)
+          if git diff --quiet -- vpnpanel; then echo "сборка не изменилась"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Сборка на $GO / Built with $GO" vpnpanel
+          git push -q origin "built:$GITHUB_REF"
+  check:
+    if: github.repository == 'maratrubinov-creator/vpnpanel' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Тесты и сверка сборки с исходниками
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q repo && cd repo
+          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+          (cd src && go version && go vet ./... && go test -count=1 ./... &&
+            go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUNNER_TEMP/vpnpanel")
+          cmp "$RUNNER_TEMP/vpnpanel" vpnpanel || { echo "файл vpnpanel не соответствует исходникам"; exit 1; }

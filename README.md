@@ -149,10 +149,12 @@ sudo bash ~/vpnpanel/telegram.sh off                  # выключить
 | `vpnpanel` | Готовая сборка для amd64 |
 | `CHANGELOG.md` | История версий ([English](CHANGELOG.en.md)) |
 
-Сборка и тесты:
+Тесты:
 
 ```bash
-cd src && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../vpnpanel
+cd src && go test ./...
 ```
+
+Готовый файл `vpnpanel` собирает GitHub (`.github/workflows/build.yml`): изменения отправляются в ветку `release/версия`, после тестов туда добавляется сборка, затем ветка переносится в `main`.
 
 Настройки хранятся в JSON-файле. Xray v26.11.9, Hysteria v2.14.0, веб-сервер Caddy из Ubuntu.
