@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.38
+- The panel is now called Protoka, with an emblem and a tab icon. The sign-in page stays nameless.
+
 ## 0.37
 - Material 3 look: colours, buttons, switches, dialogs, navigation drawer.
 - Tab headings are gone: the drawer already shows where you are.
