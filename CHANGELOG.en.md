@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 24
+- Server tab: CPU, memory, swap and disk cards with graphs, network speed, connections, uptime, panel details and server addresses.
+- Each graph has its own period, 2 minutes to 12 hours. Values refresh every 2 seconds.
+- Server addresses stay hidden until the eye icon is pressed.
+
 ## Beta 23
 - Xray users are added and removed without a restart. Revoking access from a connected user still restarts Xray to drop their connections.
 - The Xray API is open to the panel and root only.
