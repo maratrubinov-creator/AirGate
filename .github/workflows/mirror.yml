@@ -1,0 +1,34 @@
+# Копирует ветку main в приватное зеркало для сторонней проверки. Только в одну
+# сторону: правки в зеркале стираются и в основной репозиторий не попадают.
+# Нужны репозиторий vpnpanel-mirror, ключ записи на нём (Deploy key) и секрет
+# MIRROR_KEY с закрытой половиной ключа здесь. Без секрета задача пропускается.
+name: mirror
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: mirror
+jobs:
+  mirror:
+    # В самом зеркале эта задача не запускается.
+    if: github.repository == 'maratrubinov-creator/vpnpanel'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Копия main в зеркало
+        env:
+          MIRROR_KEY: ${{ secrets.MIRROR_KEY }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MIRROR_KEY" ]; then echo "секрет MIRROR_KEY не задан, зеркало не обновляется"; exit 0; fi
+          umask 077
+          printf '%s\n' "$MIRROR_KEY" > "$RUNNER_TEMP/key"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/hosts"
+          git init -q --bare "$RUNNER_TEMP/repo"
+          cd "$RUNNER_TEMP/repo"
+          git fetch -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" main
+          git push --force git@github.com:maratrubinov-creator/vpnpanel-mirror.git FETCH_HEAD:refs/heads/main
+          rm -f "$RUNNER_TEMP/key"
