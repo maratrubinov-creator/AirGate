@@ -67,9 +67,22 @@ func TestOnline(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Unix(1_800_000_000, 0)
-	awgOnline(d, []byte(wgPublic(d.AWG.deviceKey(d.Devices[0]))+"\t1799999900\n"+wgPublic(d.AWG.deviceKey(d.Devices[1]))+"\t1799990000\n"), now, got)
+	k0, k1 := wgPublic(d.AWG.deviceKey(d.Devices[0])), wgPublic(d.AWG.deviceKey(d.Devices[1]))
+	var seen awgSeen
+	seen.sample(map[string][2]uint64{k0: {100, 0}, k1: {500, 0}}, now)
+	seen.online(d, now, got)
+	if got["aa"].AWG != 0 {
+		t.Fatal("old bytes are not a connection")
+	}
+	seen.sample(map[string][2]uint64{k0: {132, 0}, k1: {500, 900}}, now.Add(awgSample))
+	seen.online(d, now.Add(2*awgSample), got)
 	if got["aa"] != (online{VLESS: 2, Hy2: 1, AWG: 1}) || got["bb"].Total() != 0 || connectedText(got["aa"]) != "VLESS 2 · Hysteria 1 · AmneziaWG 1" {
 		t.Fatal(got)
+	}
+	gone := map[string]online{}
+	seen.online(d, now.Add(awgSample+awgFresh), gone)
+	if len(gone) != 0 {
+		t.Fatal("a silent peer must drop out")
 	}
 	if err := parseXrayOnline([]byte(`{}`), got); err != nil {
 		t.Fatal(err)

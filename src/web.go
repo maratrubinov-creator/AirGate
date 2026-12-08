@@ -63,10 +63,13 @@ type server struct {
 	mon      *monitor
 	traffic  *meter
 	clients  *registry
-	online   map[string]online // connected right now, refreshed by count
+	online   map[string]online // connected right now
+	asking   sync.Mutex        // guards asked, one refresh at a time
+	asked    time.Time
+	awg      awgSeen
 }
 
-// count adds up traffic and looks who is connected while the panel runs.
+// count adds up traffic while the panel runs.
 func (s *server) count() {
 	// The interface counters keep growing while the panel restarts, so the last
 	// values seen are stored to avoid counting them twice.
@@ -88,10 +91,6 @@ func (s *server) count() {
 			writeAtomic(lastFile, j, 0o600)
 		}
 		s.traffic.add(d, now)
-		connected := collectOnline(data, now)
-		s.mu.Lock()
-		s.online = connected
-		s.mu.Unlock()
 	}
 }
 
@@ -310,6 +309,15 @@ func (s *server) session(r *http.Request) (session, bool) {
 	return x, true
 }
 
+// showsOnline tells which pages need to know who is connected.
+func (s *server) showsOnline(url string) bool {
+	s.mu.Lock()
+	base := s.base()
+	s.mu.Unlock()
+	path, ok := strings.CutPrefix(url, base)
+	return ok && (path == "" || path == "users" || path == "online" || strings.HasPrefix(path, "user/"))
+}
+
 func (s *server) signedIn(r *http.Request) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -370,6 +378,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		defer r.MultipartForm.RemoveAll()
 	} else {
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	}
+	if r.Method == http.MethodGet && s.signedIn(r) && s.showsOnline(r.URL.Path) {
+		s.refreshOnline()
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -715,6 +726,18 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "online" {
+		users, total := map[string]string{}, 0
+		for _, x := range s.data.Devices {
+			if o := s.online[x.ID]; !x.Disabled && o.Total() > 0 {
+				users[x.ID] = connectedText(o)
+				total += o.Total()
+			}
+		}
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(m{"total": total, "users": users})
+		return
+	}
 	if path == "stats" && s.mon != nil {
 		h.Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(s.mon.snapshot())

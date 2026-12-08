@@ -60,6 +60,9 @@ func TestFlow(t *testing.T) {
 	if !strings.Contains(req("GET", base+"stats", nil).Body.String(), `"history":[]`) {
 		t.Fatal("stats")
 	}
+	if !strings.Contains(req("GET", base+"online", nil).Body.String(), `"total":0`) {
+		t.Fatal("online")
+	}
 	body := req("GET", base+"users", nil).Body.String()
 	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]
 	req("POST", base+"add", url.Values{"name": {"<Телефон> #1"}, "csrf": {csrf}})

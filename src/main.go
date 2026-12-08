@@ -96,6 +96,7 @@ func main() {
 			go s.mon.run()
 			s.traffic, s.clients = newTraffic(dir), newRegistry(dir)
 			go s.count()
+			go s.watchAWG()
 			addr := "127.0.0.1:2096"
 			hs := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 5 * time.Second,
 				ReadTimeout: 2 * time.Minute, WriteTimeout: 3 * time.Minute}
