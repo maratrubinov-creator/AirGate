@@ -76,7 +76,8 @@ final_screen() { # адрес пароль(пусто: прежний) — со�
   local blue="" bold="" green="" off="" line="- - - - - - - - - - - - - - - - - - - - - - - -"
   if [ -t 1 ] || [ -n "${TTY_OUT:-}" ]; then
     blue=$'\e[1;34m' bold=$'\e[1m' green=$'\e[1;32m' off=$'\e[0m'
-    if [ "${#WARN[@]}" = 0 ]; then printf '\033[H\033[2J\033[3J'; fi
+    # clear стирает и прокрутку; запасной вариант на случай незнакомого терминала.
+    if [ "${#WARN[@]}" = 0 ]; then clear 2>/dev/null || printf '\033[H\033[2J\033[3J'; fi
   fi
   echo
   echo "$green$(t "AirGate установлен" "AirGate is installed")$off"

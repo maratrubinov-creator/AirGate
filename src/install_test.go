@@ -32,7 +32,7 @@ func TestFinalScreen(t *testing.T) {
 	show := func(warn, password string) string {
 		out, err := exec.Command("bash", "-c", `set -euo pipefail
 . ../lib.sh
-TTY_OUT=1; HY2_STATE=a; AWG_STATE=b; TG_STATE=c; WARN=(`+warn+`)
+export TERM=xterm-256color; TTY_OUT=1; HY2_STATE=a; AWG_STATE=b; TG_STATE=c; WARN=(`+warn+`)
 final_screen https://vpn.example.com/x/ '`+password+`'`).CombinedOutput()
 		if err != nil {
 			t.Fatalf("%v: %s", err, out)
