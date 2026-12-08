@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.32
+- The panel is built with Go 1.27.4 instead of the unsupported 1.24.
+- GitHub builds it after the tests and checks that the binary matches the sources.
+
 ## 0.31
 - Rolling back a failed update no longer writes through links planted in the panel's folder.
 - Only the three latest backups of earlier versions, which hold keys, are kept; older ones are removed on update.

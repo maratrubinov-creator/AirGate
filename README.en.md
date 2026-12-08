@@ -151,10 +151,12 @@ server are done by a separate helper that accepts only these commands and valida
 | `vpnpanel` | Prebuilt amd64 binary |
 | `CHANGELOG.en.md` | Version history |
 
-Build and test:
+Tests:
 
 ```bash
-cd src && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../vpnpanel
+cd src && go test ./...
 ```
+
+GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`): changes go to a `release/version` branch, the build is added there after the tests, then the branch is moved to `main`.
 
 Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, Caddy from Ubuntu.
