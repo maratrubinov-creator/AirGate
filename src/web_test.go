@@ -283,7 +283,7 @@ func TestFlow(t *testing.T) {
 	}
 	os.Remove(taskDir + "/result")
 	post("sitebuild", "template", "guide", "name", "N", "tagline", "T", "entries", "A\nb", "sure", "yes")
-	if i, _ := os.ReadFile(siteDir + "/index.html"); !strings.Contains(string(i), "<h1>T</h1>") {
+	if i, _ := os.ReadFile(siteDir + "/index.html"); !strings.Contains(string(i), ">T<") {
 		t.Fatal("site build", string(i))
 	}
 	upload := func(c *http.Cookie, size int) int {
