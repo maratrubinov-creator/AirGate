@@ -1,41 +1,96 @@
 #!/usr/bin/env bash
-# Удаляет всё, что поставил install.sh. Настройки и ключи тоже удаляются.
+# Полное удаление AirGate со всеми компонентами: sudo airgate-uninstall
+# (или sudo bash uninstall.sh из репозитория). Настройки, ключи, сертификаты и
+# копии настроек в /root тоже удаляются.
+# Остаются общие программы системы (curl, git, unzip, nftables, заголовки ядра)
+# и скачанный вами репозиторий с ключом доступа к нему.
 set -u
-. "$(dirname "$0")/lib.sh"
-[ "$(id -u)" = 0 ] || { echo "запустите через sudo"; exit 1; }
-[ -e /etc/vpnpanel.installed ] || { echo "install.sh здесь не запускался, ничего не удаляю"; exit 1; }
-read -r -p "Удалить панель, Xray, Caddy и все настройки? / Remove the panel, Xray, Caddy and all settings? yes: " a
-[ "$a" = yes ] || exit 1
-systemctl disable --now vpnpanel-cert.timer vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-reload.path vpnpanel vpnpanel-xray 2>/dev/null
-rm -f /etc/systemd/system/vpnpanel*.service /etc/systemd/system/vpnpanel-reload.path /etc/systemd/system/vpnpanel-cert.timer /etc/systemd/system/vpnpanel-hy2-reload.path
-rm -f /usr/local/bin/hysteria /usr/local/sbin/vpnpanel-hy2-reload
-rm -rf /var/lib/vpnpanel-cert /usr/local/sbin/vpnpanel-cert /etc/sysctl.d/90-vpnpanel.conf
-rm -f /usr/local/sbin/vpnpanel-reload /usr/local/bin/vpnpanel
-if [ -e /etc/vpnpanel.telegram ]; then
-  systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt 2>/dev/null
-  rm -rf /etc/vpnpanel-tg /usr/local/sbin/vpnpanel-tg-cert /etc/systemd/system/vpnpanel-tg-cert.timer
-  rm -f /etc/systemd/system/vpnpanel-telemt-reload.path /usr/local/sbin/vpnpanel-telemt-reload /usr/local/bin/telemt
-  DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq nginx nginx-common libnginx-mod-stream
-  rm -rf /etc/nginx /var/lib/vpnpanel-telemt /var/lib/private/vpnpanel-telemt /etc/vpnpanel.telegram
-  userdel vpnpanel-telemt 2>/dev/null
-fi
-systemctl disable --now vpnpanel-task.path vpnpanel-net vpnpanel-awg-sync.path vpnpanel-awg 2>/dev/null
-rm -f /etc/systemd/system/vpnpanel-awg-sync.path /etc/systemd/system/vpnpanel-awg-sync.service /etc/systemd/system/vpnpanel-awg.service
-rm -f /usr/local/sbin/vpnpanel-awg-* /etc/sysctl.d/91-vpnpanel-awg.conf /run/vpnpanel-awg.*
-nft delete table inet vpnpanel 2>/dev/null
-rm -f /etc/systemd/system/vpnpanel-task.path /etc/systemd/system/vpnpanel-task.service /etc/systemd/system/vpnpanel-net.service
-rm -f /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net
-rm -rf /usr/local/lib/vpnpanel /var/lib/vpnpanel-task /etc/systemd/system/vpnpanel.service.d
-rm -rf /etc/vpnpanel-deploy /var/lib/vpnpanel-src # ключ репозитория и скачанная копия
-systemctl daemon-reload
-if [ -x /usr/local/bin/xray ]; then
-  t="$(mktemp)"
-  fetch_xray_installer "$t" && bash "$t" remove --purge
-  rm -f "$t"
-fi
-DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq caddy
-rm -rf /var/lib/vpnpanel /var/log/vpnpanel /var/www/vpnpanel-site /var/www/vpnpanel-sites /usr/local/share/vpnpanel /etc/caddy
-userdel vpnpanel 2>/dev/null
-userdel vpnpanel-xray 2>/dev/null
-rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256
-echo "Удалено."
+
+# Всё в функции: команда удаляет и саму себя.
+main() {
+  cd /
+  [ "$(id -u)" = 0 ] || { echo "запустите через sudo / run with sudo"; exit 1; }
+  [ -e /etc/vpnpanel.installed ] ||
+    { echo "install.sh здесь не запускался, ничего не удаляю / nothing to remove"; exit 1; }
+  echo "Будет удалено всё: панель, Xray, Caddy, Hysteria, AmneziaWG, прокси Telegram,"
+  echo "настройки, пользователи, ключи, сертификаты и копии настроек в /root."
+  echo "Чтобы потом восстановить, сначала сохраните файл настроек из панели."
+  echo "Everything will be removed, including settings, keys and the copies in /root."
+  local a=""
+  read -r -p "Удалить? Напишите yes / Remove? Type yes: " a
+  [ "$a" = yes ] || { echo "Ничего не удалено / Nothing was removed"; exit 1; }
+  export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+
+  # Порты UDP из настроек нужны файрволу, пока панель ещё на месте.
+  local hy="" awg=""
+  read -r hy _ _ awg _ <<<"$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel ports 2>/dev/null)" || true
+
+  echo "== Службы"
+  local u
+  for u in vpnpanel-task.path vpnpanel-net vpnpanel-awg-sync.path vpnpanel-awg vpnpanel-cert.timer \
+    vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt \
+    vpnpanel-reload.path vpnpanel vpnpanel-xray xray; do
+    systemctl disable --now "$u" >/dev/null 2>&1
+  done
+  ip link del vpnawg 2>/dev/null
+  nft delete table inet vpnpanel 2>/dev/null
+
+  if [ -e /etc/vpnpanel.telegram ]; then
+    echo "== Прокси Telegram и nginx"
+    systemctl disable --now nginx >/dev/null 2>&1
+    systemctl unmask nginx >/dev/null 2>&1
+    apt-get purge -y -qq nginx nginx-common libnginx-mod-stream
+    rm -rf /etc/nginx /var/log/nginx
+  fi
+
+  if dpkg -s amneziawg >/dev/null 2>&1 || dpkg -s amneziawg-tools >/dev/null 2>&1; then
+    echo "== AmneziaWG"
+    modprobe -r amneziawg 2>/dev/null
+    # Только установленные: незнакомое имя сорвало бы удаление остальных.
+    local pk=()
+    for u in amneziawg amneziawg-dkms amneziawg-tools; do dpkg -s "$u" >/dev/null 2>&1 && pk+=("$u"); done
+    apt-get purge -y -qq "${pk[@]}"
+  fi
+  rm -f /etc/apt/sources.list.d/amnezia-ubuntu-ppa-* /etc/apt/trusted.gpg.d/amnezia-ubuntu-ppa*
+
+  echo "== Caddy и qrencode"
+  apt-get purge -y -qq caddy qrencode
+
+  if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
+    echo "== Правила файрвола"
+    local p
+    for p in 80/tcp 443/tcp 443/udp ${hy:+"$hy/udp"} ${awg:+"$awg/udp"}; do
+      ufw delete allow "$p" >/dev/null 2>&1
+    done
+    ufw route delete allow in on vpnawg >/dev/null 2>&1
+  fi
+
+  echo "== Файлы и пользователи"
+  rm -rf /etc/systemd/system/vpnpanel* /etc/systemd/system/xray.service* /etc/systemd/system/xray@.service*
+  rm -f /usr/local/sbin/vpnpanel-* /usr/local/bin/vpnpanel /usr/local/bin/xray /usr/local/bin/hysteria /usr/local/bin/telemt
+  rm -rf /usr/local/share/xray /usr/local/etc/xray /var/log/xray
+  rm -rf /usr/local/lib/vpnpanel /usr/local/share/vpnpanel /var/lib/vpnpanel /var/lib/vpnpanel-task \
+    /var/lib/vpnpanel-cert /var/lib/vpnpanel-src /var/lib/vpnpanel-telemt /var/lib/private/vpnpanel-telemt \
+    /var/log/vpnpanel /var/www/vpnpanel-site /var/www/vpnpanel-sites /etc/caddy /var/lib/caddy
+  rm -rf /etc/vpnpanel-deploy /etc/vpnpanel-tg /etc/sysctl.d/90-vpnpanel.conf /etc/sysctl.d/91-vpnpanel-awg.conf
+  rm -f /run/vpnpanel-awg.*
+  rm -rf /root/vpnpanel-backup-*
+  for u in vpnpanel-telemt vpnpanel-xray vpnpanel; do userdel "$u" 2>/dev/null; done
+  systemctl daemon-reload
+
+  # Пакеты могли не удалиться, например если apt был занят. Тогда отметки об
+  # установке остаются, и команду можно запустить ещё раз.
+  local left=() ours="caddy amneziawg qrencode"
+  [ -e /etc/vpnpanel.telegram ] && ours="$ours nginx"
+  for u in $ours; do
+    if dpkg -s "$u" 2>/dev/null | grep -q "^Status: install ok installed"; then left+=("$u"); fi
+  done
+  if [ "${#left[@]}" -gt 0 ]; then
+    echo "Не удалились пакеты / packages left: ${left[*]}"
+    echo "Повторите позже / run again later: sudo airgate-uninstall"
+    exit 1
+  fi
+  rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256 /etc/vpnpanel.telegram /usr/local/sbin/airgate-uninstall
+  echo "Удалено / Removed."
+}
+main; exit

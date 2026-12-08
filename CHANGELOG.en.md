@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.53
+- `sudo airgate-uninstall` removes the panel with all components, settings, certificates and copies.
+
 ## 0.52
 - Installing Hysteria 2, AmneziaWG or the Telegram proxy from the panel is shown in the row of the protocol: stage, download and progress.
 

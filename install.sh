@@ -33,7 +33,7 @@ step "$(t "Проверки (пока ничего не меняется)" "Chec
 [ "$(uname -m)" = x86_64 ] || die "$(t "нужен сервер amd64 (x86_64)" "an amd64 (x86_64) server is required")"
 . /etc/os-release
 case "$ID $VERSION_ID" in "ubuntu 26.04" | "ubuntu 24.04") ;; *) die "$(t "нужна Ubuntu 26.04 или 24.04, а здесь $PRETTY_NAME" "Ubuntu 26.04 or 24.04 is required, this is $PRETTY_NAME")" ;; esac
-[ ! -e "$MARKER" ] || die "$(t "панель уже устанавливалась; сначала sudo bash uninstall.sh" "the panel was installed before; run sudo bash uninstall.sh first")"
+[ ! -e "$MARKER" ] || die "$(t "панель уже устанавливалась; сначала sudo airgate-uninstall (или sudo bash uninstall.sh)" "the panel was installed before; run sudo airgate-uninstall (or sudo bash uninstall.sh) first")"
 for c in xray caddy nginx x-ui; do
   ! command -v "$c" >/dev/null || die "$(t "уже установлен $c; нужен чистый сервер" "$c is already installed; a clean server is required")"
 done
@@ -72,10 +72,11 @@ if [ "$WITH_TG" = yes ] && [ -t 0 ]; then
   ask_domain WEB "$(t "Домен web-прокси Telegram" "Domain of the Telegram web proxy")" "$RESOLVED" optional "$DOMAIN"
 fi
 
-trap 'echo; echo "$(t "Установка прервана. Пришлите вывод выше. Очистка" "Installation stopped. Send the output above. Clean up with"): sudo bash $HERE/uninstall.sh"' ERR
+trap 'echo; echo "$(t "Установка прервана. Пришлите вывод выше. Очистка" "Installation stopped. Send the output above. Clean up with"): sudo airgate-uninstall"' ERR
 
 step "$(t "Пакеты" "Packages")"
 touch "$MARKER"
+install_uninstaller "$HERE" # доступна, даже если установка прервётся
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq caddy qrencode curl unzip >/dev/null
 
@@ -270,4 +271,5 @@ fi
 echo
 echo "$(t "Сохраните этот экран. Новый пароль, если потеряете:" "Save this screen. If you lose the password:")"
 echo "  sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel"
+echo "$(t "Удалить всё полностью:" "Remove everything:") sudo airgate-uninstall"
 echo "=================================================="
