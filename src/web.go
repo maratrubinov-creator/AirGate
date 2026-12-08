@@ -86,6 +86,8 @@ type server struct {
 	asked    time.Time
 	awg      awgSeen
 	queue    queue
+	wanted   task      // the maintenance task last requested
+	wantedAt time.Time // and when; zero once the helper has answered
 }
 
 // count adds up traffic while the panel runs.
@@ -465,6 +467,15 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		id := r.PostFormValue("id")
 		var err error
+		// The overlay asks without leaving the page.
+		if path == "maintain" && r.Header.Get("X-Panel") == "task" {
+			if err := s.maintain(r.PostFormValue("do"), r.PostFormValue("sure")); err != nil {
+				http.Error(w, err.Error(), http.StatusConflict)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		background := r.Header.Get("X-Panel") == "bg"
 		if background && path != "theme" {
 			change, net := s.switchChange(path, r)
@@ -743,15 +754,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "restartweb":
 			err = request(s.dir, "web")
 		case "maintain":
-			// Everything but looking asks for a confirmation.
-			switch do := r.PostFormValue("do"); {
-			case do == "check" || do == "key":
-				err = request(s.dir, "maintain", do)
-			case slices.Contains([]string{"modules", "system", "panel", "restart"}, do) && r.PostFormValue("sure") == "yes":
-				err = request(s.dir, "maintain", do)
-			default:
-				err = errors.New("действие не подтверждено")
-			}
+			err = s.maintain(r.PostFormValue("do"), r.PostFormValue("sure"))
 		case "vpn":
 			if on := r.PostFormValue("on"); r.PostFormValue("sure") == "yes" && (on == "1" || on == "0") {
 				err = s.apply(func(d *Data) { d.Paused = on == "0" })
@@ -836,6 +839,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(m{"total": total, "users": users, "error": s.queue.failed})
 		s.queue.failed = ""
+		return
+	}
+	if path == "task" {
+		t := s.taskNow(time.Now())
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"state": t.State, "name": t.Name, "step": t.Step(), "log": t.Log})
 		return
 	}
 	if path == "stats" && s.mon != nil {
@@ -958,7 +967,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" {
 		found = s.data.versions()
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: readTask(), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: s.taskNow(time.Now()), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

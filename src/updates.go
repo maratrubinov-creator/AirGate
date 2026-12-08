@@ -14,7 +14,7 @@ import (
 )
 
 // release is the beta number of this build; CHANGELOG.md starts with the same.
-const release = 28
+const release = 29
 
 type component struct {
 	Name, Have, Latest, Group string
