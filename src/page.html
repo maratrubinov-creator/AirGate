@@ -107,6 +107,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .table>div:first-child{border:0}.table .who{display:flex;align-items:center;min-width:0}.table .who .dot{margin-right:.7rem}.table .who>span{min-width:0}.table .who>span{display:flex;align-items:baseline;gap:.5rem}.table small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.table .who b{white-space:nowrap}
 .table .val{text-align:right;white-space:nowrap}.table .th{padding:.2rem 0;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .table.pairs>div{grid-template-columns:auto minmax(0,1fr)}.table.pairs .val{white-space:normal}.table code{font-size:.9rem;word-break:normal;overflow-wrap:anywhere}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1.25rem}.acts button{width:100%}.acts p{margin:.6rem 0 0}
 .table.versions>div{grid-template-columns:minmax(0,1fr) 6.2rem 6.2rem;gap:.4rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.table .new{color:var(--accent)}
 .hide code{filter:blur(6px);user-select:none}.mhead button{padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
@@ -359,8 +360,13 @@ body.app{display:flex}
 </div>
 <div>
 <h2 class="first">Службы VPN и панели</h2>
-<div class="card stack"><div class="muted">{{if .Data.Paused}}VPN выключен. Сайт и панель работают.{{else}}Выключение останавливает все подключения, сайт и панель остаются доступны.{{end}}</div>
-<div class="inline wrap"><button type="button" popovertarget="up-restart">Перезагрузить</button>{{if .Data.Paused}}<button type="button" class="primary" popovertarget="up-vpn">Включить VPN</button>{{else}}<button type="button" class="danger" popovertarget="up-vpn">Выключить VPN</button>{{end}}</div></div>
+<div class="card acts">
+<div><button type="button" popovertarget="up-restart">Перезагрузить</button>
+<p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд, потом нужно войти снова. Сам сервер не перезагружается.</p></div>
+<div>{{if .Data.Paused}}<button type="button" class="primary" popovertarget="up-vpn">Включить VPN</button>
+<p class="muted">VPN сейчас выключен, сайт и панель работают. Подключения вернутся с прежними пользователями и ключами.</p>{{else}}<button type="button" class="danger" popovertarget="up-vpn">Выключить VPN</button>
+<p class="muted">Отключает всех пользователей, никого не удаляя. Сайт и панель остаются доступны. VPN не включится, пока вы не включите его сами.</p>{{end}}</div>
+</div>
 </div>
 </div>
 {{$c := .CSRF}}{{$base := .Base}}
