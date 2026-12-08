@@ -93,7 +93,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Добавьте строку в *Settings → Deploy keys*. Галочку *Allow write access* не ставьте.
 
-**3.** Установите. Скрипт спросит основной домен и, по желанию, два домена для прокси Telegram:
+**3.** Установите. Скрипт спросит язык (русский или английский), основной домен и, по желанию, два домена для прокси Telegram:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -101,7 +101,7 @@ GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-c
 sudo bash vpnpanel/install.sh
 ```
 
-Эти команды и установщик не задают вопросов на английском. Сохраните адрес панели и пароль.
+Сохраните адрес панели и пароль.
 
 **4.** Откройте пользователя в панели и добавьте подписку в v2rayNG, v2rayN или Happ.
 Нужно свежее приложение (ядро Xray 26.3.27 или новее).

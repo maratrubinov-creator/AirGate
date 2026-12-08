@@ -4,6 +4,9 @@ SITE_SUM=/etc/vpnpanel.site.sha256
 SITES=/var/www/vpnpanel-sites # свои сайты для дополнительных имён: папка по имени
 READY=/usr/local/share/vpnpanel
 
+# Сообщения на выбранном при установке языке: UI_LANG=en, иначе русский.
+t() { if [ "${UI_LANG:-ru}" = en ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+
 # Домены спрашиваются во время установки.
 clean_domain() { # ответ человека -> имя без https://, косой черты и заглавных букв
   local d="${1,,}"
@@ -15,11 +18,11 @@ resolve() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1; exit}'; }
 domain_problem() { # имя нужный-адрес-или-пусто занятые-имена... -> причина отказа или ничего
   local d="$1" ip="$2" got o
   shift 2
-  [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || { echo "это не похоже на домен (пример: vpn.example.com)"; return 0; }
-  for o; do [ "$d" != "$o" ] || { echo "нужны разные имена"; return 0; }; done
+  [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || { echo "$(t "это не похоже на домен (пример: vpn.example.com)" "this does not look like a domain (example: vpn.example.com)")"; return 0; }
+  for o; do [ "$d" != "$o" ] || { echo "$(t "нужны разные имена" "the names must be different")"; return 0; }; done
   got="$(resolve "$d")" || true
-  [ -n "$got" ] || { echo "домен $d не найден в DNS (проверьте A-запись)"; return 0; }
-  [ -z "$ip" ] || [ "$got" = "$ip" ] || echo "домен $d указывает на $got, а нужен $ip (без проксирования Cloudflare)"
+  [ -n "$got" ] || { echo "$(t "домен $d не найден в DNS (проверьте A-запись)" "$d is not found in DNS (check the A record)")"; return 0; }
+  [ -z "$ip" ] || [ "$got" = "$ip" ] || echo "$(t "домен $d указывает на $got, а нужен $ip (без проксирования Cloudflare)" "$d points to $got instead of $ip (no Cloudflare proxying)")"
 }
 ask_domain() { # переменная вопрос нужный-адрес можно-пропустить занятые-имена...
   local var="$1" question="$2" ip="$3" optional="$4" answer why
@@ -50,7 +53,7 @@ install_ready() { # откуда
 install_site() {
   if [ -f "$SITE/index.html" ] && ! grep -q "A small personal page" "$SITE/index.html"; then
     if [ ! -f "$SITE_SUM" ] || ! (cd "$SITE" && sha256sum --quiet -c "$SITE_SUM" >/dev/null 2>&1); then
-      echo "Сайт изменён вами, оставляю как есть."
+      echo "$(t "Сайт изменён вами, оставляю как есть." "You have changed the website, leaving it as it is.")"
       return 0
     fi
   fi
@@ -164,7 +167,7 @@ install_hysteria_binary() { # папка репозитория
   have="$(/usr/local/bin/hysteria version 2>/dev/null | awk '$1=="Version:" {print $2}')" || true
   if [ -n "$have" ] && at_least "$have" "$HY2_VERSION"; then return 0; fi
   if [ -f "$1/hysteria-linux-amd64" ]; then
-    echo "Ставлю Hysteria из файла рядом со скриптом"
+    echo "$(t "Ставлю Hysteria из файла рядом со скриптом" "Installing Hysteria from the file next to the script")"
     install -m 0755 "$1/hysteria-linux-amd64" /usr/local/bin/hysteria
     return 0
   fi
@@ -278,7 +281,7 @@ Persistent=true
 WantedBy=timers.target
 UNIT
   printf 'net.core.rmem_max=16777216\nnet.core.wmem_max=16777216\n' >/etc/sysctl.d/90-vpnpanel.conf
-  sysctl -q -p /etc/sysctl.d/90-vpnpanel.conf || echo "Буферы UDP изменить не удалось, продолжаю."
+  sysctl -q -p /etc/sysctl.d/90-vpnpanel.conf || echo "$(t "Буферы UDP изменить не удалось, продолжаю." "Could not change the UDP buffers, continuing.")"
   systemctl daemon-reload
   /usr/local/sbin/vpnpanel-cert "$1"
   systemctl enable --now vpnpanel-cert.timer >/dev/null 2>&1

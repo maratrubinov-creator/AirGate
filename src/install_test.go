@@ -27,6 +27,10 @@ echo "=$WEB="`)
 			t.Fatalf("no %q in %q", want, out)
 		}
 	}
+	t.Setenv("UI_LANG", "en")
+	if out := bash("bad\n\n"); !strings.Contains(out, "does not look like") {
+		t.Fatalf("english: %q", out)
+	}
 	if out := bash("\n"); !strings.Contains(out, "==") {
 		t.Fatalf("skipping: %q", out)
 	}

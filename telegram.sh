@@ -12,13 +12,13 @@ MARKER=/etc/vpnpanel.telegram
 TELEMT_VERSION=3.5.16
 . "$HERE/lib.sh"
 
-die() { echo "ОШИБКА: $*" >&2; exit 1; }
+die() { echo "$(t ОШИБКА ERROR): $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
-panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" /usr/local/bin/vpnpanel "$@"; }
+panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" UI_LANG="${UI_LANG:-ru}" /usr/local/bin/vpnpanel "$@"; }
 
-[ "$(id -u)" = 0 ] || die "запустите от root или через sudo"
-[ -e /etc/vpnpanel.installed ] && [ -f "$DATA/data.json" ] || die "панель не установлена, используйте install.sh"
-panel telegram >/dev/null 2>&1 || die "панель старой версии, сначала запустите update.sh"
+[ "$(id -u)" = 0 ] || die "$(t "запустите от root или через sudo" "run as root or with sudo")"
+[ -e /etc/vpnpanel.installed ] && [ -f "$DATA/data.json" ] || die "$(t "панель не установлена, используйте install.sh" "the panel is not installed, use install.sh")"
+panel telegram >/dev/null 2>&1 || die "$(t "панель старой версии, сначала запустите update.sh" "the panel is outdated, run update.sh first")"
 
 INFO="$(panel info)"
 DOMAIN="$(sed -E 's#.*https://([^/]+)/.*#\1#' <<<"$INFO")"
@@ -29,8 +29,8 @@ read -r OLD_WEB OLD_TLS OLD_IP <<<"$(panel telegram)" || true
 page() { curl -fsS -m 10 -o /dev/null --resolve "$1:443:127.0.0.1" "https://$1/"; }
 
 if [ "${1:-}" = off ] && [ $# = 1 ]; then
-  [ -n "$OLD_WEB" ] || die "прокси Telegram и так выключены"
-  step "Выключаю прокси Telegram"
+  [ -n "$OLD_WEB" ] || die "$(t "прокси Telegram и так выключены" "the Telegram proxies are already off")"
+  step "$(t "Выключаю прокси Telegram" "Turning the Telegram proxies off")"
   systemctl stop vpnpanel
   systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
@@ -40,27 +40,27 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   rm -f "$DATA/telemt.toml"
   sleep 3
   panel selftest
-  echo; echo "ГОТОВО. Прокси Telegram выключены, порт 443 снова у Xray."
+  echo; echo "$(t "ГОТОВО. Прокси Telegram выключены, порт 443 снова у Xray." "DONE. The Telegram proxies are off, port 443 is back with Xray.")"
   exit 0
 fi
 
-[ $# = 2 ] || die "использование: bash telegram.sh web.домен tls.домен  |  bash telegram.sh off"
+[ $# = 2 ] || die "$(t "использование: bash telegram.sh web.домен tls.домен  |  bash telegram.sh off" "usage: bash telegram.sh web.domain tls.domain  |  bash telegram.sh off")"
 WEB="$1" TLS="$2"
-cmp -s "$HERE/vpnpanel" /usr/local/bin/vpnpanel || die "панель старой версии, сначала запустите update.sh"
-[ -z "$OLD_WEB" ] || die "прокси уже включены ($OLD_WEB, $OLD_TLS); сначала bash telegram.sh off"
+cmp -s "$HERE/vpnpanel" /usr/local/bin/vpnpanel || die "$(t "панель старой версии, сначала запустите update.sh" "the panel is outdated, run update.sh first")"
+[ -z "$OLD_WEB" ] || die "$(t "прокси уже включены ($OLD_WEB, $OLD_TLS); сначала bash telegram.sh off" "the proxies are already on ($OLD_WEB, $OLD_TLS); run bash telegram.sh off first")"
 for d in "$WEB" "$TLS"; do
-  [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || die "имя $d: нужны строчные латинские буквы"
+  [[ "$d" =~ ^[a-z0-9.-]+\.[a-z0-9-]+$ ]] || die "$(t "имя $d: нужны строчные латинские буквы" "name $d: lowercase Latin letters are required")"
 done
-[ "$WEB" != "$TLS" ] && [ "$WEB" != "$DOMAIN" ] && [ "$TLS" != "$DOMAIN" ] || die "нужны три разных имени"
+[ "$WEB" != "$TLS" ] && [ "$WEB" != "$DOMAIN" ] && [ "$TLS" != "$DOMAIN" ] || die "$(t "нужны три разных имени" "three different names are required")"
 IP="$(getent ahostsv4 "$DOMAIN" | awk '{print $1; exit}')" || true
-[ -n "$IP" ] || die "не удалось узнать адрес $DOMAIN"
+[ -n "$IP" ] || die "$(t "не удалось узнать адрес $DOMAIN" "could not resolve $DOMAIN")"
 for d in "$WEB" "$TLS"; do
   got="$(getent ahostsv4 "$d" | awk '{print $1; exit}')" || true
-  [ "$got" = "$IP" ] || die "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)"
+  [ "$got" = "$IP" ] || die "$(t "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)" "$d must point to $IP but points to '${got:-nowhere}' (check the A record, no Cloudflare proxying)")"
 done
-if [ ! -e "$MARKER" ] && command -v nginx >/dev/null; then die "nginx уже установлен не этим скриптом"; fi
+if [ ! -e "$MARKER" ] && command -v nginx >/dev/null; then die "$(t "nginx уже установлен не этим скриптом" "nginx was installed by something else")"; fi
 for p in 7444 8445 8446 18080; do
-  [ -z "$(ss -Htln "sport = :$p")" ] || die "порт $p занят (ss -tlnp)"
+  [ -z "$(ss -Htln "sport = :$p")" ] || die "$(t "порт $p занят (ss -tlnp)" "port $p is busy (ss -tlnp)")"
 done
 
 step "telemt $TELEMT_VERSION"
@@ -194,21 +194,21 @@ cp -a "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
 rollback() {
   trap - ERR
   set +e
-  echo; echo "Не получилось. Журнал telemt:"
+  echo; echo "$(t "Не получилось. Журнал telemt:" "It failed. telemt log:")"
   journalctl -u vpnpanel-telemt -n 25 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
-  echo "Возвращаю как было..."
+  echo "$(t "Возвращаю как было..." "Restoring the previous state...")"
   systemctl stop vpnpanel
   systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
   restore_data "$BACKUP" "$DATA"
   rm -f "$DATA/telemt.toml"
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
   systemctl restart caddy vpnpanel-xray vpnpanel
-  echo "Возвращено. VPN работает по-прежнему. Пришлите вывод выше."
+  echo "$(t "Возвращено. VPN работает по-прежнему. Пришлите вывод выше." "Restored. The VPN works as before. Send the output above.")"
   exit 1
 }
 trap rollback ERR
 
-step "Сертификаты для $WEB и $TLS (до 2 минут)"
+step "$(t "Сертификаты для $WEB и $TLS (до 2 минут)" "Certificates for $WEB and $TLS (up to 2 minutes)")"
 write_caddyfile "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS"
 systemctl restart caddy
 for d in "$WEB" "$TLS"; do
@@ -218,7 +218,7 @@ for d in "$WEB" "$TLS"; do
     if curl -sS -m 5 -o /dev/null --resolve "$d:8444:127.0.0.1" "https://$d:8444/" 2>/dev/null; then ok=1; break; fi
     sleep 2
   done
-  [ -n "$ok" ] || { echo "Нет сертификата для $d. Проверьте A-запись и порт 80."; false; }
+  [ -n "$ok" ] || { echo "$(t "Нет сертификата для $d. Проверьте A-запись и порт 80." "No certificate for $d. Check the A record and port 80.")"; false; }
 done
 
 /usr/local/sbin/vpnpanel-tg-cert "$WEB"
@@ -292,7 +292,7 @@ NGINX
 nginx -t -q -c "$BACKUP/nginx.conf"
 cp "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
 
-step "Переключаю порт 443 (VPN прервётся на несколько секунд)"
+step "$(t "Переключаю порт 443 (VPN прервётся на несколько секунд)" "Switching port 443 (the VPN drops for a few seconds)")"
 systemctl stop vpnpanel
 panel telegram "$WEB" "$TLS" "$IP"
 systemctl restart vpnpanel-xray
@@ -301,7 +301,7 @@ systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx
 systemctl enable --now vpnpanel-tg-cert.timer >/dev/null 2>&1
 systemctl start vpnpanel
 
-step "Проверка"
+step "$(t "Проверка" "Checking")"
 # telemt открывает порты не сразу, поэтому каждый порт ждём до минуты.
 # Если служба за это время остановилась, дальше не ждём.
 wait_port() { # порт
@@ -310,28 +310,28 @@ wait_port() { # порт
     [ -z "$(ss -Htln "sport = :$1")" ] || return 0
     for svc in vpnpanel-telemt nginx; do
       if systemctl is-failed --quiet "$svc"; then
-        echo "служба $svc остановилась:"
+        echo "$(t "служба $svc остановилась:" "service $svc stopped:")"
         journalctl -u "$svc" -n 20 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
         return 1
       fi
     done
     sleep 2
   done
-  echo "никто не слушает порт $1 (ждали 60 секунд)"
+  echo "$(t "никто не слушает порт $1 (ждали 60 секунд)" "nothing listens on port $1 (waited 60 seconds)")"
   return 1
 }
 for p in 443 7444 8445 8446 18080; do wait_port "$p"; done
 systemctl is-active --quiet vpnpanel-telemt
 systemctl is-active --quiet nginx
 for _ in $(seq 15); do page "$WEB" 2>/dev/null && break; sleep 2; done
-page "$WEB"; echo "  $WEB: сайт отвечает (nginx -> telemt)"
+page "$WEB"; echo "$(t "  $WEB: сайт отвечает (nginx -> telemt)" "  $WEB: the site answers (nginx -> telemt)")"
 for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
-page "$TLS"; echo "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)"
+page "$TLS"; echo "$(t "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)" "  $TLS: the site answers (nginx -> telemt -> Caddy)")"
 panel selftest
 
 trap - ERR
 echo
-echo "ГОТОВО. Ссылки для Telegram: панель -> Устройства -> нужное устройство."
-echo "Подключение самого Telegram эта проверка не делает: проверьте ссылки с телефона."
-echo "Копия прежних настроек (в ней ключи): $BACKUP"
-prune_backups || echo "старые копии удалить не удалось"
+echo "$(t "ГОТОВО. Ссылки для Telegram: панель -> Пользователи -> нужный пользователь." "DONE. Telegram links: panel -> Users tab -> the user (the panel is in Russian).")"
+echo "$(t "Подключение самого Telegram эта проверка не делает: проверьте ссылки с телефона." "This check does not connect Telegram itself: try the links on a phone.")"
+echo "$(t "Копия прежних настроек (в ней ключи)" "Copy of the previous settings (contains keys)"): $BACKUP"
+prune_backups || echo "$(t "старые копии удалить не удалось" "could not delete old copies")"
