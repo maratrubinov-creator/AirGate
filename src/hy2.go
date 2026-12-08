@@ -13,8 +13,9 @@ import (
 )
 
 var (
-	certDir = "/var/lib/vpnpanel-cert"
-	siteDir = "/var/www/vpnpanel-site"
+	certDir  = "/var/lib/vpnpanel-cert"
+	siteDir  = "/var/www/vpnpanel-site"
+	sitesDir = "/var/www/vpnpanel-sites" // own sites of the extra names (sites.sh)
 )
 
 func hy2Bin() string {

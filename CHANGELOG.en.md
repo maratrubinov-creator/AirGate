@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.36
+- Three ready-made sites and a `sites.sh` script that gives every domain its own.
+
 ## 0.35
 - Site generator: 10 layouts, 6 kinds of drawings; palette, fonts, class and file names are new every time.
 - Preview and “another variant” before publishing. The site has no scripts and asks search engines to stay away.
