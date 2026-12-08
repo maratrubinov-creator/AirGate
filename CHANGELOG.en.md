@@ -6,6 +6,7 @@ Changes from 7–8 December 2026.
 
 ## Beta 20
 - Fixed centring on wide screens: the sign-in page and the panel content; removed the needless scrollbar on sign-in.
+- The add-user form is as wide as the list.
 - Update: `update.sh` is enough.
 
 ## Beta 19
