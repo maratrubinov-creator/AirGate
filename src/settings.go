@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var (
@@ -90,6 +91,57 @@ func readTask() task {
 	}
 	state, name, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
 	return task{state, name, tail(filepath.Join(taskDir, "log"))}
+}
+
+// Step is the latest stage the task has announced in its log.
+func (t task) Step() string {
+	step := ""
+	for _, l := range strings.Split(t.Log, "\n") {
+		if s, ok := strings.CutPrefix(l, "== "); ok {
+			step = s
+		} else if strings.HasPrefix(l, "перезапуск ") || strings.HasPrefix(strings.TrimSpace(l), "профиль ") {
+			step = strings.TrimSpace(l)
+		}
+	}
+	return step
+}
+
+// Maintaining tells whether the overlay should follow the task.
+func (t task) Maintaining() bool { return t.Running() && strings.HasPrefix(t.Name, "maintain ") }
+
+// maintain asks the helper for a task. Everything but looking needs a confirmation.
+func (s *server) maintain(do, sure string) error {
+	switch {
+	case do == "check" || do == "key":
+	case slices.Contains([]string{"modules", "system", "panel", "restart"}, do) && sure == "yes":
+	default:
+		return errors.New("действие не подтверждено")
+	}
+	at := time.Now()
+	if err := request(s.dir, "maintain", do); err != nil {
+		return err
+	}
+	s.wanted, s.wantedAt = task{State: "running", Name: "maintain " + do}, at
+	return nil
+}
+
+// taskNow is the helper's last report. Until it speaks of the task just
+// requested, that task counts as running: the old report is not its result.
+func (s *server) taskNow(now time.Time) task {
+	t := readTask()
+	if s.wantedAt.IsZero() {
+		return t
+	}
+	st, err := os.Stat(filepath.Join(taskDir, "result"))
+	if err == nil && st.ModTime().After(s.wantedAt.Add(-time.Second)) && t.Name == s.wanted.Name {
+		s.wantedAt = time.Time{}
+		return t
+	}
+	if now.Sub(s.wantedAt) > 30*time.Second {
+		s.wantedAt = time.Time{}
+		return task{State: "error", Name: s.wanted.Name, Log: "помощник на сервере не отвечает"}
+	}
+	return s.wanted
 }
 
 // request leaves one line for the root helper, which accepts a fixed set of commands.

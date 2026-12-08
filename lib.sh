@@ -500,13 +500,16 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 # Задача, прерванная перезагрузкой, не должна вечно числиться выполняющейся.
-ExecStartPre=-/bin/rm -f /var/lib/vpnpanel-task/result
+ExecStartPre=-/bin/sh -c '[ "$$(systemctl show -p ActiveState --value vpnpanel-task.service)" = activating ] || rm -f /var/lib/vpnpanel-task/result'
 ExecStart=/usr/local/sbin/vpnpanel-net
 
 [Install]
 WantedBy=multi-user.target
 UNIT
-  rm -f /var/lib/vpnpanel-task/result
+  # Идущую задачу (обновление из панели) не трогаем.
+  if [ "$(systemctl show -p ActiveState --value vpnpanel-task.service 2>/dev/null)" != activating ]; then
+    rm -f /var/lib/vpnpanel-task/result
+  fi
   setup_reload
   # Панель меняет сайт сама.
   chown -R vpnpanel:vpnpanel "$SITE"

@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 29
+- Version checks, updates and restarts run under an overlay with a spinner, the current step and the outcome.
+- The result of an earlier task is no longer shown in place of the one just started.
+
 ## Beta 28
 - Settings now explain under the Restart and VPN off buttons what each of them does.
 
