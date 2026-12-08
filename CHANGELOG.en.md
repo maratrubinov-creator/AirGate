@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 20
+- Fixed centring on wide screens: the sign-in page and the panel content; removed the needless scrollbar on sign-in.
+- Update: `update.sh` is enough.
+
 ## Beta 19
 - Switches move at once and are applied in the background; several quick clicks cause one restart.
 - Consistent protocol names: in the panel, in the self-test and in apps after a subscription refresh.
