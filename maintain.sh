@@ -1,0 +1,246 @@
+#!/usr/bin/env bash
+# Задачи со страницы «Настройки». Запускает root-помощник панели:
+#   check    узнать свежие версии
+#   key      создать ключ для чтения репозитория панели
+#   modules  обновить Xray, Hysteria 2 и telemt, при сбое вернуть прежние
+#   system   обновить Caddy и nginx из репозитория системы
+#   panel    обновить панель из репозитория (update.sh сам откатывается)
+#   restart  перезапустить службы VPN и панели
+set -Eeuo pipefail
+
+DATA=${DATA:-/var/lib/vpnpanel}
+OUT=${OUT:-/var/lib/vpnpanel-task}
+BIN=${BIN:-/usr/local/bin}
+ASSET=${ASSET:-/usr/local/share/xray}
+KEYDIR=${KEYDIR:-/etc/vpnpanel-deploy}
+SRC=${SRC:-/var/lib/vpnpanel-src}
+GITHUB=${GITHUB:-https://github.com}
+REPO=${REPO:-git@github.com:maratrubinov-creator/vpnpanel.git}
+# Ключ сервера GitHub из их документации: подмена сервера не пройдёт.
+GITHUB_HOSTKEY="github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+MODULES="xray hysteria telemt"
+
+panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" "$BIN/vpnpanel" "$@"; }
+fetch() { curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 -m 300 -o "$1" "$2"; }
+
+repo_of() {
+  case "$1" in
+    xray) echo XTLS/Xray-core ;;
+    hysteria) echo apernet/hysteria ;;
+    telemt) echo telemt/telemt ;;
+  esac
+}
+
+# Номер последнего выпуска без предварительных, из переадресации GitHub.
+latest() {
+  local url tag
+  url="$(curl -fsS --retry 3 --connect-timeout 15 -m 30 -o /dev/null -w '%{redirect_url}' "$GITHUB/$(repo_of "$1")/releases/latest")" || return 1
+  tag="${url##*/tag/}"
+  tag="${tag//%2F//}"
+  tag="${tag##*/}"
+  tag="${tag#v}"
+  [[ "$tag" =~ ^[0-9]+(\.[0-9]+)+$ ]] || return 1
+  echo "$tag"
+}
+
+installed() {
+  case "$1" in
+    xray) "$BIN/xray" version 2>/dev/null | awk 'NR==1 {print $2}' ;;
+    hysteria) "$BIN/hysteria" version 2>/dev/null | awk '$1=="Version:" {sub(/^v/, "", $2); print $2}' ;;
+    telemt) "$BIN/telemt" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1' ;;
+  esac
+}
+
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; }
+
+# download модуль версия папка: кладёт проверенный по контрольной сумме файл в папка/new.
+download() {
+  local m="$1" v="$2" t="$3" url want f
+  url="$GITHUB/$(repo_of "$m")/releases/download"
+  case "$m" in
+    xray)
+      f=Xray-linux-64.zip
+      fetch "$t/$f" "$url/v$v/$f" && fetch "$t/$f.dgst" "$url/v$v/$f.dgst" || return 1
+      want="$(awk 'toupper($1) ~ /^(SHA2-256|SHA256)=/ {print $NF}' "$t/$f.dgst")" ;;
+    hysteria)
+      f=hysteria-linux-amd64
+      fetch "$t/$f" "$url/app%2Fv$v/$f" && fetch "$t/hashes.txt" "$url/app%2Fv$v/hashes.txt" || return 1
+      want="$(awk '$2 ~ /(^|\/)hysteria-linux-amd64$/ {print $1}' "$t/hashes.txt")" ;;
+    telemt)
+      f=telemt-x86_64-linux-gnu.tar.gz
+      fetch "$t/$f" "$url/$v/$f" && fetch "$t/$f.sha256" "$url/$v/$f.sha256" || return 1
+      want="$(awk 'NR==1 {print $1}' "$t/$f.sha256")" ;;
+  esac
+  [[ "$want" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "в выпуске нет контрольной суммы"; return 1; }
+  echo "$want  $t/$f" | sha256sum --quiet -c - || return 1
+  case "$m" in
+    xray) unzip -q -o "$t/$f" xray -d "$t" && mv "$t/xray" "$t/new" ;;
+    hysteria) mv "$t/$f" "$t/new" ;;
+    telemt) tar -xzf "$t/$f" -C "$t" telemt && mv "$t/telemt" "$t/new" ;;
+  esac || return 1
+  chmod 0755 "$t" "$t/new"
+}
+
+unit_of() {
+  case "$1" in
+    xray) echo vpnpanel-xray ;;
+    hysteria) echo vpnpanel-hy2 ;;
+    telemt) echo vpnpanel-telemt ;;
+  esac
+}
+
+# Перезапускает службу модуля и проверяет, что она работает.
+apply() {
+  local m="$1" unit
+  unit="$(unit_of "$m")"
+  systemctl restart "$unit" || return 1
+  sleep 3
+  systemctl is-active --quiet "$unit" || return 1
+  if [ "$m" != telemt ]; then panel selftest || return 1; fi
+}
+
+update_module() {
+  local m="$1" v="$2" t running=0
+  t="$(mktemp -d)"
+  download "$m" "$v" "$t" || { echo "$m: не удалось скачать $v"; rm -rf "$t"; return 1; }
+  if [ "$m" = xray ]; then
+    runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" "$t/new" run -test -c "$DATA/xray.json" >/dev/null ||
+      { echo "xray $v не принимает нынешние настройки, оставляю прежний"; rm -rf "$t"; return 1; }
+  fi
+  if systemctl is-active --quiet "$(unit_of "$m")"; then running=1; fi
+  cp -p "$BIN/$m" "$t/old" && install -m 0755 "$t/new" "$BIN/$m" || { rm -rf "$t"; return 1; }
+  if [ "$running" = 1 ] && ! apply "$m"; then
+    echo "$m $v не заработал, возвращаю прежний"
+    install -m 0755 "$t/old" "$BIN/$m"
+    apply "$m" || echo "ВНИМАНИЕ: прежний $m тоже не прошёл проверку"
+    rm -rf "$t"
+    return 1
+  fi
+  echo "$m обновлён до $v"
+  rm -rf "$t"
+}
+
+do_modules() {
+  local m have want failed=0
+  for m in $MODULES; do
+    [ -x "$BIN/$m" ] || continue
+    have="$(installed "$m")" || have=""
+    want="$(latest "$m")" || { echo "$m: не удалось узнать свежую версию"; failed=1; continue; }
+    if [ -z "$have" ] || ! newer "$want" "$have"; then
+      echo "$m $have: обновление не нужно"
+      continue
+    fi
+    echo "== $m $have -> $want"
+    update_module "$m" "$want" || failed=1
+  done
+  return "$failed"
+}
+
+# Пакеты, которые панель обновляет: nginx только пока им пользуются прокси Telegram.
+packages() {
+  echo caddy
+  if systemctl is-enabled --quiet nginx 2>/dev/null; then echo nginx; fi
+}
+
+repo_release() { sed -n 's/^## Бета \([0-9][0-9]*\).*/\1/p' "$SRC/CHANGELOG.md" | awk 'NR==1'; }
+
+fetch_panel() {
+  [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
+  command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
+  echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
+  rm -rf "$SRC"
+  GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20" \
+    git clone -q --depth 1 --branch main "$REPO" "$SRC"
+}
+
+publish() { # файл имя: кладёт файл туда, где его читает панель
+  chgrp vpnpanel "$1" && chmod 0640 "$1" && mv "$1" "$OUT/$2"
+}
+
+do_check() {
+  local m p v have cand tmp
+  apt-get update -qq || echo "список пакетов системы обновить не удалось"
+  tmp="$(mktemp "$OUT/.versions.XXXXXX")"
+  echo "checked $(date +%s)" >>"$tmp"
+  for m in $MODULES; do
+    [ -x "$BIN/$m" ] || continue
+    v="$(latest "$m")" || { v=-; echo "$m: не удалось узнать свежую версию"; }
+    echo "$m $v" >>"$tmp"
+  done
+  for p in $(packages); do
+    have="$(LC_ALL=C apt-cache policy "$p" | awk '$1=="Installed:" {print $2}')"
+    cand="$(LC_ALL=C apt-cache policy "$p" | awk '$1=="Candidate:" {print $2}')"
+    echo "$p ${have:--} ${cand:--}" >>"$tmp"
+  done
+  v=-
+  if [ -f "$KEYDIR/key" ]; then
+    if fetch_panel; then v="$(repo_release)"; else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
+    rm -rf "$SRC"
+  fi
+  echo "panel ${v:--}" >>"$tmp"
+  publish "$tmp" versions
+  echo "Версии проверены"
+}
+
+do_key() {
+  local tmp
+  install -d -m 0700 "$KEYDIR"
+  [ -f "$KEYDIR/key" ] || ssh-keygen -q -t ed25519 -N '' -C vpnpanel-readonly -f "$KEYDIR/key"
+  tmp="$(mktemp "$OUT/.key.XXXXXX")"
+  cat "$KEYDIR/key.pub" >"$tmp"
+  publish "$tmp" deploy.pub
+  echo "Ключ готов. Добавьте его на GitHub как Deploy key без права записи."
+}
+
+do_system() {
+  local pkgs
+  apt-get update -qq
+  mapfile -t pkgs < <(packages)
+  DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -qq \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${pkgs[@]}"
+  caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
+  systemctl restart caddy
+  if systemctl is-enabled --quiet nginx 2>/dev/null; then
+    nginx -t -q
+    systemctl restart nginx
+  fi
+  sleep 3
+  panel selftest
+  do_check
+}
+
+do_panel() {
+  local have new
+  fetch_panel
+  have="$("$BIN/vpnpanel" version)"
+  new="$(repo_release)"
+  if [ -z "$new" ] || [ "$new" -le "$have" ]; then
+    echo "Новой версии панели нет (сейчас бета $have)"
+    rm -rf "$SRC"
+    return 0
+  fi
+  echo "== Бета $have -> бета $new"
+  bash "$SRC/update.sh"
+  rm -rf "$SRC"
+}
+
+do_restart() {
+  local u failed=0
+  for u in vpnpanel-xray vpnpanel-hy2 vpnpanel-awg vpnpanel-telemt nginx caddy vpnpanel; do
+    systemctl is-enabled --quiet "$u" 2>/dev/null || continue
+    echo "перезапуск $u"
+    systemctl restart "$u" || { echo "$u не запустился"; failed=1; }
+  done
+  sleep 3
+  panel selftest || failed=1
+  return "$failed"
+}
+
+# Тесты подключают файл ради функций.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  case "${1:-}" in
+    check | key | modules | system | panel | restart) "do_$1" ;;
+    *) echo "использование: maintain.sh check|key|modules|system|panel|restart" >&2; exit 2 ;;
+  esac
+  exit
+fi

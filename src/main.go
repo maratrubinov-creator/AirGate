@@ -21,6 +21,10 @@ func main() {
 	if len(os.Args) > 2 {
 		arg = os.Args[2]
 	}
+	if cmd == "version" { // for maintain.sh
+		fmt.Println(release)
+		return
+	}
 	check := func(err error) {
 		if err != nil {
 			log.Fatal(err)

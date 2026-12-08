@@ -25,6 +25,7 @@ nft delete table inet vpnpanel 2>/dev/null
 rm -f /etc/systemd/system/vpnpanel-task.path /etc/systemd/system/vpnpanel-task.service /etc/systemd/system/vpnpanel-net.service
 rm -f /usr/local/sbin/vpnpanel-task /usr/local/sbin/vpnpanel-net
 rm -rf /usr/local/lib/vpnpanel /var/lib/vpnpanel-task /etc/systemd/system/vpnpanel.service.d
+rm -rf /etc/vpnpanel-deploy /var/lib/vpnpanel-src # ключ репозитория и скачанная копия
 systemctl daemon-reload
 if [ -x /usr/local/bin/xray ]; then
   t="$(mktemp)"

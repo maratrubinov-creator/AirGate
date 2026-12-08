@@ -88,11 +88,16 @@ CADDY
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
 }
 
+# Версия не ниже нужной: обновлённое из панели назад не откатывается.
+at_least() { [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1)" = "${2#v}" ]; }
+
 # Hysteria 2: официальный сервер, копия сертификата Caddy, службы, буферы UDP.
 HY2_VERSION=v2.14.0
 
 install_hysteria_binary() { # папка репозитория
-  if [ -x /usr/local/bin/hysteria ] && /usr/local/bin/hysteria version 2>/dev/null | grep -q "$HY2_VERSION"; then return 0; fi
+  local have
+  have="$(/usr/local/bin/hysteria version 2>/dev/null | awk '$1=="Version:" {print $2}')" || true
+  if [ -n "$have" ] && at_least "$have" "$HY2_VERSION"; then return 0; fi
   if [ -f "$1/hysteria-linux-amd64" ]; then
     echo "Ставлю Hysteria из файла рядом со скриптом"
     install -m 0755 "$1/hysteria-linux-amd64" /usr/local/bin/hysteria
@@ -261,7 +266,7 @@ setup_helper() { # папка репозитория
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"
     install -d -m 0755 "$LIBDIR"
-    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$LIBDIR/"
+    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$LIBDIR/"
     install -m 0644 "$1/lib.sh" "$LIBDIR/"
     cp -r "$1/site" "$LIBDIR/site"
     chmod -R u=rwX,go=rX "$LIBDIR/site"
@@ -270,6 +275,8 @@ setup_helper() { # папка репозитория
 
   cat >/usr/local/sbin/vpnpanel-task <<'SH'
 #!/bin/bash
+# Всё в функции: обновление панели переписывает этот файл во время работы.
+main() {
 set -u
 req=/var/lib/vpnpanel/task
 out=/var/lib/vpnpanel-task
@@ -284,6 +291,10 @@ case "$cmd" in
   net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
   awg) [ "$a" = install ] && [ -z "$b" ] && run=(/usr/local/sbin/vpnpanel-awg-setup) ;;
   web) [ -z "$a" ] && run=(systemctl restart caddy) ;;
+  maintain)
+    if [[ "$a" =~ ^(check|key|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
+      run=(bash /usr/local/lib/vpnpanel/maintain.sh "$a")
+    fi ;;
   telegram)
     if [ "$a" = off ] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/telegram.sh off)
@@ -292,7 +303,9 @@ case "$cmd" in
     fi ;;
 esac
 umask 027
-status() { echo "$1 $cmd" >"$out/result"; chgrp vpnpanel "$out/result"; }
+status() { echo "$1 $cmd${what:+ $what}" >"$out/result"; chgrp vpnpanel "$out/result"; }
+what=""
+if [ "$cmd" = maintain ]; then what="$a"; fi
 [ "${#run[@]}" -gt 0 ] || { echo "неизвестная заявка отклонена" >&2; exit 0; }
 : >"$out/log"; chgrp vpnpanel "$out/log"
 status running
@@ -302,6 +315,8 @@ if "${run[@]}" 2>&1 | sed -uE 's/[0-9a-f]{32,}/<скрыто>/g' >>"$out/log"; [
 else
   status error
 fi
+}
+main; exit
 SH
 
   cat >/usr/local/sbin/vpnpanel-net <<'SH'
