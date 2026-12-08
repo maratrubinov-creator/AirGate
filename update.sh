@@ -36,7 +36,7 @@ rollback() {
   set +e
   echo; echo "Обновление не удалось, возвращаю прежнюю версию..."
   install -m 0755 "$BACKUP/vpnpanel" /usr/local/bin/vpnpanel
-  cp -a "$BACKUP/data.json" "$BACKUP/xray.json" "$DATA/"
+  restore_data "$BACKUP" "$DATA"
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
   if [ -f "$BACKUP/site.sha256" ]; then cp -a "$BACKUP/site.sha256" "$SITE_SUM"; else rm -f "$SITE_SUM"; fi
@@ -80,3 +80,4 @@ echo
 echo "ГОТОВО. Ключи, пароль и адрес прежние."
 echo "Что нового: см. CHANGELOG.md"
 echo "Копия прежней версии (в ней секретные ключи): $BACKUP"
+prune_backups || echo "старые копии удалить не удалось"

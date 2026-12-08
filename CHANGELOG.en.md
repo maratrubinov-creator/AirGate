@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## 0.31
+- Rolling back a failed update no longer writes through links planted in the panel's folder.
+- Only the three latest backups of earlier versions, which hold keys, are kept; older ones are removed on update.
+- Settings are written to disk more safely; if the file is damaged, the copy made before the last change is used.
+
 ## 0.30
 - New version numbering: 0.*. The former betas 1–29 are now 0.1–0.29.
 
