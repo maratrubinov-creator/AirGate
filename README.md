@@ -85,7 +85,9 @@ UDP 443 должен быть открыт и в файрволе хостинг
 **1.** На сервере создайте ключ только для чтения этого репозитория:
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/vpnpanel -N ""
+mkdir -p -m 700 ~/.ssh
+[ -f ~/.ssh/vpnpanel ] || ssh-keygen -q -t ed25519 -f ~/.ssh/vpnpanel -N ""
+ssh-keygen -F github.com >/dev/null 2>&1 || echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
 cat ~/.ssh/vpnpanel.pub
 ```
 
@@ -94,13 +96,12 @@ cat ~/.ssh/vpnpanel.pub
 **3.** Установите. Скрипт спросит основной домен и, по желанию, два домена для прокси Telegram:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git
+sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
 sudo bash vpnpanel/install.sh
 ```
 
-При первом подключении сверьте отпечаток github.com с документацией GitHub.
-Сохраните адрес панели и пароль.
+Эти команды и установщик не задают вопросов на английском. Сохраните адрес панели и пароль.
 
 **4.** Откройте пользователя в панели и добавьте подписку в v2rayNG, v2rayN или Happ.
 Нужно свежее приложение (ядро Xray 26.3.27 или новее).

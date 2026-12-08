@@ -87,7 +87,9 @@ UDP 443 must also be open in the hosting firewall, as must any other UDP port ch
 **1.** On the server, create a read-only key for this repository:
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/vpnpanel -N ""
+mkdir -p -m 700 ~/.ssh
+[ -f ~/.ssh/vpnpanel ] || ssh-keygen -q -t ed25519 -f ~/.ssh/vpnpanel -N ""
+ssh-keygen -F github.com >/dev/null 2>&1 || echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
 cat ~/.ssh/vpnpanel.pub
 ```
 
@@ -96,12 +98,12 @@ cat ~/.ssh/vpnpanel.pub
 **3.** Install. The script asks for the main domain and, optionally, two domains for the Telegram proxies:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git
+sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
 sudo bash vpnpanel/install.sh
 ```
 
-On the first connection, compare the github.com fingerprint with GitHub's documentation.
+The GitHub host key is added in step 1, so ssh does not ask about it.
 Save the panel address and password.
 
 **4.** Open a user in the panel and add its subscription to v2rayNG, v2rayN or Happ.
