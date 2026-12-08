@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -37,7 +36,7 @@ func TestVersions(t *testing.T) {
 	if v := d.versions(); v.Modules || v.System || v.Panel || v.Checked != "" || len(v.List) != 4 {
 		t.Fatalf("%+v", v)
 	}
-	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\ncaddy 2.6.2-1 2.6.2-1\npanel 999\n"), 0o600)
+	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\ncaddy 2.6.2-1 2.6.2-1\npanel 999.0\n"), 0o600)
 	v := d.versions()
 	if !v.Modules || v.System || !v.Panel || v.Checked == "" || v.List[1].New() {
 		t.Fatalf("%+v", v)
@@ -50,9 +49,12 @@ func TestReleaseMatchesChangelog(t *testing.T) {
 		t.Skip(err)
 	}
 	out, _ := exec.Command("bash", "-c", `. ../maintain.sh; SRC=..; repo_release`).Output()
-	want := strconv.Itoa(release)
-	if got := strings.TrimSpace(string(out)); got != want || !strings.Contains(string(b), "## Бета "+want+"\n") {
+	if got := strings.TrimSpace(string(out)); got != release || !strings.Contains(string(b), "## "+release+"\n") {
 		t.Fatal("release", got)
+	}
+	// Panels up to beta 29 look for this line, hidden in a comment, to see an update.
+	if !strings.Contains(string(b), "\n## Бета 30\n") {
+		t.Fatal("old updaters would not see the new version")
 	}
 }
 
