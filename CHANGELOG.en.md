@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.59
+- Protocols tab: the type (TCP or UDP) and the port have their own columns.
+- The «reserve» note is gone from VLESS + XHTTP + TLS everywhere; apps rename the profile on the next subscription update.
+
 ## 0.58
 - Time zone setting. The last connection is no longer labelled UTC when it is local time.
 - Server tab: averages, peaks and the panel thread count are back; the swap card is always shown.

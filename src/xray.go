@@ -159,7 +159,7 @@ func renderXray(dir string, d *Data) error {
 
 type link struct{ Title, URL string }
 
-const reserveTitle = "VLESS XHTTP TLS (резерв)"
+const reserveTitle = "VLESS XHTTP TLS"
 
 func links(d *Data, x Device) []link {
 	mk := func(q url.Values, title string) link {

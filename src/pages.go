@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -67,12 +68,13 @@ type switchView struct {
 }
 
 // Short names, as shown in the list of users.
-var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "xhttptls": "Резерв", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
+var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "xhttptls": "VLESS XHTTP TLS", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
 type service struct {
 	ID, Name, About string
+	Net, Port       string // TCP or UDP and the number, in their own columns
 	On, OK, Absent  bool
 	Job             *task // its installation, running or failed
 }
@@ -110,7 +112,7 @@ func (d *Data) serverHas(p string) bool {
 
 func switches(d *Data, x Device) []switchView {
 	var out []switchView
-	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"}, {"xhttptls", "VLESS + XHTTP + TLS (резерв)"},
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"}, {"xhttptls", "VLESS + XHTTP + TLS"},
 		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Telegram web proxy"}} {
 		v := switchView{ID: p.id, Name: p.name, On: x.Allows(p.id), Usable: d.serverHas(p.id)}
 		if !v.Usable {
@@ -288,7 +290,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 			}
 			for _, l := range links(s.data, x) {
 				for id, tag := range protocolTags {
-					if tag == l.Title || id == "xhttptls" && l.Title == reserveTitle {
+					if tag == l.Title {
 						add(id, l)
 					}
 				}
@@ -322,30 +324,30 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	}
 	var services []service
 	if tab == "protocols" {
-		add := func(id, name, about string, running bool) {
+		add := func(id, name, about, network string, port int, running bool) {
 			on := s.data.Enabled(id)
-			services = append(services, service{ID: id, Name: name, About: about, On: on, OK: s.data.On(id) && running})
+			services = append(services, service{ID: id, Name: name, About: about, Net: network, Port: strconv.Itoa(port), On: on, OK: s.data.On(id) && running})
 		}
 		x := active("vpnpanel-xray")
-		add("xhttp", "VLESS + XHTTP + REALITY", "TCP 443", x)
-		add("vision", "VLESS + Vision + REALITY", "TCP 443", x)
-		add("xhttptls", "VLESS + XHTTP + TLS", "резерв · TCP 443", x && active("caddy"))
+		add("xhttp", "VLESS + XHTTP + REALITY", "", "TCP", portPublic, x)
+		add("vision", "VLESS + Vision + REALITY", "", "TCP", portPublic, x)
+		add("xhttptls", "VLESS + XHTTP + TLS", "", "TCP", portPublic, x && active("caddy"))
 		if hy2Ready() {
-			add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), active("vpnpanel-hy2"))
+			add("hy2", "Hysteria 2", "", "UDP", s.data.HyPort(), active("vpnpanel-hy2"))
 		} else {
 			services = append(services, service{ID: "hy2", Name: "Hysteria 2", Absent: true})
 		}
 		if s.data.AWG != nil && awgReady() {
 			_, e := os.Stat(filepath.Join(sysNet, awgIface))
-			add("awg", "AmneziaWG "+s.data.AWG.Version, fmt.Sprintf("UDP %d", s.data.AWG.Port), e == nil)
+			add("awg", "AmneziaWG "+s.data.AWG.Version, "", "UDP", s.data.AWG.Port, e == nil)
 		} else {
 			services = append(services, service{ID: "awg", Name: "AmneziaWG", Absent: true})
 		}
 		if s.data.tgOn() {
 			t := active("vpnpanel-telemt") && active("nginx")
-			add("tgweb", "Telegram web proxy", s.data.TgWeb+", TCP 443", t)
+			add("tgweb", "Telegram web proxy", s.data.TgWeb, "TCP", portPublic, t)
 			if mtproto && s.data.TgTLS != "" {
-				add("tgtls", "MTProto Fake TLS", s.data.TgTLS+", TCP 443", t)
+				add("tgtls", "MTProto Fake TLS", s.data.TgTLS, "TCP", portPublic, t)
 			}
 		} else {
 			services = append(services, service{ID: "tg", Name: "Прокси для Telegram", Absent: true})
