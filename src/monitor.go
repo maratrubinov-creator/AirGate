@@ -20,21 +20,25 @@ const (
 	sampleEvery = 2 * time.Second
 	samplesKept = 12 * 60 * 60 / 2
 	maxPoints   = 120 // per chart, however long the period
-	slowEvery   = 5   // samples between readings of Xray's state and the addresses
+	slowEvery   = 5   // samples between readings of the services and the addresses
 )
 
 // The measured values, in the order of a sample.
-var metricNames = [...]string{"cpu", "ram", "swap", "disk", "rx", "tx", "tcp", "udp"}
+var metricNames = [...]string{"cpu", "ram", "swap", "disk", "rx", "tx", "vless", "hy2", "awg"}
+
+// The services shown on the Server tab.
+var unitNames = []string{"vpnpanel-xray", "vpnpanel-hy2", "vpnpanel-awg", "vpnpanel-telemt", "nginx", "caddy"}
 
 const (
-	mCPU  = iota // percent
-	mRAM         // percent
-	mSwap        // percent
-	mDisk        // percent
-	mRx          // bytes per second
-	mTx          // bytes per second
-	mTCP         // established connections
-	mUDP         // open sockets
+	mCPU   = iota // percent
+	mRAM          // percent
+	mSwap         // percent
+	mDisk         // percent
+	mRx           // bytes per second
+	mTx           // bytes per second
+	mVLESS        // VPN connections
+	mHy2
+	mAWG
 )
 
 type sample [len(metricNames)]float64
@@ -64,12 +68,22 @@ type stats struct {
 	RxTotal   uint64             `json:"rx_total"` // since the system started
 	TxTotal   uint64             `json:"tx_total"`
 	Uptime    uint64             `json:"uptime"` // seconds
-	XrayUp    uint64             `json:"xray_up"`
+	Modules   []module           `json:"modules"`
+	TCP       uint64             `json:"tcp"` // established, the whole server
+	UDP       uint64             `json:"udp"` // open ports
 	PanelUp   uint64             `json:"panel_up"`
 	PanelMem  uint64             `json:"panel_mem"`
 	PanelThr  uint64             `json:"panel_threads"`
 	IP4       []string           `json:"ip4"`
 	IP6       []string           `json:"ip6"`
+	units     map[string]unit
+}
+
+// unit is what systemd says about a service.
+type unit struct {
+	Active bool
+	Since  float64 // seconds after boot
+	Mem    uint64
 }
 
 type counters struct {
@@ -78,20 +92,21 @@ type counters struct {
 }
 
 type monitor struct {
-	mu          sync.Mutex
-	proc        string
-	started     time.Time
-	prev        counters
-	history     []sample
-	taken       int // samples ever, so that chart buckets do not shift
-	st          stats
-	xraySince   float64 // seconds after boot; 0 means Xray is not running
-	addresses   func(proc string) (ip4, ip6 []string)
-	xrayStarted func() float64
+	mu        sync.Mutex
+	proc      string
+	started   time.Time
+	prev      counters
+	history   []sample
+	taken     int // samples ever, so that chart buckets do not shift
+	st        stats
+	units     map[string]unit
+	vpn       online // VPN connections, as last collected
+	addresses func(proc string) (ip4, ip6 []string)
+	services  func() map[string]unit
 }
 
 func newMonitor() *monitor {
-	mon := &monitor{proc: "/proc", started: time.Now(), addresses: addresses, xrayStarted: xrayStarted}
+	mon := &monitor{proc: "/proc", started: time.Now(), addresses: addresses, services: services}
 	mon.st.Cores, mon.st.Threads, mon.st.MHz = processor(mon.proc)
 	return mon
 }
@@ -110,38 +125,53 @@ func (mon *monitor) run() {
 
 // look reads what changes rarely or costs a process to ask.
 func (mon *monitor) look() {
-	since := mon.xrayStarted()
+	units := mon.services()
 	ip4, ip6 := mon.addresses(mon.proc)
 	mon.mu.Lock()
 	defer mon.mu.Unlock()
-	mon.xraySince, mon.st.IP4, mon.st.IP6 = since, ip4, ip6
+	mon.units, mon.st.IP4, mon.st.IP6 = units, ip4, ip6
 }
 
-// xrayStarted asks systemd when the service became active, in seconds after boot.
-func xrayStarted() float64 {
-	out, err := exec.Command("systemctl", "show", "vpnpanel-xray", "-p", "ActiveState", "-p", "ActiveEnterTimestampMonotonic").Output()
+// services asks systemd about all of them at once.
+func services() map[string]unit {
+	args := []string{"show", "-p", "Id", "-p", "ActiveState", "-p", "ActiveEnterTimestampMonotonic", "-p", "MemoryCurrent"}
+	out, err := exec.Command("systemctl", append(args, unitNames...)...).Output()
 	if err != nil {
-		return 0
+		return nil
 	}
-	return parseStarted(string(out))
+	return parseUnits(string(out))
 }
 
-func parseStarted(out string) float64 {
-	var active bool
-	var since float64
-	for _, l := range strings.Split(out, "\n") {
-		k, v, _ := strings.Cut(strings.TrimSpace(l), "=")
-		switch k {
-		case "ActiveState":
-			active = v == "active"
-		case "ActiveEnterTimestampMonotonic":
-			since = float64(num(v)) / 1e6
+// parseUnits reads the blocks of "systemctl show", one per unit.
+func parseUnits(out string) map[string]unit {
+	units := map[string]unit{}
+	for _, block := range strings.Split(out, "\n\n") {
+		var id string
+		var u unit
+		for _, l := range strings.Split(block, "\n") {
+			k, v, _ := strings.Cut(strings.TrimSpace(l), "=")
+			switch k {
+			case "Id":
+				id = strings.TrimSuffix(v, ".service")
+			case "ActiveState":
+				u.Active = v == "active"
+			case "ActiveEnterTimestampMonotonic":
+				u.Since = float64(num(v)) / 1e6
+			case "MemoryCurrent": // "[not set]" reads as 0
+				u.Mem = num(v)
+			}
+		}
+		if id != "" {
+			units[id] = u
 		}
 	}
-	if !active {
-		return 0
-	}
-	return since
+	return units
+}
+
+func (mon *monitor) connected(o online) {
+	mon.mu.Lock()
+	defer mon.mu.Unlock()
+	mon.vpn = o
 }
 
 // addresses lists the server's own addresses on the interfaces that lead out.
@@ -388,7 +418,8 @@ func (mon *monitor) take(now time.Time) {
 		return // rates need two readings
 	}
 	s := sample{mRAM: percent(used, total), mSwap: percent(swapUsed, swapTotal), mDisk: percent(diskUsed, diskTotal),
-		mTCP: float64(tcp), mUDP: float64(udp)}
+		mVLESS: float64(mon.vpn.VLESS), mHy2: float64(mon.vpn.Hy2), mAWG: float64(mon.vpn.AWG)}
+	st.TCP, st.UDP = tcp, udp
 	if c.total > p.total && c.busy >= p.busy {
 		s[mCPU] = percent(c.busy-p.busy, c.total-p.total)
 	}
@@ -455,9 +486,7 @@ func (mon *monitor) snapshot(want []string) stats {
 	}
 	s.Uptime, s.PanelMem, s.PanelThr = uint64(up), mem, threads
 	s.PanelUp = uint64(time.Since(mon.started).Seconds())
-	if mon.xraySince > 0 && up > mon.xraySince {
-		s.XrayUp = uint64(up - mon.xraySince)
-	}
+	s.units = mon.units
 	s.IP4 = append([]string{}, s.IP4...)
 	s.IP6 = append([]string{}, s.IP6...)
 	return s

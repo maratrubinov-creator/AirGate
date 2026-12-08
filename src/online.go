@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	awgFresh    = 45 * time.Second // longer than the client's keepalive
-	awgSample   = 5 * time.Second
-	onlineCache = 3 * time.Second
+	awgFresh     = 45 * time.Second // longer than the client's keepalive
+	awgSample    = 5 * time.Second
+	onlineSample = 10 * time.Second
+	onlineCache  = 3 * time.Second
 )
 
 type online struct{ VLESS, Hy2, AWG int }
@@ -141,4 +142,20 @@ func (s *server) refreshOnline() {
 	defer s.mu.Unlock()
 	s.awg.online(s.data, now, got)
 	s.online, s.asked = got, now
+	if s.mon != nil {
+		var sum online
+		for _, x := range s.data.Devices {
+			if o := got[x.ID]; !x.Disabled {
+				sum.VLESS, sum.Hy2, sum.AWG = sum.VLESS+o.VLESS, sum.Hy2+o.Hy2, sum.AWG+o.AWG
+			}
+		}
+		s.mon.connected(sum)
+	}
+}
+
+// watchOnline keeps the history of connections while no page is open.
+func (s *server) watchOnline() {
+	for range time.Tick(onlineSample) {
+		s.refreshOnline()
+	}
 }

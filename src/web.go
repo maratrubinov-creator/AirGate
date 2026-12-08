@@ -805,7 +805,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "stats" && s.mon != nil {
 		h.Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(s.mon.snapshot(r.URL.Query()["q"]))
+		st := s.mon.snapshot(r.URL.Query()["q"])
+		st.Modules = s.data.modules(st)
+		json.NewEncoder(w).Encode(st)
 		return
 	}
 
