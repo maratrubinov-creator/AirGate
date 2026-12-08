@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.57"
+const release = "0.58"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -150,7 +150,7 @@ func (d *Data) versions() versions {
 	}
 	add(component{"Панель", release, next, "panel"})
 	if t, err := strconv.ParseInt(value("checked", 0), 10, 64); err == nil {
-		v.Checked = time.Unix(t, 0).Format("02.01.2006 15:04")
+		v.Checked = time.Unix(t, 0).In(d.zone()).Format("02.01.2006 15:04")
 	}
 	if key, err := os.ReadFile(filepath.Join(taskDir, "deploy.pub")); err == nil {
 		v.Key = strings.TrimSpace(string(key))

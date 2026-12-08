@@ -97,6 +97,7 @@ func TestActions(t *testing.T) {
 		{"restartweb", "", "site?done"},
 		{"maintain", "do=check", "settings"},
 		{"vpn", "sure=yes&on=0", "settings"},
+		{"timezone", "zone=Europe%2FSamara", "settings"},
 		{"fingerprint", "fp=" + fingerprints[0], "protocols"},
 		{"rotate", "sure=yes", "protocols"},
 		{"logout", "", ""},

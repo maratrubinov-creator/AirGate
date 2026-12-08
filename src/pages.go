@@ -48,6 +48,8 @@ type view struct {
 	Clients                                 []clientView
 	Switches                                []switchView
 	Versions                                versions
+	Zones                                   []zoneChoice
+	Clock                                   string
 }
 
 type userView struct {
@@ -132,7 +134,7 @@ func connectedText(o online) string {
 	return strings.Join(parts, " · ")
 }
 
-func clientViews(l []client) []clientView {
+func clientViews(l []client, zone *time.Location) []clientView {
 	var out []clientView
 	for _, c := range l {
 		title := c.Model
@@ -145,7 +147,7 @@ func clientViews(l []client) []clientView {
 				detail = append(detail, v)
 			}
 		}
-		detail = append(detail, "обновлял подписку "+c.Last.UTC().Format("02.01 15:04")+" UTC")
+		detail = append(detail, "обновлял подписку "+c.Last.In(zone).Format("02.01 15:04"))
 		out = append(out, clientView{c.Key, title, strings.Join(detail, " · ")})
 	}
 	return out
@@ -160,7 +162,7 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			u := s.traffic.get(x.ID, now)
 			seen := "ещё не подключалось"
 			if !u.Seen.IsZero() {
-				seen = u.Seen.Format("02.01 15:04") + " UTC"
+				seen = u.Seen.In(v.Data.zone()).Format("02.01 15:04")
 				if now.Sub(u.Seen) < 2*trafficInt {
 					seen = "сейчас"
 				}
@@ -275,7 +277,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 			v.SubQR = qr(v.Sub)
 			v.Tab = "users"
 			v.Switches = switches(s.data, x)
-			v.Clients = clientViews(s.clients.of(x.ID))
+			v.Clients = clientViews(s.clients.of(x.ID), s.data.zone())
 			// Each profile is shown under the switch of its protocol.
 			add := func(protocol string, l link) {
 				for i := range v.Switches {
@@ -374,10 +376,13 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		}
 	}
 	var found versions
+	var zoneList []zoneChoice
+	clock := ""
 	if tab == "settings" {
-		found = s.data.versions()
+		now := time.Now()
+		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
