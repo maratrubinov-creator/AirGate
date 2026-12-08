@@ -158,7 +158,7 @@ type switchView struct {
 }
 
 // Short names, as shown in the list of users.
-var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
+var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "xhttptls": "Резерв", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
@@ -219,7 +219,7 @@ func (d *Data) serverHas(p string) bool {
 
 func switches(d *Data, x Device) []switchView {
 	var out []switchView
-	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"},
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"}, {"xhttptls", "VLESS + XHTTP + TLS (резерв)"},
 		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Telegram web proxy"}} {
 		v := switchView{ID: p.id, Name: p.name, On: x.Allows(p.id), Usable: d.serverHas(p.id)}
 		if !v.Usable {
@@ -881,7 +881,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				for _, l := range links(s.data, x) {
 					for id, tag := range protocolTags {
-						if tag == l.Title {
+						if tag == l.Title || id == "xhttptls" && l.Title == reserveTitle {
 							add(id, l)
 						}
 					}
@@ -927,6 +927,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "TCP 443", x)
 		add("vision", "VLESS + Vision + REALITY", "TCP 443", x)
+		add("xhttptls", "VLESS + XHTTP + TLS", "резерв · TCP 443", x && active("caddy"))
 		add("hy2", "Hysteria 2", fmt.Sprintf("UDP %d", s.data.HyPort()), hy2Ready() && active("vpnpanel-hy2"))
 		if s.data.AWG != nil && awgReady() {
 			_, e := os.Stat(filepath.Join(sysNet, awgIface))

@@ -41,11 +41,11 @@ esac
 	}
 	d.Devices = append(d.Devices, Device{ID: "bb", UUID: "00000000-0000-4000-8000-00000000000b"})
 	restarted, log := apply()
-	if restarted || strings.Count(log, "api adu ") != 2 || strings.Contains(log, "rmu") {
+	if restarted || strings.Count(log, "api adu ") != 3 || strings.Contains(log, "rmu") {
 		t.Fatal("adding a user must not restart", restarted, log)
 	}
 	d.Devices[1].Disabled = true
-	if restarted, log = apply(); restarted || strings.Count(log, "api rmu ") != 2 {
+	if restarted, log = apply(); restarted || strings.Count(log, "api rmu ") != 3 {
 		t.Fatal("an offline user is removed on the fly", log)
 	}
 	d.Devices[1].Disabled = false

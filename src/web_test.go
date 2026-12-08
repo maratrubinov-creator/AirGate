@@ -91,7 +91,7 @@ func TestFlow(t *testing.T) {
 	}
 	rawCfg, _ := os.ReadFile(dir + "/xray.json")
 	json.Unmarshal(rawCfg, &cfgTest)
-	if len(cfgTest.Inbounds) != 2 || cfgTest.Inbounds[0].Port != 443 || cfgTest.Inbounds[1].Listen != "127.0.0.1" {
+	if len(cfgTest.Inbounds) != 3 || cfgTest.Inbounds[0].Port != 443 || cfgTest.Inbounds[1].Listen != "127.0.0.1" || cfgTest.Inbounds[2].Listen != "127.0.0.1" {
 		t.Fatal("only 443 may be public")
 	}
 	for _, l := range strings.Split(string(raw), "\n") {
@@ -110,7 +110,7 @@ func TestFlow(t *testing.T) {
 	if req("GET", "/s/"+a.Token, nil).Code != 404 || req("GET", "/s/"+b.Token, nil).Code != 200 {
 		t.Fatal("subscription after revoke")
 	}
-	if n := len(links(s.data, a)); n != 3 {
+	if n := len(links(s.data, a)); n != 4 {
 		t.Fatal("links", n)
 	}
 	hy, _ := os.ReadFile(dir + "/hy2.yaml")
@@ -158,6 +158,7 @@ func TestFlow(t *testing.T) {
 	if x, _ := os.Stat(dir + "/xray.json"); !os.SameFile(xray0, x) {
 		t.Fatal("switching Hysteria must not restart Xray")
 	}
+	set1("xhttptls", "0")
 	set1("vision", "0")
 	c := string(serverConfig(s.data))
 	if !strings.Contains(c, "fallbacks") || strings.Count(c, b.UUID) != 1 || strings.Join(titles(), ",") != "VLESS XHTTP" {
@@ -165,20 +166,20 @@ func TestFlow(t *testing.T) {
 	}
 	set1("xhttp", "0")
 	c = string(serverConfig(s.data))
-	if strings.Contains(c, "fallbacks") || strings.Contains(c, b.UUID) || strings.Contains(c, `"xhttp"`) || len(titles()) != 0 {
+	if strings.Contains(c, "fallbacks") || strings.Contains(c, b.UUID) || strings.Contains(c, `"tag": "xhttp",`) || len(titles()) != 0 {
 		t.Fatal("xhttp off")
 	}
 	if p := req("GET", base+"protocols", nil).Body.String(); !strings.Contains(p, "выключен ·") {
 		t.Fatal("protocols page")
 	}
 	set1("bogus", "0")
-	if saved, _ := load(dir); len(saved.Off) != 3 {
+	if saved, _ := load(dir); len(saved.Off) != 4 {
 		t.Fatal("off list", saved.Off)
 	}
-	for _, p := range []string{"hy2", "vision", "xhttp"} {
+	for _, p := range []string{"hy2", "vision", "xhttp", "xhttptls"} {
 		set1(p, "1")
 	}
-	if now, _ := os.ReadFile(dir + "/xray.json"); string(now) != string(cfg) || len(titles()) != 3 || len(s.data.Off) != 0 {
+	if now, _ := os.ReadFile(dir + "/xray.json"); string(now) != string(cfg) || len(titles()) != 4 || len(s.data.Off) != 0 {
 		t.Fatal("switching back must restore the config")
 	}
 	pass := func(old, p, again string) string {

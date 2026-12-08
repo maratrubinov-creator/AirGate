@@ -18,16 +18,16 @@ func TestUserProtocols(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := func() Device { return d.Devices[0] }
-	// Front and XHTTP inbound each list the user once.
-	if n := strings.Count(string(serverConfig(d)), "uuid-a"); n != 2 {
-		t.Fatal("both VLESS profiles", n)
+	// Front, XHTTP and reserve inbound each list the user once.
+	if n := strings.Count(string(serverConfig(d)), "uuid-a"); n != 3 {
+		t.Fatal("all VLESS profiles", n)
 	}
 	d.SetUserProtocol("aa", "vision", false)
 	c := string(serverConfig(d))
-	if strings.Count(c, "uuid-a") != 1 || strings.Count(c, "uuid-b") != 2 || len(links(d, a())) != 2 {
+	if strings.Count(c, "uuid-a") != 2 || strings.Count(c, "uuid-b") != 3 || len(links(d, a())) != 3 {
 		t.Fatal("vision off for one user", links(d, a()))
 	}
-	for _, p := range []string{"xhttp", "hy2", "tg"} {
+	for _, p := range []string{"xhttp", "xhttptls", "hy2", "tg"} {
 		d.SetUserProtocol("aa", p, false)
 	}
 	if len(links(d, a())) != 0 || len(tgLinks(d, a())) != 0 || len(tgLinks(d, d.Devices[1])) != 1 {

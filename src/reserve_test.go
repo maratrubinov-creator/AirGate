@@ -1,0 +1,48 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestReserve(t *testing.T) {
+	d := NewData("vpn.example.org", "pw")
+	d.Devices = []Device{{ID: "aa", Name: "a", UUID: "uuid-a", Token: "01"}}
+	c := string(serverConfig(d))
+	if len(d.Reserve) != 24 || !strings.Contains(c, `"path": "/`+d.Reserve+`"`) || !strings.Contains(c, "X-Reserve") {
+		t.Fatal(c)
+	}
+	var found string
+	for _, l := range links(d, d.Devices[0]) {
+		if l.Title == reserveTitle {
+			found = l.URL
+		}
+	}
+	if !strings.Contains(found, "security=tls") || strings.Contains(found, "flow=") || strings.Contains(found, "pbk=") {
+		t.Fatal(found)
+	}
+	s := &server{dir: t.TempDir(), data: d, sessions: map[string]session{sid("x"): {"c", time.Now().Add(time.Hour)}}, mon: newMonitor()}
+	s.traffic, s.clients = newTraffic(s.dir), newRegistry(s.dir)
+	for path, want := range map[string]string{"protocols": "Запасной вход", "user/aa": "path=%2F" + d.Reserve} {
+		r := httptest.NewRequest("GET", s.base()+path, nil)
+		r.AddCookie(&http.Cookie{Name: "s", Value: "x"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatal(path, w.Code)
+		}
+	}
+	d.SetProtocol("xhttptls", false)
+	if got := string(serverConfig(d)); strings.Count(got, "uuid-a") != 2 || !strings.Contains(got, `"xhttptls"`) {
+		t.Fatal("switched off: no users, the inbound stays")
+	}
+	old := d.Reserve
+	d.RotateKeys()
+	d.fillReserve()
+	if d.Reserve != old {
+		t.Fatal("the path must not change: Caddy has it")
+	}
+}

@@ -49,6 +49,13 @@ func serverConfig(d *Data) []byte {
 		// devices can be counted behind the fallback.
 		front["fallbacks"] = []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort), "xver": 2}}
 	}
+	plain := []m{} // no Vision flow: TLS ends at Caddy
+	if d.On("xhttptls") {
+		for _, x := range usersOf("xhttptls") {
+			delete(x, "flow")
+			plain = append(plain, x)
+		}
+	}
 	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
 	c := m{
 		"log": m{"loglevel": "warning", "access": "none", "error": "/var/log/vpnpanel/xray-error.log"},
@@ -75,6 +82,10 @@ func serverConfig(d *Data) []byte {
 	}
 	if !d.On("xhttp") {
 		c["inbounds"] = c["inbounds"].([]m)[:1]
+	}
+	// It stays while switched off, so that users move in and out without a restart.
+	if d.Reserve != "" {
+		c["inbounds"] = append(c["inbounds"].([]m), reserveInbound(d, plain, sniff))
 	}
 	if d.tgOn() {
 		in := c["inbounds"].([]m)[0]
@@ -148,6 +159,8 @@ func renderXray(dir string, d *Data) error {
 
 type link struct{ Title, URL string }
 
+const reserveTitle = "VLESS XHTTP TLS (резерв)"
+
 func links(d *Data, x Device) []link {
 	mk := func(q url.Values, title string) link {
 		q.Set("security", "reality")
@@ -164,6 +177,13 @@ func links(d *Data, x Device) []link {
 	if d.Offers(x, "xhttp") {
 		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {d.XHTTPMode()},
 			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "VLESS XHTTP"))
+	}
+	if d.Reserve != "" && d.Offers(x, "xhttptls") {
+		q := url.Values{"security": {"tls"}, "sni": {d.Domain}, "fp": {d.Fingerprint}, "alpn": {"h2"},
+			"type": {"xhttp"}, "path": {"/" + d.Reserve}, "mode": {"auto"}, "encryption": {"none"}}
+		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, portPublic),
+			RawQuery: q.Encode(), Fragment: x.Name + " " + reserveTitle}
+		out = append(out, link{reserveTitle, u.String()})
 	}
 	if d.Offers(x, "vision") {
 		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "VLESS Vision"))

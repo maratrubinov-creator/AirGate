@@ -32,7 +32,7 @@ type Device struct {
 
 // Protocols that can be switched per user. Both Telegram proxies use one secret,
 // so they share one switch.
-var userProtocols = []string{"xhttp", "vision", "hy2", "awg", "tg"}
+var userProtocols = []string{"xhttp", "xhttptls", "vision", "hy2", "awg", "tg"}
 
 func (x Device) Allows(p string) bool { return !slices.Contains(x.Off, p) }
 
@@ -69,6 +69,7 @@ type Data struct {
 	Devices     []Device `json:"devices"`
 	TgWeb       string   `json:"telegram_web,omitempty"` // empty: Telegram proxies are off
 	TgTLS       string   `json:"telegram_tls,omitempty"`
+	Reserve     string   `json:"reserve_path,omitempty"` // secret path of XHTTP over TLS
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
 	Paused      bool     `json:"paused,omitempty"` // the whole VPN is switched off in the settings
@@ -84,7 +85,7 @@ type Data struct {
 }
 
 // Protocols that can be switched off in the panel. Everything is on by default.
-var protocols = []string{"xhttp", "vision", "hy2", "awg", "tgweb", "tgtls"}
+var protocols = []string{"xhttp", "xhttptls", "vision", "hy2", "awg", "tgweb", "tgtls"}
 
 func (d *Data) On(p string) bool { return !d.Paused && d.Enabled(p) && (p != "tgtls" || mtproto) }
 
@@ -163,6 +164,7 @@ func NewData(domain, password string) *Data {
 	d := &Data{Version: 1, Domain: domain, PanelPath: randHex(12), Fingerprint: "firefox"}
 	d.SetPassword(password)
 	d.RotateKeys()
+	d.fillReserve()
 	return d
 }
 
