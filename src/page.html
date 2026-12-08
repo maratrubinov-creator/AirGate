@@ -1,4 +1,4 @@
-{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr">{{.QR}}</div><div class="icons">
+{{define "logo"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12c3 0 4-5.5 9-5.5S18 12 21 12M3 12c3 0 4 5.5 9 5.5S18 12 21 12M3 12h18"/></svg></span>{{end}}{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr">{{.QR}}</div><div class="icons">
 <button type="button" class="ico" data-copy="{{.ID}}" title="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}" aria-label="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></svg></button>
 <button type="button" class="ico" data-qr="copy" title="Скопировать QR-код" aria-label="Скопировать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 5V4H4v11h1"/></svg></button>
 <button type="button" class="ico" data-qr="save" data-file="qr-{{.ID}}.png" title="Скачать QR-код" aria-label="Скачать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
@@ -30,7 +30,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Панель</title>
+<title>{{if .Login}}Панель{{else}}Protoka{{end}}</title>
+{{if not .Login}}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006a6a'/%3E%3Cpath transform='translate(4 4)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' d='M3 12c3 0 4-5.5 9-5.5S18 12 21 12M3 12c3 0 4 5.5 9 5.5S18 12 21 12M3 12h18'/%3E%3C/svg%3E">{{end}}
 <style>
 :root{color-scheme:light;--bg:#f4fbfa;--card:#fff;--text:#161d1d;--muted:#3f4948;--line:#bec9c8;--outline:#6f7979;--accent:#006a6a;--on:#fff;--tone:#9cf1f0;--on-tone:#002020;--soft:#cce8e7;--on-soft:#051f1f;--ok:#1e6b45;--bad:#ba1a1a;--third:#8a5100;--side:#e9efee;--high:#e3e9e9;--shadow:0 1px 2px #0000001f,0 1px 3px 1px #00000012}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0e1514;--card:#1a2121;--text:#dde4e3;--muted:#bec9c8;--line:#3f4948;--outline:#899392;--accent:#80d5d4;--on:#003737;--tone:#004f4f;--on-tone:#9cf1f0;--soft:#324b4b;--on-soft:#cce8e7;--ok:#86d6a8;--bad:#ffb4ab;--third:#ffb95c;--side:#161d1d;--high:#252b2b;--shadow:0 1px 3px #0006}
@@ -135,7 +136,8 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .side{position:fixed;inset:0 auto 0 0;z-index:5;width:16rem;display:flex;flex-direction:column;gap:.25rem;padding:1rem .75rem;background:var(--side);border-radius:0 16px 16px 0;overflow-y:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
 #nav:checked~.side{transform:none;visibility:visible;box-shadow:0 0 40px #0008}
 .shade{display:none;position:fixed;inset:0;z-index:4;background:#0007}#nav:checked~.shade{display:block}
-.brand{padding:.5rem 1rem 1.25rem;overflow-wrap:anywhere}.brand b{display:block;font-size:1.4rem;font-weight:400}.brand span{color:var(--muted);font-size:.8rem}
+.logo{display:grid;place-items:center;flex:none;width:2.5rem;height:2.5rem;border-radius:12px;background:var(--accent);color:var(--on)}.logo svg{width:1.8rem;height:1.8rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.appbar .logo{width:2rem;height:2rem;border-radius:9px}.appbar .logo svg{width:1.45rem;height:1.45rem}
+.brand{display:flex;align-items:center;gap:.75rem;padding:.5rem .5rem 1.25rem;overflow-wrap:anywhere}.brand>div{min-width:0}.brand>div b{display:block;font-size:1.4rem;font-weight:400}.brand>div span{color:var(--muted);font-size:.8rem}
 .side a{display:flex;flex:none;align-items:center;gap:.75rem;height:3.5rem;padding:0 1rem;border-radius:2rem;color:var(--muted);font-weight:500}.side a:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}.side a[aria-current]{background:var(--soft);color:var(--on-soft)}
 .side a svg{width:1.5rem;height:1.5rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .foot{margin-top:auto;padding-top:1rem;display:grid;gap:.75rem}
@@ -179,7 +181,7 @@ body.app{display:flex}
 <body{{if not .Login}} class="app"{{end}}>
 {{if not .Login}}<input type="checkbox" id="nav" aria-label="Меню">
 <aside class="side">
-<div class="brand"><b>Панель</b><span>{{.Data.Domain}}</span></div>
+<div class="brand">{{template "logo"}}<div><b>Protoka</b><span>{{.Data.Domain}}</span></div></div>
 {{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{template "icon" .ID}}{{.Title}}</a>{{end}}
 <div class="foot">
 {{template "task" .}}
@@ -189,7 +191,7 @@ body.app{display:flex}
 </aside>
 <label class="shade" for="nav"></label>{{end}}
 <main>
-{{if not .Login}}<div class="appbar"><label class="burger" for="nav">☰</label><b>Панель</b></div>{{end}}
+{{if not .Login}}<div class="appbar"><label class="burger" for="nav">☰</label>{{template "logo"}}<b>Protoka</b></div>{{end}}
 {{if and .Error (not .Login)}}<div class="card alert">{{.Error}}</div>{{end}}
 <div class="card alert" id="fail" hidden></div>
 {{if and (not .Login) .Data.Paused}}<div class="card alert">VPN выключен: подключения и подписки не работают. Включить можно в <a href="{{.Base}}settings"><u>настройках</u></a>.</div>{{end}}

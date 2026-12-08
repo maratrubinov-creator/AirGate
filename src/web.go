@@ -207,7 +207,7 @@ func notFound(w http.ResponseWriter) {
 	w.Write(b)
 }
 
-const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'; frame-src 'self'; img-src blob:"
+const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'; frame-src 'self'; img-src blob: data:"
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 

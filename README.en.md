@@ -1,4 +1,4 @@
-# VPN panel
+# Protoka
 
 [Русский](README.md) · **English**
 
