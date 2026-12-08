@@ -165,6 +165,7 @@ type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 type service struct {
 	ID, Name, About string
 	On, OK, Absent  bool
+	Job             *task // its installation, running or failed
 }
 
 type linkView struct {
@@ -605,7 +606,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			if err = s.apply(func(d *Data) { d.SetProtocol("hy2", true) }); err == nil {
-				err = request(s.dir, "hysteria", "install")
+				err = s.install("hysteria", "install")
 			}
 		case "awginstall":
 			version := r.PostFormValue("version")
@@ -616,7 +617,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			if err = s.apply(func(d *Data) { d.enableAWG(version) }); err == nil {
-				err = request(s.dir, "awg", "install")
+				err = s.install("awg", "install")
 			}
 		case "awg":
 			if s.data.AWG == nil {
@@ -684,11 +685,11 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case r.PostFormValue("sure") != "yes":
 			case r.PostFormValue("do") == "off" && s.data.tgOn():
-				err = request(s.dir, "telegram", "off")
+				err = s.install("telegram", "off")
 			case r.PostFormValue("do") == "on" && !s.data.tgOn():
 				c := *s.data
 				if err = c.SetTelegram(web, tls, "192.0.2.1"); err == nil {
-					err = request(s.dir, "telegram", "on", web, tls)
+					err = s.install("telegram", "on", web, tls)
 				}
 			}
 		case "sitebuild":
@@ -831,7 +832,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "task" {
 		t := s.taskNow(time.Now())
 		h.Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"state": t.State, "name": t.Name, "step": t.Step(), "log": t.Log})
+		json.NewEncoder(w).Encode(map[string]any{"state": t.State, "name": t.Name, "step": t.Step(), "line": t.Line(), "percent": t.Percent(), "log": t.Log})
 		return
 	}
 	if path == "stats" && s.mon != nil {
@@ -938,6 +939,13 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 			}
 		} else {
 			services = append(services, service{ID: "tg", Name: "Прокси для Telegram", Absent: true})
+		}
+	}
+	if t := s.taskNow(time.Now()); tab == "protocols" && (t.Running() || t.State == "error") && t.InRow() {
+		for i := range services {
+			if id := services[i].ID; id == rowOf[t.Name] || rowOf[t.Name] == "tg" && id == "tgweb" {
+				services[i].Job = &t
+			}
 		}
 	}
 	notice := ""

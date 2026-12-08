@@ -74,10 +74,9 @@ if ! { [ -n "$HAVE" ] && at_least "$HAVE" "$TELEMT_VERSION"; }; then
   if [ -f "$HERE/$F" ] && [ -f "$HERE/$F.sha256" ]; then
     cp "$HERE/$F" "$HERE/$F.sha256" "$TMP/"
   else
-    for f in "$F" "$F.sha256"; do
-      curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 \
-        -o "$TMP/$f" "https://github.com/telemt/telemt/releases/download/$TELEMT_VERSION/$f"
-    done
+    url="https://github.com/telemt/telemt/releases/download/$TELEMT_VERSION"
+    fetch_show "$url/$F" "$TMP/$F" telemt
+    curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$TMP/$F.sha256" "$url/$F.sha256"
   fi
   echo "$(awk '{print $1; exit}' "$TMP/$F.sha256")  $TMP/$F" | sha256sum --quiet -c -
   tar -xzf "$TMP/$F" -C "$TMP"
@@ -90,8 +89,8 @@ if ! command -v nginx >/dev/null; then
   touch "$MARKER"
   # Не даём пакету запуститься: порт 80 занят Caddy.
   systemctl mask nginx >/dev/null 2>&1
-  apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx libnginx-mod-stream >/dev/null
+  apt-get update -q
+  DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -q nginx libnginx-mod-stream
   systemctl unmask nginx >/dev/null 2>&1
   systemctl disable --now nginx >/dev/null 2>&1 || true
 fi

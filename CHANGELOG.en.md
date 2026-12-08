@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.52
+- Installing Hysteria 2, AmneziaWG or the Telegram proxy from the panel is shown in the row of the protocol: stage, download and progress.
+
 ## 0.51
 - The installer asks what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy. Anything skipped can be added in the panel.
 - The panel address and password are shown once, at the end of the installation, on a cleared screen.

@@ -20,7 +20,7 @@
 <button type="button" popovertarget="{{.ID}}" popovertargetaction="hide">Отмена</button><button class="primary">{{.Button}}</button></form>
 </div>{{end}}{{define "overlay"}}<div id="busy" role="alertdialog" aria-modal="true" aria-labelledby="busy-title" data-url="{{.Base}}task"{{if .Task.Maintaining}} data-task="{{.Task.Name}}"{{else}} hidden{{end}}>
 <div class="box"><svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="3"/><circle cx="20" cy="12" r="3" opacity=".7"/><circle cx="12" cy="20" r="3" opacity=".45"/><circle cx="4" cy="12" r="3" opacity=".25"/></svg>
-<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if and .Task.State (not (and (eq .Tab "protocols") .Task.InRow))}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -80,7 +80,7 @@ button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(
 .pop{width:min(32rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;padding:1.5rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-high)}
 .pop::backdrop{background:#080b12b0}.pophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;font-size:1.25rem}.pophead b{font-weight:600}.pophead button{border:0;color:var(--muted);width:2.25rem;padding:0;flex:none}
 .pop h3{font-size:.95rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
-.gear{border:0;background:none;color:var(--muted);width:2.25rem;padding:0;font-size:1.15rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:8px;background:#fff}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.protos form{display:flex}.protos+.muted{max-width:48rem}
+.gear{border:0;background:none;color:var(--muted);width:2.25rem;padding:0;font-size:1.15rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:8px;background:#fff}.list.protos{max-width:48rem}.protos .row{min-height:4.2rem}.prog{margin-top:.45rem;display:grid;gap:.3rem;font-size:.82rem}.prog>b{font-weight:600}.prog code{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.72rem;min-height:1em}.prog pre{margin:.3rem 0 0;max-height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.72rem}.prog.bad>b{color:var(--bad)}.bar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .5s}.bar.wait>i{animation:slide 1.4s ease-in-out infinite}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}.protos form{display:flex}.protos+.muted{max-width:48rem}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
@@ -283,8 +283,8 @@ body.app{display:flex}
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
 <div class="card list protos">
-{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if or .Absent (not .On)}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small></div>
-{{if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
+{{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if and (not .Job) (or .Absent (not .On))}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if and .Job .Job.Running}}{{if eq .Job.Name "telegram"}}выполняется{{else}}устанавливается{{end}}{{else if .Absent}}не установлен{{else}}{{if not .On}}выключен · {{else if not .OK}}не работает · {{end}}{{.About}}{{end}}</small>{{with .Job}}{{if .Running}}<div class="prog" data-job="{{$.Base}}task" aria-live="polite"><b>{{or .Step "Запускаю…"}}</b><i class="bar{{if lt .Percent 0}} wait{{end}}"><i style="width:{{if lt .Percent 0}}35{{else}}{{.Percent}}{{end}}%"></i></i><code>{{.Line}}</code></div>{{else}}<div class="prog bad"><b>Не удалось{{with .Step}}: {{.}}{{end}}</b><details><summary>Журнал</summary><pre>{{.Log}}</pre></details></div>{{end}}{{end}}</div>
+{{if and .Job .Job.Running}}{{else if .Absent}}<button type="button" class="primary" popovertarget="p-{{.ID}}">Установить</button>{{else}}<button type="button" class="gear" popovertarget="p-{{.ID}}" aria-label="Настройки: {{.Name}}" title="Настройки">⚙</button><form method="post" action="{{$.Base}}protocol" data-bg="service"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form>{{end}}</div>{{end}}
 </div>
 <p class="muted">Выключенный протокол пропадает из подписки. После переключения и смены настроек обновите подписку на устройствах. Панель и сайт работают всегда.</p>
 
@@ -501,6 +501,24 @@ if(job.dataset.reload)return location.reload();
 job.classList.toggle('bad',t.state!=='ok');job.querySelector('.dot').className='dot'+(t.state==='ok'?' ok':'');
 job.querySelector('small').textContent=t.state==='ok'?'готово':'не удалось'})
 }).catch(again)}
+again()})();
+
+// An installation is followed in the row of its protocol. The panel and port 443
+// may restart on the way, so a failed request is only tried again.
+(function(){
+var box=document.querySelector('[data-job]');if(!box)return;
+var step=box.querySelector('b'),bar=box.querySelector('.bar'),line=box.querySelector('code');
+function again(){setTimeout(poll,1500)}
+function poll(){
+var stop=new AbortController(),timer=setTimeout(function(){stop.abort()},8000);
+fetch(box.dataset.job,{credentials:'same-origin',cache:'no-store',signal:stop.signal}).then(function(r){
+if(!r.ok)throw r;
+if((r.headers.get('content-type')||'').indexOf('json')<0)return location.reload();
+return r.json().then(function(t){
+if(t.state!=='running')return location.reload();
+if(t.step)step.textContent=t.step;line.textContent=t.line;
+bar.classList.toggle('wait',t.percent<0);bar.firstChild.style.width=(t.percent<0?35:t.percent)+'%';again()})
+}).catch(function(){line.textContent='Ждём, пока панель ответит…';again()}).then(function(){clearTimeout(timer)})}
 again()})();
 
 // Updates and restarts are followed in an overlay until they end.
