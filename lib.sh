@@ -375,6 +375,11 @@ add_hysteria() { # домен папка-репозитория
   if [ -x /usr/local/sbin/vpnpanel-net ]; then /usr/local/sbin/vpnpanel-net; fi
 }
 
+# Команда полного удаления, чтобы не искать репозиторий.
+install_uninstaller() { # папка репозитория
+  if [ -f "$1/uninstall.sh" ]; then install -m 0755 "$1/uninstall.sh" /usr/local/sbin/airgate-uninstall; fi
+}
+
 # Помощник с правами root. Панель кладёт одну строку в файл task, а помощник
 # принимает только перечисленные ниже команды и сам проверяет их.
 LIBDIR=/usr/local/lib/vpnpanel
@@ -409,6 +414,7 @@ UNIT
 }
 
 setup_helper() { # папка репозитория
+  install_uninstaller "$1"
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"
