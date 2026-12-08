@@ -347,18 +347,17 @@ fi
 rm -f /run/vpnpanel-awg.conf
 SH
 
+  rm -f /var/lib/vpnpanel-task/awg-handshakes # писала прежняя версия
   cat >/usr/local/sbin/vpnpanel-awg-stats <<'SH'
 #!/bin/sh
-# Только открытые ключи, счётчики байт и время рукопожатий, без секретов.
+# Только открытые ключи и счётчики байт, без секретов.
 out=/var/lib/vpnpanel-task
 while :; do
   if [ -e /sys/class/net/vpnawg ]; then
     awg show vpnawg transfer >"$out/awg-transfer.tmp" && chgrp vpnpanel "$out/awg-transfer.tmp" &&
       chmod 0640 "$out/awg-transfer.tmp" && mv "$out/awg-transfer.tmp" "$out/awg-transfer"
-    awg show vpnawg latest-handshakes >"$out/awg-handshakes.tmp" && chgrp vpnpanel "$out/awg-handshakes.tmp" &&
-      chmod 0640 "$out/awg-handshakes.tmp" && mv "$out/awg-handshakes.tmp" "$out/awg-handshakes"
   fi
-  sleep 30
+  sleep 5
 done
 SH
 

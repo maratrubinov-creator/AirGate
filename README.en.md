@@ -125,7 +125,7 @@ server are done by a separate helper that accepts only these commands and valida
 
 ## Not verified yet, and limitations
 
-- Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by a handshake within 3 minutes. Telegram proxies are not counted. This has not been checked on a real server yet.
+- Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. This has not been checked on a real server yet.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.

@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 18
+- Online status updates on the pages by itself, every 5 seconds.
+- AmneziaWG: a connection shows within about 30 seconds, a disconnect within about a minute (was up to 3.5 minutes).
+- Update: `update.sh` is enough.
+
 ## Beta 17
 - "Devices" are now "Users".
 - Each user has their own protocol switches.
