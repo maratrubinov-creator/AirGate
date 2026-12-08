@@ -1,4 +1,9 @@
-{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr">{{.QR}}</div><div class="icons">
+<button type="button" class="ico" data-copy="{{.ID}}" title="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}" aria-label="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></svg></button>
+<button type="button" class="ico" data-qr="copy" title="Скопировать QR-код" aria-label="Скопировать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 5V4H4v11h1"/></svg></button>
+<button type="button" class="ico" data-qr="save" data-file="qr-{{.ID}}.png" title="Скачать QR-код" aria-label="Скачать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+{{if .File}}<a class="ico" href="{{.File}}" title="Скачать файл .conf" aria-label="Скачать файл .conf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H6V3zM14 3v4h4M12 11v6M9.500 14.500L12 17l2.500-2.500"/></svg></a>{{end}}
+</div></div><textarea readonly hidden id="{{.ID}}">{{.Value}}</textarea>{{end}}{{define "task"}}{{if .Task.State}}<div class="card{{if eq .Task.State "error"}} alert{{end}}"><b>Задача «{{.Task.Name}}»: {{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалась{{end}}</b>{{if .Task.Running}} · <a href="{{.Base}}{{.Tab}}"><u>обновить</u></a>{{end}}{{if .Task.Log}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -38,6 +43,11 @@ button.switch[aria-checked=true]{background:var(--accent)}button.switch[aria-che
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{display:inline-block}.chip.on{background:var(--soft);border-color:var(--accent);font-weight:600}
 .stack>input[type=hidden]+*{margin-top:0}
+.qrbox{display:flex;justify-content:center;align-items:center;gap:1rem}.qrbox .qr{flex:0 1 15rem;min-width:0}
+.icons{display:grid;gap:.6rem;flex:none}.ico{display:grid;place-items:center;width:2.8rem;height:2.8rem;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}
+.ico:hover{border-color:var(--accent);color:var(--accent)}.ico svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.done{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}.ico.fail{color:var(--bad);border-color:var(--bad)}
+.qrbox~.muted{margin-top:.8rem;text-align:center}
 .proto{border-bottom:1px solid var(--line)}.proto:last-child{border:0}.proto .row{border:0}
 .proto details{padding:0 1.1rem .9rem;margin-top:-.35rem}.proto summary{font-weight:400;font-size:.9rem;color:var(--accent)}.proto details[open] summary{margin-bottom:.8rem}.proto details>b{display:block;margin:.5rem 0}.proto .muted{margin-top:.6rem}
 .panels .card+.card,.cols .card+.card{margin-top:.75rem}
@@ -138,15 +148,13 @@ body.app{display:flex}
 <h2>Протоколы и профили</h2>
 <div class="card list">{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
 <form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
-<div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}<div class="qr">{{$l.QR}}</div><textarea readonly id="l-{{$p}}-{{$i}}">{{$l.URL}}</textarea><button type="button" data-copy="l-{{$p}}-{{$i}}">Скопировать</button>{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и QR-код</summary><div class="qr">{{$.AWGQR}}</div><textarea readonly id="awg">{{$.AWGConf}}</textarea><button type="button" data-copy="awg">Скопировать</button> <a class="chip" href="{{$.Base}}awgconf/{{$.Device.ID}}">Скачать .conf</a><div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}</div></div>{{end}}</div>
+<div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и QR-код</summary>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}</div></div>{{end}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
 <div>
 <h2>Подписка</h2>
 <div class="card">
-<div class="qr">{{.SubQR}}</div>
-<textarea readonly id="sub">{{.Sub}}</textarea>
-<button class="primary" type="button" data-copy="sub">Скопировать подписку</button>
+{{template "share" (share "sub" .SubQR .Sub "")}}
 <div class="muted">Подписка добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</div>
 </div>
 <h2>Устройства</h2>
@@ -353,12 +361,28 @@ fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'b
 
 var peek=document.getElementById('peek');
 if(peek)peek.onchange=function(){document.getElementById('pw').type=peek.checked?'text':'password'};
+// The icon turns green when it worked and red when the browser refused.
+function mark(b,ok){var c=ok?'done':'fail';b.classList.add(c);setTimeout(function(){b.classList.remove(c)},1500)}
+function picture(svg){
+return new Promise(function(ok,no){
+var copy=svg.cloneNode(true),img=new Image(),c=document.createElement('canvas');c.width=c.height=1024;
+copy.setAttribute('width',1024);copy.setAttribute('height',1024);
+var url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'}));
+img.onload=function(){var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1024,1024);x.drawImage(img,32,32,960,960);URL.revokeObjectURL(url);
+c.toBlob(function(b){b?ok(b):no()},'image/png')};
+img.onerror=no;img.src=url})}
 document.addEventListener('click',function(e){
-var b=e.target.closest('[data-copy]');if(!b)return;
-var t=document.getElementById(b.dataset.copy),old=b.textContent;
-function done(){b.textContent='Скопировано';setTimeout(function(){b.textContent=old},1500)}
-if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(done)}else{t.select();document.execCommand('copy');done()}
-});
+var b=e.target.closest('[data-copy],[data-qr]');if(!b)return;
+if(b.dataset.copy){
+var t=document.getElementById(b.dataset.copy);
+if(!navigator.clipboard)return mark(b,false);
+navigator.clipboard.writeText(t.value).then(function(){mark(b,true)},function(){mark(b,false)});return}
+var svg=b.closest('.qrbox').querySelector('.qr svg');if(!svg)return mark(b,false);
+if(b.dataset.qr==='copy'){
+try{navigator.clipboard.write([new ClipboardItem({'image/png':picture(svg)})]).then(function(){mark(b,true)},function(){mark(b,false)})}
+catch(err){mark(b,false)}return}
+picture(svg).then(function(png){var a=document.createElement('a');a.href=URL.createObjectURL(png);a.download=b.dataset.file;
+document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},5000);mark(b,true)},function(){mark(b,false)})});
 })();
 (function(){
 var box=document.getElementById('load');if(!box)return;

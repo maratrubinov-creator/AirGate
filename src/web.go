@@ -25,7 +25,15 @@ import (
 //go:embed page.html
 var pageHTML string
 
-var page = template.Must(template.New("p").Parse(pageHTML))
+// share is a QR code with its buttons: copy the link, copy or save the picture.
+type share struct {
+	ID, Value, File string // File: a configuration to download, may be empty
+	QR              template.HTML
+}
+
+var page = template.Must(template.New("p").Funcs(template.FuncMap{
+	"share": func(id string, qr template.HTML, value, file string) share { return share{id, value, file, qr} },
+}).Parse(pageHTML))
 
 type theme struct{ ID, Title string }
 
@@ -182,7 +190,7 @@ func notFound(w http.ResponseWriter) {
 	w.Write(b)
 }
 
-const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'"
+const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'; img-src blob:"
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
