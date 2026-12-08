@@ -127,7 +127,7 @@ server are done by a separate helper that accepts only these commands and valida
 - The Telegram proxies do not connect from a mobile network in Russia (they work with a foreign VPN running alongside). A small MSS did not help.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
 - Resistance of the VPN profiles to blocking has not been seriously tested.
-- AmneziaWG is verified: it installs and works on a device. Not yet tested: Hysteria 2 port hopping and obfuscation, traffic accounting, installing Telegram from the panel, the Site tab.
+- Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template and rollback. Not yet tested: connecting from outside through the port-hopping range, uploading your own ZIP, installing Telegram from the panel.
 - The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
 - The self-test runs inside the server. Check reachability from your own network with a device.
 - The panel domain and the VLESS port cannot be changed from the panel.
