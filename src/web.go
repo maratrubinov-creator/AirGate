@@ -303,6 +303,9 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 		}
 	}
 	v.Base = s.base()
+	if !v.Login {
+		v.Task = s.taskNow(time.Now()) // shown in the side panel of every page
+	}
 	v.Nonce = randHex(16)
 	if v.Data != nil {
 		for _, x := range v.Data.Devices {
@@ -967,7 +970,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" {
 		found = s.data.versions()
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Task: s.taskNow(time.Now()), Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
