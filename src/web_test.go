@@ -169,7 +169,7 @@ func TestFlow(t *testing.T) {
 	if strings.Contains(c, "fallbacks") || strings.Contains(c, b.UUID) || strings.Contains(c, `"tag": "xhttp",`) || len(titles()) != 0 {
 		t.Fatal("xhttp off")
 	}
-	if p := req("GET", base+"protocols", nil).Body.String(); !strings.Contains(p, "выключен ·") {
+	if p := req("GET", base+"protocols", nil).Body.String(); !strings.Contains(p, ">выключен<") {
 		t.Fatal("protocols page")
 	}
 	set1("bogus", "0")
