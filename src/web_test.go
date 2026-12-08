@@ -177,7 +177,7 @@ func TestFlow(t *testing.T) {
 	}
 	set1("vision", "0")
 	c := string(serverConfig(s.data))
-	if !strings.Contains(c, "fallbacks") || strings.Count(c, b.UUID) != 1 || strings.Join(titles(), ",") != "основной" {
+	if !strings.Contains(c, "fallbacks") || strings.Count(c, b.UUID) != 1 || strings.Join(titles(), ",") != "VLESS XHTTP" {
 		t.Fatal("vision off", titles())
 	}
 	set1("xhttp", "0")

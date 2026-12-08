@@ -4,6 +4,13 @@
 
 Changes from 7–8 December 2026.
 
+## Beta 19
+- Switches move at once and are applied in the background; several quick clicks cause one restart.
+- Consistent protocol names: in the panel, in the self-test and in apps after a subscription refresh.
+- New sign-in page with a show-password option.
+- Light theme: a light sidebar slightly darker than the content; higher text contrast in both themes.
+- Update: `update.sh` is enough.
+
 ## Beta 18
 - Online status updates on the pages by itself, every 5 seconds.
 - AmneziaWG: a connection shows within about 30 seconds, a disconnect within about a minute (was up to 3.5 minutes).

@@ -154,10 +154,10 @@ func links(d *Data, x Device) []link {
 	var out []link
 	if d.Offers(x, "xhttp") {
 		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {d.XHTTPMode()},
-			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "основной"))
+			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "VLESS XHTTP"))
 	}
 	if d.Offers(x, "vision") {
-		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "запасной"))
+		out = append(out, mk(url.Values{"type": {"tcp"}, "encryption": {"none"}}, "VLESS Vision"))
 	}
 	if hy2Ready() && d.Offers(x, "hy2") {
 		out = append(out, link{"Hysteria 2", hy2Link(d, x)})

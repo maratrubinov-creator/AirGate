@@ -67,6 +67,7 @@ type server struct {
 	asking   sync.Mutex        // guards asked, one refresh at a time
 	asked    time.Time
 	awg      awgSeen
+	queue    queue
 }
 
 // count adds up traffic while the panel runs.
@@ -140,7 +141,7 @@ type switchView struct {
 }
 
 // Short names, as shown in the list of users.
-var protocolTags = map[string]string{"xhttp": "XHTTP", "vision": "Vision", "hy2": "Hysteria", "awg": "AmneziaWG", "tg": "Telegram"}
+var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
 
 type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
@@ -201,8 +202,8 @@ func (d *Data) serverHas(p string) bool {
 
 func switches(d *Data, x Device) []switchView {
 	var out []switchView
-	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP"}, {"vision", "VLESS + Vision"},
-		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Прокси для Telegram"}} {
+	for _, p := range []struct{ id, name string }{{"xhttp", "VLESS + XHTTP + REALITY"}, {"vision", "VLESS + Vision + REALITY"},
+		{"hy2", "Hysteria 2"}, {"awg", "AmneziaWG"}, {"tg", "Telegram: web proxy и Fake TLS"}} {
 		v := switchView{ID: p.id, Name: p.name, On: x.Allows(p.id), Usable: d.serverHas(p.id)}
 		if !v.Usable {
 			v.Note = "выключен или не установлен на сервере"
@@ -379,8 +380,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	} else {
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	}
+	// Pages never wait for the VPN servers: only the status poll does, while the
+	// rest is shown with what is already known.
 	if r.Method == http.MethodGet && s.signedIn(r) && s.showsOnline(r.URL.Path) {
-		s.refreshOnline()
+		if strings.HasSuffix(r.URL.Path, "/online") {
+			s.refreshOnline()
+		} else {
+			go s.refreshOnline()
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -435,6 +442,17 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		id := r.PostFormValue("id")
 		var err error
+		background := r.Header.Get("X-Panel") == "bg"
+		if background && path != "theme" {
+			change, net := s.switchChange(path, r)
+			if change == nil {
+				http.Error(w, "bad request", http.StatusBadRequest)
+				return
+			}
+			s.later(change, net)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		switch path {
 		case "add":
 			name := strings.TrimSpace(r.PostFormValue("name"))
@@ -461,6 +479,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.SetCookie(w, &http.Cookie{Name: "theme", Value: t, Path: s.base(), MaxAge: 365 * 24 * 3600,
 					HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 			}
+			if background {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
 			// Return to the page the menu was opened on, and nowhere else.
 			back := r.PostFormValue("back")
 			if d, ok := strings.CutPrefix(back, "user/"); !isTab(back) &&
@@ -473,7 +495,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			err = s.apply(func(d *Data) {
 				for i := range d.Devices {
 					if d.Devices[i].ID == id {
-						d.Devices[i].Disabled = !d.Devices[i].Disabled
+						v := r.PostFormValue("on")
+						d.Devices[i].Disabled = v == "0" || v == "" && !d.Devices[i].Disabled
 					}
 				}
 			})
@@ -726,6 +749,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A page opened right after a switch already shows the new position.
+	if len(s.queue.changes) > 0 && path != "online" {
+		current := s.data
+		s.data = s.planned()
+		defer func() { s.data = current }()
+	}
+
 	if path == "online" {
 		users, total := map[string]string{}, 0
 		for _, x := range s.data.Devices {
@@ -735,7 +765,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		h.Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(m{"total": total, "users": users})
+		json.NewEncoder(w).Encode(m{"total": total, "users": users, "error": s.queue.failed})
+		s.queue.failed = ""
 		return
 	}
 	if path == "stats" && s.mon != nil {
