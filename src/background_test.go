@@ -21,7 +21,7 @@ func TestBackgroundSwitch(t *testing.T) {
 	defer func() { applyDelay = old }()
 	d := NewData("example.org", "pw")
 	d.Devices = []Device{{ID: "aa", Name: "a", UUID: "uuid-a", Token: "01"}}
-	s := &server{dir: dir, data: d, sessions: map[string]session{"x": {"c", time.Now().Add(time.Hour)}}}
+	s := &server{dir: dir, data: d, sessions: map[string]session{sid("x"): {"c", time.Now().Add(time.Hour)}}}
 	req := func(method, path string, form url.Values, bg bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, s.base()+path, strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")

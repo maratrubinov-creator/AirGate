@@ -96,7 +96,7 @@ func main() {
 		case "selftest":
 			check(selftest(d))
 		case "serve":
-			s := &server{dir: dir, data: d, sessions: map[string]session{}, mon: newMonitor()}
+			s := &server{dir: dir, data: d, sessions: loadSessions(dir, d.PassSalt), mon: newMonitor()}
 			go s.mon.run()
 			s.traffic, s.clients = newTraffic(dir), newRegistry(dir)
 			go s.count()
