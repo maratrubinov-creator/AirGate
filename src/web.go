@@ -62,6 +62,13 @@ func knownTheme(id string) bool {
 	return slices.ContainsFunc(themes, func(t theme) bool { return t.ID == id })
 }
 
+// siteForm reads the generator form of the site tab.
+func siteForm(r *http.Request) siteContent {
+	seed, _ := strconv.ParseUint(r.PostFormValue("seed"), 10, 32)
+	return siteContent{r.PostFormValue("template"), r.PostFormValue("name"), r.PostFormValue("tagline"), r.PostFormValue("about"),
+		r.PostFormValue("entries"), r.PostFormValue("layout"), r.PostFormValue("motif"), uint32(seed)}
+}
+
 func validName(s string) bool { return s != "" && len([]rune(s)) <= 40 }
 
 var siteActions = map[string]bool{"sitebuild": true, "siteupload": true, "siterestore": true, "restartweb": true}
@@ -130,6 +137,8 @@ type view struct {
 	Modes                                   []string
 	Site                                    siteContent
 	Templates                               []siteTemplate
+	Layouts                                 []siteLayout
+	Motifs                                  []siteChoice
 	Certs                                   []certView
 	AWGReady                                bool
 	AWGConf                                 string
@@ -198,7 +207,7 @@ func notFound(w http.ResponseWriter) {
 	w.Write(b)
 }
 
-const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'; img-src blob:"
+const csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; connect-src 'self'; frame-src 'self'; img-src blob:"
 
 func (s *server) base() string { return "/" + s.data.PanelPath + "/" }
 
@@ -720,7 +729,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		case "sitebuild":
-			c := siteContent{r.PostFormValue("template"), r.PostFormValue("name"), r.PostFormValue("tagline"), r.PostFormValue("about"), r.PostFormValue("entries")}
+			c := siteForm(r)
+			if c.Seed == 0 {
+				c.Seed = rand.Uint32() | 1
+			}
 			if r.PostFormValue("sure") == "yes" {
 				var files map[string][]byte
 				if files, err = buildSite(c); err == nil {
@@ -730,6 +742,17 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
+		case "sitepreview":
+			files, e := buildSite(siteForm(r))
+			// The page runs nothing and may only be framed by the panel itself.
+			h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'self'")
+			h.Set("Content-Type", "text/html; charset=utf-8")
+			if e != nil {
+				io.WriteString(w, `<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif">`+template.HTMLEscapeString(e.Error()))
+				return
+			}
+			w.Write(sitePreview(files))
+			return
 		case "siteupload":
 			f, head, e := r.FormFile("zip")
 			if e != nil {
@@ -968,7 +991,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" {
 		found = s.data.versions()
 	}
-	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
+	s.show(w, r, view{Versions: found, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab, Here: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
