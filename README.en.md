@@ -5,7 +5,7 @@
 
 A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
 
-**Status:** experimental beta. The self-test of all three VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia.
+**Status:** experimental beta. The self-test of the VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia.
 
 > The panel interface and the website are in Russian; the installer speaks Russian or English.
 

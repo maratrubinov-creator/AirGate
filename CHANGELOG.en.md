@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.49
+- The Server tab fits on one screen: the average/peak captions and the panel thread count are gone, and the swap card is hidden when there is no swap.
+
 ## 0.48
 - A reserve profile, VLESS + XHTTP + TLS with the real certificate, in case REALITY stops getting through.
 

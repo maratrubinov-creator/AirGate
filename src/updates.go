@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.48"
+const release = "0.49"
 
 type component struct {
 	Name, Have, Latest, Group string
