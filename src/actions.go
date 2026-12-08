@@ -61,6 +61,7 @@ var actions = map[string]action{
 	"vpn":      {"settings", switchVPN},
 	"password": {"settings", changePassword},
 	"export":   {"settings", exportSettings},
+	"timezone": {"settings", setTimeZone},
 
 	"logout": {"", logout},
 }

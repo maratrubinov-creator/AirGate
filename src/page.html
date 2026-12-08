@@ -174,10 +174,10 @@ body.app{display:flex}
 }
 /* The whole Server tab fits a 1920×1080 screen. */
 @media(min-width:1100px){
-.app main{padding:1rem 1.5rem}.mon .card[hidden]{display:none}
+.app main{padding:1rem 1.5rem}
 .stats.brief .card{display:flex;align-items:baseline;gap:.6rem;padding:.6rem 1rem}.stats.brief span{line-height:1.2}
 #load .mon .card{padding:.7rem 1rem}#load .chart{height:2.75rem;margin:.4rem -1rem -.7rem}#load .chart.tall{height:6rem;margin:auto 0 0}
-#load .mon .big{margin:.15rem 0 0;font-size:1.6rem}#load .legend{margin:.3rem 0 .4rem}#load .facts{margin-top:.5rem}
+#load .marks{margin:.3rem 0 0}#load .mon .big{margin:.15rem 0 0;font-size:1.6rem}#load .legend{margin:.3rem 0 .4rem}#load .facts{margin-top:.5rem}
 #load .table{margin-top:.2rem}#load .table>div{min-height:1.75rem;padding:.05rem 0}
 }
 </style>
@@ -259,10 +259,10 @@ body.app{display:flex}
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient><linearGradient id="fade2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ok)" stop-opacity=".18"/><stop offset="1" stop-color="var(--ok)" stop-opacity="0"/></linearGradient></defs></svg>
 <div id="load" data-url="{{.Base}}stats" aria-label="Нагрузка сервера">
 <div class="mon four">
-<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5M11 15a1 1 0 102 0 1 1 0 10-2 0"/></svg><span>Процессор</span><select data-range="cpu" aria-label="Период: Процессор"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="cpu">…</b><span class="sub" id="cpu-d"></span><div class="chart" id="g-cpu"></div></div>
-<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7v4M12 7v4M16 7v4M7 17v3M17 17v3"/></svg><span>Память</span><select data-range="ram" aria-label="Период: Память"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="ram">…</b><span class="sub" id="ram-d"></span><div class="chart" id="g-ram"></div></div>
-<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/></svg><span>Подкачка</span><select data-range="swap" aria-label="Период: Подкачка"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="swap">…</b><span class="sub" id="swap-d"></span><div class="chart" id="g-swap"></div></div>
-<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Диск</span><select data-range="disk" aria-label="Период: Диск"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="disk">…</b><span class="sub" id="disk-d"></span><div class="chart" id="g-disk"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5M11 15a1 1 0 102 0 1 1 0 10-2 0"/></svg><span>Процессор</span><select data-range="cpu" aria-label="Период: Процессор"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="cpu">…</b><span class="sub" id="cpu-d"></span><div class="marks"><span id="cpu-a"></span><span id="cpu-m"></span></div><div class="chart" id="g-cpu"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7v4M12 7v4M16 7v4M7 17v3M17 17v3"/></svg><span>Память</span><select data-range="ram" aria-label="Период: Память"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="ram">…</b><span class="sub" id="ram-d"></span><div class="marks"><span id="ram-a"></span><span id="ram-m"></span></div><div class="chart" id="g-ram"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/></svg><span>Подкачка</span><select data-range="swap" aria-label="Период: Подкачка"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="swap">…</b><span class="sub" id="swap-d"></span><div class="marks"><span id="swap-a"></span><span id="swap-m"></span></div><div class="chart" id="g-swap"></div></div>
+<div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Диск</span><select data-range="disk" aria-label="Период: Диск"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="disk">…</b><span class="sub" id="disk-d"></span><div class="marks"><span id="disk-a"></span><span id="disk-m"></span></div><div class="chart" id="g-disk"></div></div>
 </div>
 <div class="mon two" style="margin-top:.75rem">
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg><span>Скорость сети</span><select data-range="net" aria-label="Период: Скорость сети"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div>
@@ -277,7 +277,7 @@ body.app{display:flex}
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/></svg><span>Модули</span></div>
 <div class="table" id="modules"></div></div>
 <div class="card hide" id="ips"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg><span>Сервер</span><button type="button" id="eye" aria-pressed="false" aria-label="Показать адреса" title="Показать адреса"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg></button></div>
-<div class="table pairs"><div><span>Работает без перезагрузки</span><b class="val" id="up-os">…</b></div><div><span>IPv4</span><code class="val" id="ip4">…</code></div><div><span>IPv6</span><code class="val" id="ip6">…</code></div></div></div>
+<div class="table pairs"><div><span>Работает без перезагрузки</span><b class="val" id="up-os">…</b></div><div><span>IPv4</span><code class="val" id="ip4">…</code></div><div><span>IPv6</span><code class="val" id="ip6">…</code></div><div><span>Потоков у панели</span><b class="val" id="p-thr">…</b></div></div></div>
 </div>
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
@@ -413,6 +413,10 @@ body.app{display:flex}
 <div>
 <h2>Резервная копия</h2>
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+<h2>Часовой пояс</h2>
+<form class="card stack" method="post" action="{{.Base}}timezone"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="inline wrap"><select name="zone" aria-label="Часовой пояс">{{range .Zones}}<option value="{{.ID}}"{{if .On}} selected{{end}}>{{.Title}}</option>{{end}}</select><button>Сохранить</button></div>
+<div class="muted">Сейчас в панели {{.Clock}}. Меняется только то, как панель показывает время: сервер и VPN не затрагиваются.</div></form>
 </div>
 </div>
 {{else}}
@@ -640,9 +644,9 @@ put('cpu',pct(now.cpu));put('ram',pct(now.ram));put('disk',pct(now.disk));put('s
 put('cpu-d',plural(d.cores,'ядро','ядра','ядер')+' · '+plural(d.threads,'поток','потока','потоков')+(d.mhz?' · '+ru(d.mhz/1000,2)+' ГГц':''));
 put('ram-d',size(d.ram_used)+' из '+size(d.ram_total));
 put('swap-d',d.swap_total?size(d.swap_used)+' из '+size(d.swap_total):'не настроена');
-document.getElementById('g-swap').parentNode.hidden=!d.swap_total;
 put('disk-d',size(d.disk_used)+' из '+size(d.disk_total));
-['cpu','ram','swap','disk'].forEach(function(key){if(!ready(key))return;var l=of(key),s=l[0].data;
+['cpu','ram','swap','disk'].forEach(function(key){if(!ready(key)||key==='swap'&&!d.swap_total)return;var l=of(key),s=l[0].data;
+put(key+'-a','среднее '+pct(s.avg));put(key+'-m',key==='disk'?'свободно '+size(d.disk_total-d.disk_used):'пик '+pct(s.max));
 // Only the processor is scaled to its own peak: fill levels are shown of 100 %.
 draw(key,ranges[key],l,key==='cpu'?Math.min(Math.max(s.max*1.25,10),100):100,pct,false,s.avg)});
 put('tx',speed(now.tx));put('rx',speed(now.rx));put('tx-all',size(d.tx_total));put('rx-all',size(d.rx_total));
@@ -654,7 +658,7 @@ put('vless',count(now.vless));put('hy2',count(now.hy2));put('awg',count(now.awg)
 put('tcp',count(d.tcp));put('udp',count(d.udp));
 if(ready('conn')){var c=of('conn');c[0].name='VLESS';c[1].name='Hysteria';c[2].name='AmneziaWG';
 put('conn-m','пик: '+count(peak(c,0)));draw('conn',ranges.conn,c,peak(c,4)*1.15,count,true)}
-modules(d.modules);put('up-os',span(d.uptime));
+modules(d.modules);put('up-os',span(d.uptime));put('p-thr',d.panel_threads);
 put('ip4',d.ip4.join(', ')||'нет');put('ip6',d.ip6.join(', ')||'нет')}
 function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function row(cls,name,up,mem){var r=node('div',cls);r.append(name,node('span','val',up),node('span','val',mem));return r}

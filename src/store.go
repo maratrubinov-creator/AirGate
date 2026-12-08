@@ -73,7 +73,8 @@ type Data struct {
 	ReserveTail string   `json:"reserve_tail,omitempty"` // its part that changes with the keys
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
-	Paused      bool     `json:"paused,omitempty"` // the whole VPN is switched off in the settings
+	Paused      bool     `json:"paused,omitempty"`    // the whole VPN is switched off in the settings
+	TimeZone    string   `json:"time_zone,omitempty"` // of the dates in the panel, empty: as on the server
 	// Protocol settings; the zero value of each is the default.
 	HyObfs    string   `json:"hy2_obfs,omitempty"` // Salamander password, empty: off
 	HyUp      int      `json:"hy2_up,omitempty"`   // limit per device, Mbit/s: server to device

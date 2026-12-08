@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.58
+- Time zone setting. The last connection is no longer labelled UTC when it is local time.
+- Server tab: averages, peaks and the panel thread count are back; the swap card is always shown.
+
 ## 0.57
 - The web code is split by tab; every button is listed in one table.
 - A failed key rotation, fingerprint or password change is reported on its own tab.
