@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.37
+- Material 3 look: colours, buttons, switches, dialogs, navigation drawer.
+- Tab headings are gone: the drawer already shows where you are.
+
 ## 0.36
 - Three ready-made sites and a `sites.sh` script that gives every domain its own.
 
