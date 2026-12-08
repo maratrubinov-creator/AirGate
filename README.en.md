@@ -41,7 +41,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 ### Server and maintenance
 
-- **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
+- **Server load:** CPU, memory, swap (the card shows only when swap is set up), disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
 - **Panel:** password change, hidden behind a random address.
 - **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
 - **Installing modules from the panel:** the stage, download percentage and installer output show in the protocol row.
@@ -159,6 +159,7 @@ server are done by a separate helper that accepts only these commands and valida
 - Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
 - The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
 - The installer with the module choice and `airgate-uninstall` have been run on a server; the progress in the protocol row has not.
+- If the installation stops after the settings are created, the password is not shown: remove everything and install again.
 - Restoring from the settings file and certificate renewal have not been tested on a server.
 - MTProto Fake TLS is removed from the panel: it does not connect on Russian networks. The code stays in the project.
 - The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
@@ -173,7 +174,7 @@ server are done by a separate helper that accepts only these commands and valida
 
 | Path | Contents |
 | --- | --- |
-| `src/` | The panel, Go without external libraries |
+| `src/` | The panel, Go without external libraries: `web.go` (sign-in and protection), `pages.go` (what is shown), `actions*.go` (buttons by tab) |
 | `site/`, `ready/`, `sites.sh` | The camouflage site and three ready-made sites for the three domains |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation and maintenance |
 | `vpnpanel` | Prebuilt amd64 binary |
