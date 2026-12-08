@@ -39,10 +39,11 @@ func TestReserve(t *testing.T) {
 	if got := string(serverConfig(d)); strings.Count(got, "uuid-a") != 2 || !strings.Contains(got, `"xhttptls"`) {
 		t.Fatal("switched off: no users, the inbound stays")
 	}
-	old := d.Reserve
-	d.RotateKeys()
-	d.fillReserve()
-	if d.Reserve != old {
+	// A copy: pages opened above may still be reading d in the background.
+	next := *d
+	next.RotateKeys()
+	next.fillReserve()
+	if next.Reserve != d.Reserve {
 		t.Fatal("the path must not change: Caddy has it")
 	}
 }
