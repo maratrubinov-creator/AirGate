@@ -147,7 +147,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
-.add{margin-bottom:.75rem}
+.add{margin-bottom:.75rem}.picks{display:grid;gap:.15rem}.picks label.check{color:var(--text);padding:.4rem 0;align-items:center}.picks small{display:block;color:var(--muted)}
 .webhead{display:flex;align-items:center;gap:.5rem}.webs{display:flex;gap:.5rem}.webs span{flex:1;text-align:center;padding:.4rem;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-weight:600}.webs span.on{border-color:var(--accent);color:var(--accent)}.parts{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:1rem}.parts a{flex:none;padding:.6rem .7rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}.parts a:hover{color:var(--text)}.parts a[aria-current]{color:var(--accent);border-bottom-color:var(--accent)}@media(max-width:600px){.parts{gap:0;justify-content:space-between}.parts a{padding:.6rem .15rem;font-size:.82rem}}a.link{color:var(--accent);text-decoration:underline}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(pointer:coarse){button,.chip,input[type=text],input[type=password],input[type=number],select{min-height:2.6rem}button.switch,button.quiet,.mhead button{min-height:0}.side a{height:2.9rem}.mhead select{min-height:0}}
@@ -478,9 +478,14 @@ body.app{display:flex}
 {{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
-<form class="card inline add" method="post" action="{{.Base}}add">
-<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>
-</form>
+<div class="inline end add"><button type="button" class="primary" popovertarget="add-user">Добавить</button></div>
+<div class="pop" id="add-user" popover>
+<div class="pophead"><b>Новый пользователь</b><button type="button" popovertarget="add-user" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<form class="stack" method="post" action="{{.Base}}add"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="choose" value="yes">
+<input type="text" name="name" placeholder="Имя пользователя" aria-label="Имя пользователя" maxlength="40" required autofocus>
+<div class="inline wrap"><button type="button" data-all="1">Включить все</button><button type="button" data-all="">Отключить все</button></div>
+<div class="picks">{{range .Switches}}<label class="check"><input type="checkbox" name="p" value="{{.ID}}" checked><span>{{.Name}}{{if .Note}}<small>{{.Note}}</small>{{end}}</span></label>{{end}}</div>
+<button class="primary">Добавить</button></form></div>
 {{if .Data.Devices}}<div class="card list users">
 {{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
@@ -545,6 +550,10 @@ var on=form.elements.on.value==='1',body=new URLSearchParams(new FormData(form))
 paint(form,on);
 send(form,body,true).then(function(){clearTimeout(timer);timer=setTimeout(function(){update();profiles()},2000)})
 .catch(function(){paint(form,!on);say('Не удалось переключить. Страница обновится.')})})});
+
+// Every protocol of a new user at once.
+each('[data-all]',function(b){b.addEventListener('click',function(){
+b.form.querySelectorAll('input[name=p]').forEach(function(c){c.checked=!!b.dataset.all})})});
 
 // A row menu closes when something else is clicked or one of its items chosen.
 document.addEventListener('click',function(e){each('.menu[open]',function(m){if(!m.contains(e.target)||e.target.closest('button'))m.open=false})});

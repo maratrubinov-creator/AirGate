@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -66,7 +67,11 @@ func TestFlow(t *testing.T) {
 	body := req("GET", base+"users", nil).Body.String()
 	csrf := regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`).FindStringSubmatch(body)[1]
 	req("POST", base+"add", url.Values{"name": {"<Телефон> #1"}, "csrf": {csrf}})
-	req("POST", base+"add", url.Values{"name": {"Ноутбук"}, "csrf": {csrf}})
+	req("POST", base+"add", url.Values{"name": {"Ноутбук"}, "csrf": {csrf}, "choose": {"yes"}, "p": {"xhttp", "hy2", "nonsense"}})
+	if x := s.data.Devices[len(s.data.Devices)-1]; !x.Allows("xhttp") || !x.Allows("hy2") || x.Allows("vision") || x.Allows("awg") || x.Allows("tg") || slices.Contains(x.Off, "nonsense") {
+		t.Fatal("protocols of a new user", x.Off)
+	}
+	s.data.Devices[len(s.data.Devices)-1].Off = nil
 	if len(s.data.Devices) != 2 {
 		t.Fatal("add")
 	}
@@ -134,7 +139,7 @@ func TestFlow(t *testing.T) {
 	if newMonitor().snapshot(nil).Cores < 1 {
 		t.Fatal("cores")
 	}
-	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "popovertarget=\"up-web\"", "site?part=generator": "Опубликовать", "site?part=upload": "ZIP до 20 МБ", "site?part=restore": "Стандартный сайт из комплекта", "site?part=certs": "Перезапустить веб-сервер", "settings": "Проверить версии", "settings?part=services": "Перезагрузить", "settings?part=expert": "Включить экспертный режим", "settings?part=password": "Сменить пароль", "settings?part=system": "Скачать настройки"} {
+	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "popovertarget=\"add-user\"", "site": "popovertarget=\"up-web\"", "site?part=generator": "Опубликовать", "site?part=upload": "ZIP до 20 МБ", "site?part=restore": "Стандартный сайт из комплекта", "site?part=certs": "Перезапустить веб-сервер", "settings": "Проверить версии", "settings?part=services": "Перезагрузить", "settings?part=expert": "Включить экспертный режим", "settings?part=password": "Сменить пароль", "settings?part=system": "Скачать настройки"} {
 		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
 		}

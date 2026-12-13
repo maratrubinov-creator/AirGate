@@ -368,6 +368,10 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	if tab == "settings" && r.URL.Query().Has("changed") {
 		notice = "Пароль изменён. Другие входы в панель завершены."
 	}
+	var picks []switchView
+	if tab == "users" {
+		picks = switches(s.data, Device{}) // for the window that adds a user
+	}
 	var content siteContent
 	var certs []certView
 	if tab == "site" {
@@ -388,7 +392,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		now := time.Now()
 		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 	}
-	s.show(w, r, view{Parts: partsOf(tab), Part: partOf(tab, r), Web: webServer(), WebOK: tab == "site" && active(webServer()), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Switches: picks, Parts: partsOf(tab), Part: partOf(tab, r), Web: webServer(), WebOK: tab == "site" && active(webServer()), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

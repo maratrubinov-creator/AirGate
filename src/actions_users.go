@@ -12,8 +12,17 @@ func addUser(p *post) error {
 	if !validName(name) {
 		return nil
 	}
+	// The window names the protocols that stay on; without it all of them do.
+	var off []string
+	if p.field("choose") == "yes" {
+		for _, v := range userProtocols {
+			if !slices.Contains(p.r.PostForm["p"], v) {
+				off = append(off, v)
+			}
+		}
+	}
 	return p.s.apply(func(d *Data) {
-		d.Devices = append(d.Devices, Device{ID: randHex(4), Name: name, UUID: newUUID(), Token: randHex(16)})
+		d.Devices = append(d.Devices, Device{ID: randHex(4), Name: name, UUID: newUUID(), Token: randHex(16), Off: off})
 		if d.AWG != nil {
 			d.numberDevices()
 		}

@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.68
+- Users: the Add button opens a window with the name and the choice of protocols, with “all on” and “all off”.
+
 ## 0.67
 - A fresh installation asks for the web server: Caddy (default) or Nginx. If Nginx does not start, Caddy stays.
 - Installer questions take only yes or no (y or n) in both languages.
