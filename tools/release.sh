@@ -16,6 +16,6 @@ git push -q -u origin "release/$1" >/dev/null 2>&1
 r=
 for i in $(seq 40); do sleep 10; r=$(gh api "repos/maratrubinov-creator/vpnpanel/actions/runs?branch=release/$1" --jq '[.workflow_runs[] | select(.name=="build")][0] | .status+" "+(.conclusion//"-")'); case "$r" in completed*) break;; esac; done
 echo "build: $r"; [ "$r" = "completed success" ]
-git fetch -q origin && git checkout -q main && git merge -q --ff-only "origin/release/$1"
+git fetch -q origin "release/$1:refs/remotes/origin/release/$1" && git checkout -q main && git merge -q --ff-only "origin/release/$1"
 go version -m vpnpanel | head -1; [ "$(./vpnpanel version)" = "$1" ]
 git push -q origin main && git branch -q -D "release/$1" && git log --oneline -2
