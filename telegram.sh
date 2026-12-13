@@ -38,8 +38,10 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
   systemctl restart vpnpanel-xray
-  write_caddyfile "$DOMAIN" "$PANEL_PATH"
-  systemctl restart caddy vpnpanel
+  write_web "$DOMAIN" "$PANEL_PATH"
+  if [ "$(web_server)" = nginx ]; then systemctl enable nginx >/dev/null 2>&1; fi
+  restart_web
+  systemctl restart vpnpanel
   rm -f "$DATA/telemt.toml"
   sleep 3
   panel selftest
@@ -61,7 +63,7 @@ for d in "$WEB" ${TLS:+"$TLS"}; do
   got="$(getent ahostsv4 "$d" | awk '{print $1; exit}')" || true
   [ "$got" = "$IP" ] || die "$(t "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)" "$d must point to $IP but points to '${got:-nowhere}' (check the A record, no Cloudflare proxying)")"
 done
-if [ ! -e "$MARKER" ] && command -v nginx >/dev/null; then die "$(t "nginx уже установлен не этим скриптом" "nginx was installed by something else")"; fi
+if [ ! -e "$MARKER" ] && [ ! -e "$NGINX_MARK" ] && command -v nginx >/dev/null; then die "$(t "nginx уже установлен не этим скриптом" "nginx was installed by something else")"; fi
 for p in 7444 8445 8446 18080; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "$(t "порт $p занят (ss -tlnp)" "port $p is busy (ss -tlnp)")"
 done
@@ -152,21 +154,7 @@ PathChanged=/var/lib/vpnpanel/telemt.toml
 [Install]
 WantedBy=multi-user.target
 UNIT
-cat >/usr/local/sbin/vpnpanel-tg-cert <<'SH'
-#!/bin/sh
-# Копирует сертификат web proxy из Caddy для nginx и перечитывает nginx, если он изменился.
-set -eu
-domain="$1"
-out=/etc/vpnpanel-tg
-crt=$(find /var/lib/caddy/.local/share/caddy/certificates -name "$domain.crt" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
-[ -n "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
-install -d -m 0700 "$out"
-if cmp -s "$crt" "$out/cert.pem"; then exit 0; fi
-install -m 0600 "${crt%.crt}.key" "$out/key.pem"
-install -m 0600 "$crt" "$out/cert.pem"
-if systemctl is-active --quiet nginx; then systemctl reload nginx; fi
-SH
-chmod 0755 /usr/local/sbin/vpnpanel-tg-cert
+write_tg_cert_script
 cat >/etc/systemd/system/vpnpanel-tg-cert.service <<UNIT
 [Unit]
 Description=Copy TLS certificate for the Telegram web proxy
@@ -192,6 +180,7 @@ systemctl daemon-reload
 BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")
 cp -a "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
+if [ "$(web_server)" = nginx ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.old"; fi
 
 rollback() {
   trap - ERR
@@ -204,93 +193,39 @@ rollback() {
   restore_data "$BACKUP" "$DATA"
   rm -f "$DATA/telemt.toml"
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
-  systemctl restart caddy vpnpanel-xray vpnpanel
+  if [ "$(web_server)" = nginx ]; then
+    cp -a "$BACKUP/nginx.old" /etc/nginx/nginx.conf
+    systemctl enable nginx >/dev/null 2>&1
+  fi
+  restart_web
+  systemctl restart vpnpanel-xray vpnpanel
   echo "$(t "Возвращено. VPN работает по-прежнему. Пришлите вывод выше." "Restored. The VPN works as before. Send the output above.")"
   exit 1
 }
 trap rollback ERR
 
 step "$(t "Сертификаты для $WEB $TLS (до 2 минут)" "Certificates for $WEB $TLS (up to 2 minutes)")"
-write_caddyfile "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS"
-systemctl restart caddy
-for d in "$WEB" ${TLS:+"$TLS"}; do
-  ok=
-  for _ in $(seq 60); do
-    # Здесь важен только сертификат: telemt ещё не запущен.
-    if curl -sS -m 5 -o /dev/null --resolve "$d:8444:127.0.0.1" "https://$d:8444/" 2>/dev/null; then ok=1; break; fi
-    sleep 2
+if [ "$(web_server)" = nginx ]; then
+  for d in "$WEB" ${TLS:+"$TLS"}; do web_cert "$d"; done
+else
+  write_caddyfile "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS"
+  systemctl restart caddy
+  for d in "$WEB" ${TLS:+"$TLS"}; do
+    ok=
+    for _ in $(seq 60); do
+      # Здесь важен только сертификат: telemt ещё не запущен.
+      if curl -sS -m 5 -o /dev/null --resolve "$d:8444:127.0.0.1" "https://$d:8444/" 2>/dev/null; then ok=1; break; fi
+      sleep 2
+    done
+    [ -n "$ok" ] || { echo "$(t "Нет сертификата для $d. Проверьте A-запись и порт 80." "No certificate for $d. Check the A record and port 80.")"; false; }
   done
-  [ -n "$ok" ] || { echo "$(t "Нет сертификата для $d. Проверьте A-запись и порт 80." "No certificate for $d. Check the A record and port 80.")"; false; }
-done
+fi
 
 /usr/local/sbin/vpnpanel-tg-cert "$WEB"
 
-cat >"$BACKUP/nginx.conf" <<NGINX
-# Создано telegram.sh. Порт 443 разводится по имени сервера (SNI).
-# Настоящий адрес клиента передаётся дальше заголовком PROXY protocol.
-user www-data;
-worker_processes auto;
-worker_rlimit_nofile 65536;
-pid /run/nginx.pid;
-error_log /var/log/nginx/error.log warn;
-include /etc/nginx/modules-enabled/*.conf;
-
-events {
-	worker_connections 16384;
-}
-
-stream {
-	# Без адресов клиентов: только имя, куда ушло, объём и длительность.
-	log_format sni '\$time_iso8601 \$ssl_preread_server_name \$upstream_addr in=\$bytes_received out=\$bytes_sent t=\$session_time st=\$status';
-	map \$ssl_preread_server_name \$backend {
-		$WEB 127.0.0.1:7444;
-${TLS:+		$TLS 127.0.0.1:8445;}
-		default 127.0.0.1:8446;
-	}
-	server {
-		listen 443;
-$(grep -q . /proc/net/if_inet6 2>/dev/null && echo "		listen [::]:443;")
-		ssl_preread on;
-		proxy_protocol on;
-		proxy_pass \$backend;
-		proxy_connect_timeout 10s;
-		proxy_timeout 1h;
-		access_log /var/log/nginx/stream.log sni;
-	}
-}
-
-# Telegram web proxy: HTTPS кончается здесь, дальше запросы идут в telemt.
-http {
-	server_tokens off;
-	upstream telemt_web {
-		server 127.0.0.1:18080;
-		keepalive 32;
-	}
-	server {
-		listen 127.0.0.1:7444 ssl http2 proxy_protocol;
-		server_name $WEB;
-		set_real_ip_from 127.0.0.1;
-		real_ip_header proxy_protocol;
-		access_log off;
-		ssl_certificate /etc/vpnpanel-tg/cert.pem;
-		ssl_certificate_key /etc/vpnpanel-tg/key.pem;
-		ssl_protocols TLSv1.2 TLSv1.3;
-		client_max_body_size 2m;
-		location / {
-			proxy_pass http://telemt_web;
-			proxy_http_version 1.1;
-			proxy_set_header Host \$host;
-			proxy_set_header X-Forwarded-For \$remote_addr;
-			proxy_set_header Connection "";
-			proxy_read_timeout 90s;
-			proxy_send_timeout 90s;
-			proxy_request_buffering off;
-			proxy_buffering off;
-			proxy_next_upstream off;
-		}
-	}
-}
-NGINX
+SITE_ON=""
+if [ "$(web_server)" = nginx ]; then SITE_ON=yes; fi
+nginx_conf "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS" "$SITE_ON" >"$BACKUP/nginx.conf"
 nginx -t -q -c "$BACKUP/nginx.conf"
 cp "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
 

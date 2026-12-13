@@ -31,6 +31,7 @@ read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
 BACKUP="/root/vpnpanel-sites-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")
 cp -a /etc/caddy/Caddyfile "$BACKUP/"
+if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/"; fi
 cp -a "$SITE" "$BACKUP/site"
 
 rollback() {
@@ -38,8 +39,9 @@ rollback() {
   set +e
   echo "Не получилось, возвращаю прежний сайт..."
   cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
+  if [ -f "$BACKUP/nginx.conf" ]; then cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf; fi
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
-  systemctl restart caddy
+  restart_web
   echo "Прежний сайт возвращён. Копия: $BACKUP"
   exit 1
 }
@@ -49,8 +51,8 @@ put "$HERE/ready/main" "$SITE"
 if id vpnpanel >/dev/null 2>&1; then chown -R vpnpanel:vpnpanel "$SITE"; fi
 if [ -n "${TG_WEB:-}" ]; then put "$HERE/ready/web" "$SITES/$TG_WEB"; fi
 if [ -n "${TG_TLS:-}" ]; then put "$HERE/ready/tls" "$SITES/$TG_TLS"; fi
-write_caddyfile "$DOMAIN" "$PANEL_PATH" "${TG_WEB:-}" "${TG_TLS:-}"
-systemctl restart caddy
+write_web "$DOMAIN" "$PANEL_PATH" "${TG_WEB:-}" "${TG_TLS:-}"
+restart_web
 # Домен web proxy отдаёт сайт через telemt: ему нужны новые настройки.
 if [ -n "${TG_WEB:-}" ]; then
   panel render

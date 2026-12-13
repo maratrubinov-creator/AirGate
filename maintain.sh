@@ -139,8 +139,11 @@ do_modules() {
 }
 
 # Пакеты, которые панель обновляет: nginx только пока им пользуются прокси Telegram.
+web_server() { if [ "$(cat /etc/vpnpanel.web 2>/dev/null)" = nginx ]; then echo nginx; else echo caddy; fi; }
+
 packages() {
   echo caddy
+  if [ "$(web_server)" = nginx ]; then echo certbot; fi
   if systemctl is-enabled --quiet nginx 2>/dev/null; then echo nginx; fi
 }
 
@@ -200,8 +203,10 @@ do_system() {
   mapfile -t pkgs < <(packages)
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -qq \
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${pkgs[@]}"
-  caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
-  systemctl restart caddy
+  if [ "$(web_server)" = caddy ]; then
+    caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
+    systemctl restart caddy
+  fi
   if systemctl is-enabled --quiet nginx 2>/dev/null; then
     nginx -t -q
     systemctl restart nginx

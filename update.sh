@@ -21,6 +21,7 @@ BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")
 cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
 cp -a "$SITE" "$BACKUP/site"
+if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.conf"; fi
 if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
 
 # Если прокси Telegram включены старой схемой, новая версия панели с ней не сработает.
@@ -44,7 +45,9 @@ rollback() {
     systemctl disable --now vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-cert.timer 2>/dev/null
     rm -f "$DATA/hy2.yaml"
   fi
-  systemctl restart caddy vpnpanel vpnpanel-xray
+  if [ -f "$BACKUP/nginx.conf" ]; then cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf; fi
+  restart_web
+  systemctl restart vpnpanel vpnpanel-xray
   echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
   exit 1
 }
@@ -65,8 +68,9 @@ install_site "$HERE"
 install_ready "$HERE"
 read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
 [ "${TG_TLS:-}" != - ] || TG_TLS=""
-write_caddyfile "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
-systemctl restart caddy vpnpanel vpnpanel-xray
+write_web "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
+restart_web
+systemctl restart vpnpanel vpnpanel-xray
 sleep 3
 curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
   --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/"

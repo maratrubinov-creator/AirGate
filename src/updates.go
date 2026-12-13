@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.61"
+const release = "0.62"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -140,7 +140,7 @@ func (d *Data) versions() versions {
 		add(component{name, have, value(id, 1), "system"})
 	}
 	system("Caddy", "caddy", "caddy", "version")
-	if d.tgOn() {
+	if d.tgOn() || webServer() == "nginx" {
 		system("nginx", "nginx", "nginx", "-v")
 	}
 	// A check made before 0.30 left a plain beta number, which is no version.
@@ -159,7 +159,7 @@ func (d *Data) versions() versions {
 }
 
 var taskTitles = map[string]string{
-	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера",
+	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера", "webserver": "смена веб-сервера",
 	"telegram": "прокси Telegram", "maintain check": "проверка версий", "maintain key": "ключ репозитория",
 	"maintain modules": "обновление модулей", "maintain system": "обновление пакетов", "maintain panel": "обновление панели",
 	"maintain restart": "перезапуск служб",

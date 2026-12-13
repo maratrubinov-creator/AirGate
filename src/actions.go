@@ -62,12 +62,13 @@ var actions = map[string]action{
 	"siterestore": {"site", restoreSite},
 	"restartweb":  {"site", restartWeb},
 
-	"maintain": {"settings", maintenance},
-	"vpn":      {"settings", switchVPN},
-	"password": {"settings", changePassword},
-	"export":   {"settings", exportSettings},
-	"timezone": {"settings", setTimeZone},
-	"expert":   {"settings", expertMode},
+	"maintain":  {"settings", maintenance},
+	"vpn":       {"settings", switchVPN},
+	"password":  {"settings", changePassword},
+	"export":    {"settings", exportSettings},
+	"timezone":  {"settings", setTimeZone},
+	"expert":    {"settings", expertMode},
+	"webserver": {"settings", switchWebServer},
 
 	"logout": {"", logout},
 }

@@ -421,6 +421,9 @@ body.app{display:flex}
 </div></details>
 </div>
 {{else if eq .Part "services"}}
+<div class="card stack"><b>Веб-сервер: {{if eq .Web "nginx"}}Nginx{{else}}Caddy{{end}}</b>
+<div class="muted">Отдаёт сайты, панель, подписки и профиль XHTTP + TLS. При переключении всё настраивается само, адреса и ссылки не меняются. Если проверка не пройдёт, вернётся прежний.</div>
+<button type="button" popovertarget="up-web">Переключить на {{if eq .Web "nginx"}}Caddy{{else}}Nginx{{end}}</button></div>
 <div class="card acts">
 <div><button type="button" popovertarget="up-restart">Перезагрузить</button>
 <p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд. Сам сервер не перезагружается.</p></div>
@@ -455,6 +458,7 @@ body.app{display:flex}
 {{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
 {{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "Caddy и nginx обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
 {{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
+{{if eq .Web "nginx"}}{{template "sure" (sure $base $c "up-web" "Переключить на Caddy?" "Сайты, панель и VPN прервутся примерно на минуту. Ход виден в боковой панели." "webserver" "to" "caddy" "Переключить")}}{{else}}{{template "sure" (sure $base $c "up-web" "Переключить на Nginx?" "Установятся Nginx и certbot, сертификаты выпустит Let’s Encrypt (этим вы принимаете его условия). Связь прервётся на несколько секунд. Ход виден в боковой панели." "webserver" "to" "nginx" "Переключить")}}{{end}}
 {{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд." "maintain" "do" "restart" "Перезагрузить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
