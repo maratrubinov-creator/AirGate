@@ -51,6 +51,7 @@ func TestNginxConfigParts(t *testing.T) {
 		{alone, "stream {", false}, {alone, "grpc_pass grpc://127.0.0.1:2098", true}, {alone, "listen 80 default_server", true},
 		{both, "stream {", true}, {both, "server_name web.test;", true}, {both, "listen 127.0.0.1:8444", true},
 		{tg, "stream {", true}, {tg, "listen 80", false}, {tg, "8444", false},
+		{alone, "Strict-Transport-Security", true}, {tg, "Strict-Transport-Security", false},
 	} {
 		if strings.Contains(c.conf, c.text) != c.want {
 			t.Error("wrong", c.text, c.want)
@@ -213,7 +214,8 @@ eval "$(declare -f write_caddyfile | sed "s#/etc/caddy/Caddyfile#$f#g")"
 SITE=/s SITES=/ss ACME=/a
 write_caddyfile main.test f00d web.test tls.test
 cat "$f"`, "_", t.TempDir()).CombinedOutput()
-	if err != nil || strings.Count(string(out), "handle /.well-known/acme-challenge/*") != 3 {
+	if err != nil || strings.Count(string(out), "handle /.well-known/acme-challenge/*") != 3 ||
+		strings.Count(string(out), "Strict-Transport-Security") != 1 {
 		t.Fatalf("%v: %s", err, out)
 	}
 }

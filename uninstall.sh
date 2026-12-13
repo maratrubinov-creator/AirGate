@@ -80,9 +80,10 @@ main() {
   rm -rf /usr/local/lib/vpnpanel /usr/local/share/vpnpanel /var/lib/vpnpanel /var/lib/vpnpanel-task \
     /var/lib/vpnpanel-cert /var/lib/vpnpanel-src /var/lib/vpnpanel-telemt /var/lib/private/vpnpanel-telemt \
     /var/log/vpnpanel /var/www/vpnpanel-site /var/www/vpnpanel-sites /etc/caddy /var/lib/caddy
+  rm -f /etc/logrotate.d/vpnpanel
   rm -rf /etc/vpnpanel-deploy /etc/vpnpanel-tg /etc/sysctl.d/90-vpnpanel.conf /etc/sysctl.d/91-vpnpanel-awg.conf
   rm -f /run/vpnpanel-awg.*
-  rm -rf /root/vpnpanel-backup-*
+  rm -rf /root/vpnpanel-backup-* /root/vpnpanel-web-* /root/vpnpanel-sites-*
   for u in vpnpanel-telemt vpnpanel-xray vpnpanel; do userdel "$u" 2>/dev/null; done
   systemctl daemon-reload
 

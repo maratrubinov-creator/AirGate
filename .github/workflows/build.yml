@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  GO: go1.27.4
+  GO: go1.27.5
 jobs:
   release:
     if: github.repository == 'maratrubinov-creator/vpnpanel' && startsWith(github.ref, 'refs/heads/release/')

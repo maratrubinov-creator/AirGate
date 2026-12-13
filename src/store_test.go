@@ -59,10 +59,13 @@ restore_data backup data
 [ ! -L data/data.json ] && [ "$(cat data/data.json)" = old ]
 for n in 20261201-000000 20261202-000000 20261203-000000 20261204-000000 20261205-000000; do mkdir root/vpnpanel-backup-$n; done
 mkdir root/vpnpanel-backup-mine; touch root/vpnpanel-backup.json
+for n in 1 2 3 4; do mkdir root/vpnpanel-web-2026120$n-000000 root/vpnpanel-sites-2026120$n-000000; done
 prune_backups root
 ls root | tr '\n' ' '`
 	out, err := exec.Command("bash", "-c", script, "test", dir).CombinedOutput()
-	want := "vpnpanel-backup-20261203-000000 vpnpanel-backup-20261204-000000 vpnpanel-backup-20261205-000000 vpnpanel-backup-mine vpnpanel-backup.json "
+	want := "vpnpanel-backup-20261203-000000 vpnpanel-backup-20261204-000000 vpnpanel-backup-20261205-000000 vpnpanel-backup-mine vpnpanel-backup.json " +
+		"vpnpanel-web-20261202-000000 vpnpanel-web-20261203-000000 vpnpanel-web-20261204-000000 " +
+		"vpnpanel-sites-20261202-000000 vpnpanel-sites-20261203-000000 vpnpanel-sites-20261204-000000"
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}

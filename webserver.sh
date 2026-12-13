@@ -128,5 +128,6 @@ step "$(t "Проверка сайтов, панели и профилей" "Che
 certs
 check
 trap - ERR
+prune_backups || true
 echo
 echo "$(t "ГОТОВО. Веб-сервер: $TARGET. Копия прежних настроек" "DONE. Web server: $TARGET. Copy of the previous settings"): $BACKUP"

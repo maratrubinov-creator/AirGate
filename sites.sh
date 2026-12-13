@@ -63,4 +63,6 @@ for d in "$DOMAIN" ${TG_WEB:-} ${TG_TLS:-}; do
   page="$(curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors --resolve "$d:443:127.0.0.1" "https://$d/")"
   echo "$d: $(sed -n 's:.*<title>\(.*\)</title>.*:\1:p' <<<"$page")"
 done
+trap - ERR
+prune_backups || true
 echo "ГОТОВО. Прежний сайт сохранён в $BACKUP"

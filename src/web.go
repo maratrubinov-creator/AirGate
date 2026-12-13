@@ -5,6 +5,7 @@ package main
 // actions*.go.
 
 import (
+	"bytes"
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
@@ -199,7 +200,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer r.MultipartForm.RemoveAll()
 	} else {
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		// The body is read to its end before the lock: sent slowly, it would
+		// otherwise hold up every other request.
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(b))
 	}
 	// Pages never wait for the VPN servers: only the status poll does, while the
 	// rest is shown with what is already known.

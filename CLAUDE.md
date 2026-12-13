@@ -22,7 +22,7 @@
 2. Поднять `const release` в `src/updates.go`.
 3. Добавить раздел `## X.Y` выше прежних в `CHANGELOG.md` и `CHANGELOG.en.md` (после заголовка пустой строки нет). Скрытый комментарий `## Бета 30` в `CHANGELOG.md` оставить.
 4. `cd src && gofmt -w . && go vet ./... && go test -count=1 -race .`
-5. `bash tools/release.sh X.Y "тема RU / subject EN" "тело RU\nbody EN"` (через `bash`, бита исполнения нет).
+5. Новые файлы добавить `git add`, затем `SESSION_LINK=<ссылка сессии> bash tools/release.sh X.Y "тема RU / subject EN" "тело RU\nbody EN"` (через `bash`, бита исполнения нет).
 6. Через ~100 с проверить сборки: `gh api "repos/maratrubinov-creator/vpnpanel/actions/runs?branch=main&per_page=2" --jq '.workflow_runs[] | .name+" "+.status+" "+(.conclusion//"-")+" "+.head_sha[0:7]'`.
 
 ## Страница проекта и Releases
