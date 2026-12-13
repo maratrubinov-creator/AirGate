@@ -4,6 +4,11 @@
 
 Changes from 7–8 December 2026.
 
+## 0.60
+- Protocols tab: expert mode with finer settings of XHTTP, Vision, XHTTP + TLS, Hysteria 2 and AmneziaWG.
+- «Undo all changes» returns the protocol settings to what they were on entering the mode; «Base configuration» drops the expert settings.
+- Update the subscription on devices after changing padding, streams, ALPN or mode; add the configuration again after AmneziaWG changes.
+
 ## 0.59
 - Protocols tab: the type (TCP or UDP) and the port have their own columns.
 - The «reserve» note is gone from VLESS + XHTTP + TLS everywhere; apps rename the profile on the next subscription update.
