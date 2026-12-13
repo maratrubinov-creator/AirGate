@@ -54,6 +54,7 @@ type view struct {
 	Parts                                   []tabInfo // tabs inside the settings
 	Part                                    string
 	Web                                     string // the web server in use
+	WebOK                                   bool   // it is running
 }
 
 type userView struct {
@@ -387,7 +388,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		now := time.Now()
 		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 	}
-	s.show(w, r, view{Parts: settingsParts, Part: settingsPart(r), Web: webServer(), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Parts: partsOf(tab), Part: partOf(tab, r), Web: webServer(), WebOK: tab == "site" && active(webServer()), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

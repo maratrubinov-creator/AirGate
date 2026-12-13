@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"slices"
+	"strings"
 )
 
 // post is one press of a button.
@@ -68,7 +69,7 @@ var actions = map[string]action{
 	"export":    {"settings", exportSettings},
 	"timezone":  {"settings", setTimeZone},
 	"expert":    {"settings", expertMode},
-	"webserver": {"settings", switchWebServer},
+	"webserver": {"site", switchWebServer},
 
 	"logout": {"", logout},
 }
@@ -100,13 +101,17 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 		s.main(w, r, sess, a.tab, "Не применено: "+err.Error())
 	default:
 		to := a.tab
-		if to == "site" {
-			to = "site?done"
-		}
-		if to == "settings" {
-			if part := partOfAction(path, r); part != settingsParts[0].ID {
-				to += "?part=" + part
+		var query []string
+		if parts := partsOf(to); parts != nil {
+			if part := partOfAction(path, r); part != "" && part != parts[0].ID {
+				query = append(query, "part="+part)
 			}
+		}
+		if to == "site" && path != "webserver" { // the switch is only starting
+			query = append(query, "done")
+		}
+		if len(query) > 0 {
+			to += "?" + strings.Join(query, "&")
 		}
 		if p.to != nil {
 			to = *p.to
