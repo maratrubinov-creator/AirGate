@@ -4,6 +4,18 @@
 
 Changes since 7 December 2026.
 
+## 0.70
+Fixes from the audit of 0.69.
+- The panel is built with Go 1.27.5.
+- A login form sent slowly no longer holds up other requests, subscriptions included.
+- A task that was interrupted (reboot, time limit) no longer leaves the buttons busy for good.
+- If turning the Telegram proxy off fails, everything is restored and the panel is started again.
+- `/root` keeps three copies of each kind, and uninstalling removes them all.
+- After the Hysteria 2 or AmneziaWG port is changed, the previous one is closed in the firewall. Ports changed before this version have to be closed once by hand.
+- The browser now opens the panel's domain over HTTPS only (HSTS).
+- The Xray log is rotated by size, and the page shows `<IP>` instead of addresses.
+- Downloaded Hysteria, Xray and telemt report their version without root rights.
+
 ## 0.69
 - The side panel and the cards are white on a grey-blue background, so the blocks stand out better.
 - Protocol and engine names (Xray, Hysteria 2, AmneziaWG, Telegram, Caddy, Nginx) now have icons in front.

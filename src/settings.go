@@ -88,6 +88,10 @@ type task struct{ State, Name, Log string }
 
 func (t task) Running() bool { return t.State == "running" }
 
+// The helper is stopped after 15 minutes (vpnpanel-task.service), so a task that
+// started longer ago and still says "running" has died without a report.
+const taskLimit = 16 * time.Minute
+
 func readTask() task {
 	b, err := os.ReadFile(filepath.Join(taskDir, "result"))
 	if err != nil {
@@ -96,6 +100,9 @@ func readTask() task {
 	state, name, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
 	log := filepath.Join(taskDir, "log")
 	t := task{state, name, tail(log)}
+	if st, err := os.Stat(filepath.Join(taskDir, "result")); state == "running" && err == nil && time.Since(st.ModTime()) > taskLimit {
+		t.State, t.Log = "error", t.Log+"\nзадача прервана: помощник не сообщил об окончании"
+	}
 	// Package managers talk a lot: keep the stage when it has scrolled away.
 	if t.Step() == "" {
 		whole, _ := os.ReadFile(log)

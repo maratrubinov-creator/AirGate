@@ -34,6 +34,29 @@ page() { curl -fsS -m 10 -o /dev/null --resolve "$1:443:127.0.0.1" "https://$1/"
 if [ "${1:-}" = off ] && [ $# = 1 ]; then
   [ -n "$OLD_WEB" ] || die "$(t "прокси Telegram и так выключены" "the Telegram proxies are already off")"
   step "$(t "Выключаю прокси Telegram" "Turning the Telegram proxies off")"
+  BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
+  (umask 077 && mkdir "$BACKUP")
+  cp -a "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile /etc/nginx/nginx.conf "$BACKUP/"
+  if [ -f "$DATA/telemt.toml" ]; then cp -a "$DATA/telemt.toml" "$BACKUP/"; fi
+  # Любой сбой возвращает прокси и, главное, снова запускает панель.
+  restore_proxy() {
+    trap - ERR
+    set +e
+    echo; echo "$(t "Не получилось, включаю прокси обратно..." "It failed, turning the proxy back on...")"
+    systemctl stop vpnpanel
+    restore_data "$BACKUP" "$DATA"
+    if [ -f "$BACKUP/telemt.toml" ]; then cp -a --remove-destination "$BACKUP/telemt.toml" "$DATA/"; fi
+    cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
+    cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
+    # Сначала Xray уходит с порта 443, затем его занимает nginx.
+    systemctl restart vpnpanel-xray
+    systemctl enable vpnpanel-telemt vpnpanel-telemt-reload.path vpnpanel-tg-cert.timer nginx >/dev/null 2>&1
+    if [ "$(web_server)" = caddy ]; then systemctl restart caddy; fi
+    systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx vpnpanel-tg-cert.timer vpnpanel
+    echo "$(t "Возвращено, прокси Telegram по-прежнему включён. Пришлите вывод выше." "Restored, the Telegram proxy is still on. Send the output above.")"
+    exit 1
+  }
+  trap restore_proxy ERR
   systemctl stop vpnpanel
   systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
@@ -45,6 +68,8 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   rm -f "$DATA/telemt.toml"
   sleep 3
   panel selftest
+  trap - ERR
+  prune_backups || echo "$(t "старые копии удалить не удалось" "could not delete old copies")"
   echo; echo "$(t "ГОТОВО. Прокси Telegram выключены, порт 443 снова у Xray." "DONE. The Telegram proxies are off, port 443 is back with Xray.")"
   exit 0
 fi
@@ -69,7 +94,7 @@ for p in 7444 8445 8446 18080; do
 done
 
 step "telemt $TELEMT_VERSION"
-HAVE="$(/usr/local/bin/telemt --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1')" || true
+HAVE="$(unpriv /usr/local/bin/telemt --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1')" || true
 if ! { [ -n "$HAVE" ] && at_least "$HAVE" "$TELEMT_VERSION"; }; then
   TMP="$(mktemp -d)"
   F=telemt-x86_64-linux-gnu.tar.gz

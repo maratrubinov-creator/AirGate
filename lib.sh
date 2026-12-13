@@ -194,6 +194,8 @@ https://$1:8444 {
 		}
 	}
 	$pack
+	# Браузер запоминает: на это имя ходить только по HTTPS.
+	header Strict-Transport-Security "max-age=31536000"
 	# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
 	@worker header Service-Worker *
 	handle @worker {
@@ -400,6 +402,7 @@ ${v6:+		listen [::]:80;}
 		ssl_certificate_key $LE/$domain/privkey.pem;
 		root $SITE;
 		index index.html;
+		add_header Strict-Transport-Security "max-age=31536000" always;
 		# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
 		if (\$http_service_worker) {
 			return 404;
@@ -589,10 +592,17 @@ restore_data() { # копия каталог
 # Оставляет три последние копии прежних версий: в них секретные ключи.
 # Удаляются только папки с именем из даты и времени.
 prune_backups() { # где лежат
-  find "${1:-/root}" -mindepth 1 -maxdepth 1 -type d \
-    -regex '.*/vpnpanel-backup-[0-9]+-[0-9]+' | sort -r | tail -n +4 |
-    while IFS= read -r old; do rm -rf -- "$old"; done
+  local kind
+  # Отдельно по видам: обновления, смена веб-сервера, смена сайтов.
+  for kind in backup web sites; do
+    find "${1:-/root}" -mindepth 1 -maxdepth 1 -type d \
+      -regex ".*/vpnpanel-$kind-[0-9]+-[0-9]+" | sort -r | tail -n +4 |
+      while IFS= read -r old; do rm -rf -- "$old"; done
+  done
 }
+
+# Чужую программу даже о версии спрашиваем не от root.
+unpriv() { if [ "$(id -u)" = 0 ]; then runuser -u nobody -- "$@"; else "$@"; fi; }
 
 # Версия не ниже нужной: обновлённое из панели назад не откатывается.
 at_least() { [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1)" = "${2#v}" ]; }
@@ -602,7 +612,7 @@ HY2_VERSION=v2.14.0
 
 install_hysteria_binary() { # папка репозитория
   local have
-  have="$(/usr/local/bin/hysteria version 2>/dev/null | awk '$1=="Version:" {print $2}')" || true
+  have="$(unpriv /usr/local/bin/hysteria version 2>/dev/null | awk '$1=="Version:" {print $2}')" || true
   if [ -n "$have" ] && at_least "$have" "$HY2_VERSION"; then return 0; fi
   if [ -f "$1/hysteria-linux-amd64" ]; then
     echo "$(t "Ставлю Hysteria из файла рядом со скриптом" "Installing Hysteria from the file next to the script")"
@@ -774,6 +784,23 @@ setup_helper() { # папка репозитория
   install_uninstaller "$1"
   if [ -f "$WEB_MARK" ]; then chmod 0644 "$WEB_MARK"; fi
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
+  if ! command -v logrotate >/dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq logrotate >/dev/null || echo "logrotate не установился / not installed"
+  fi
+  if [ -d /etc/logrotate.d ]; then
+    cat >/etc/logrotate.d/vpnpanel <<'ROTATE'
+/var/log/vpnpanel/xray-error.log {
+	su vpnpanel-xray vpnpanel
+	size 5M
+	rotate 2
+	missingok
+	notifempty
+	compress
+	copytruncate
+}
+ROTATE
+    chmod 0644 /etc/logrotate.d/vpnpanel
+  fi
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"
     install -d -m 0755 "$LIBDIR"
@@ -876,11 +903,20 @@ table inet vpnpanel {
 }
 NFT
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
+  # Открытые порты записываются, чтобы после смены порта закрыть прежний.
+  opened=/var/lib/vpnpanel-task/ufw-udp
+  want="$hy"
+  if [ "$awg" -gt 0 ]; then want="$want $awg"; fi
+  for p in $(cat "$opened" 2>/dev/null || true); do
+    [[ "$p" =~ ^[0-9]+$ ]] || continue
+    case " $want " in *" $p "*) ;; *) ufw delete allow "$p/udp" >/dev/null || true ;; esac
+  done
   ufw allow "$hy/udp" >/dev/null
   if [ "$awg" -gt 0 ]; then
     ufw allow "$awg/udp" >/dev/null
     ufw route allow in on vpnawg >/dev/null
   fi
+  echo "$want" >"$opened"
 fi
 note=""
 if [ "$awg" -gt 0 ]; then note=", AmneziaWG $awg"; fi
@@ -1005,6 +1041,8 @@ StartLimitIntervalSec=0
 Type=oneshot
 ExecStart=/usr/local/sbin/vpnpanel-task
 TimeoutStartSec=15min
+# Остановленная посреди работы задача не должна числиться выполняющейся.
+ExecStopPost=-/bin/sh -c 'f=/var/lib/vpnpanel-task/result; grep -q "^running " "$$f" && sed -i "s/^running /error /" "$$f" && chgrp vpnpanel "$$f" && chmod 0640 "$$f"'
 UNIT
   cat >/etc/systemd/system/vpnpanel-task.path <<'UNIT'
 [Unit]

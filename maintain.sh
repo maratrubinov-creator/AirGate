@@ -45,11 +45,14 @@ latest() {
   echo "$tag"
 }
 
+# Чужую программу даже о версии спрашиваем не от root.
+unpriv() { if [ "$(id -u)" = 0 ]; then runuser -u nobody -- "$@"; else "$@"; fi; }
+
 installed() {
   case "$1" in
-    xray) "$BIN/xray" version 2>/dev/null | awk 'NR==1 {print $2}' ;;
-    hysteria) "$BIN/hysteria" version 2>/dev/null | awk '$1=="Version:" {sub(/^v/, "", $2); print $2}' ;;
-    telemt) "$BIN/telemt" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1' ;;
+    xray) unpriv "$BIN/xray" version 2>/dev/null | awk 'NR==1 {print $2}' ;;
+    hysteria) unpriv "$BIN/hysteria" version 2>/dev/null | awk '$1=="Version:" {sub(/^v/, "", $2); print $2}' ;;
+    telemt) unpriv "$BIN/telemt" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | awk 'NR==1' ;;
   esac
 }
 
