@@ -50,7 +50,6 @@ var actions = map[string]action{
 	"telegram":    {"protocols", setTelegram},
 	"fingerprint": {"protocols", setFingerprint},
 	"rotate":      {"protocols", rotateKeys},
-	"expert":      {"protocols", expertMode},
 	"tunexhttp":   {"protocols", tuneXHTTP},
 	"tunevision":  {"protocols", tuneVision},
 	"tunetls":     {"protocols", tuneTLS},
@@ -68,6 +67,7 @@ var actions = map[string]action{
 	"password": {"settings", changePassword},
 	"export":   {"settings", exportSettings},
 	"timezone": {"settings", setTimeZone},
+	"expert":   {"settings", expertMode},
 
 	"logout": {"", logout},
 }
@@ -101,6 +101,11 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 		to := a.tab
 		if to == "site" {
 			to = "site?done"
+		}
+		if to == "settings" {
+			if part := partOfAction(path, r); part != settingsParts[0].ID {
+				to += "?part=" + part
+			}
 		}
 		if p.to != nil {
 			to = *p.to

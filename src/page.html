@@ -147,6 +147,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
 .add{margin-bottom:.75rem}
+.parts{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:1rem}.parts a{flex:none;padding:.6rem .7rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}.parts a:hover{color:var(--text)}.parts a[aria-current]{color:var(--accent);border-bottom-color:var(--accent)}.part{max-width:48rem}@media(max-width:600px){.parts{gap:0;justify-content:space-between}.parts a{padding:.6rem .15rem;font-size:.82rem}}a.link{color:var(--accent);text-decoration:underline}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(pointer:coarse){button,.chip,input[type=text],input[type=password],input[type=number],select{min-height:2.6rem}button.switch,button.quiet,.mhead button{min-height:0}.side a{height:2.9rem}.mhead select{min-height:0}}
 @media(min-width:560px){.num{display:block}.num+.num{min-width:5rem}}
@@ -282,15 +283,8 @@ body.app{display:flex}
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
-<details class="card"{{if .Data.Before}} open{{end}}><summary>Экспертный режим{{if .Data.Before}}: включён{{end}}</summary><div class="stack">
-{{if .Data.Before}}<div class="muted">Тонкие параметры находятся в настройках ⚙ каждого протокола. Изменения действуют сразу после сохранения.</div>
-<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="keep"><button class="primary">Выйти, сохранив изменения</button></form>
-<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="undo"><label class="check"><input type="checkbox" name="sure" value="yes" required> Вернуть настройки, какими они были до входа в режим</label><button class="danger">Отменить все изменения</button></form>
-<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="base"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сбросить все экспертные параметры</label><button>Базовая конфигурация</button></form>
-{{else}}<div class="muted">Добавляет тонкие параметры протоколов. Неудачные значения могут нарушить подключение: перед изменениями настройки запоминаются, их можно вернуть.</div>
-<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="on"><button>Включить экспертный режим</button></form>{{end}}
-</div></details>
-<div class="card list protos">
+{{if .Data.Before}}<p class="muted">Экспертный режим включён. <a class="link" href="{{.Base}}settings?part=expert">Выйти или отменить изменения</a></p>
+{{end}}<div class="card list protos">
 <div class="head" aria-hidden="true"><span class="lead">Протокол</span><span class="ports"><span>Тип</span><span>Порт</span></span><span class="tools"></span></div>
 {{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if and (not .Job) (or .Absent (not .On))}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if and .Job .Job.Running}}{{if eq .Job.Name "telegram"}}выполняется{{else}}устанавливается{{end}}{{else if .Absent}}не установлен{{else}}{{if not .On}}выключен{{if .About}} · {{end}}{{else if not .OK}}не работает{{if .About}} · {{end}}{{end}}{{.About}}{{end}}</small>{{with .Job}}{{if .Running}}<div class="prog" data-job="{{$.Base}}task" aria-live="polite"><b>{{or .Step "Запускаю…"}}</b><i class="bar{{if lt .Percent 0}} wait{{end}}"><i style="width:{{if lt .Percent 0}}35{{else}}{{.Percent}}{{end}}%"></i></i><code>{{.Line}}</code></div>{{else}}<div class="prog bad"><b>Не удалось{{with .Step}}: {{.}}{{end}}</b><details><summary>Журнал</summary><pre>{{.Log}}</pre></details></div>{{end}}{{end}}</div>
 <span class="ports"><span>{{.Net}}</span><span>{{.Port}}</span></span>
@@ -312,13 +306,13 @@ body.app{display:flex}
 <label>Размер POST в режиме packet-up, байт<input type="number" name="postsize" min="65536" max="1000000" value="{{with $.Data.Tune.XPost}}{{.}}{{end}}" placeholder="1000000"></label>
 <button class="primary">Сохранить экспертные</button><div class="muted">После сохранения обновите подписку на устройствах.</div></form>{{end}}
 {{template "vless" $}}
-{{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена.{{if not $.Data.Before}} Настройки есть в экспертном режиме.{{end}}</div>
+{{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена.{{if not $.Data.Before}} Настройки появятся в экспертном режиме («Настройки» → «Эксперт»).{{end}}</div>
 {{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunetls"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <label>Режим XHTTP<select name="mode">{{range $.Modes}}<option {{if eq . $.Data.Tune.TLSMode}}selected{{else if and (eq . "auto") (not $.Data.Tune.TLSMode)}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>ALPN<select name="alpn"><option value="h2">h2</option><option value="h2,http/1.1"{{if eq $.Data.Tune.TLSALPN "h2,http/1.1"}} selected{{end}}>h2, http/1.1</option></select></label>
 <label>Набивка, байт (диапазон)<input type="text" name="pad" value="{{$.Data.Tune.TLSPad}}" placeholder="100-1000"></label>
 <button class="primary">Сохранить экспертные</button><div class="muted">После сохранения обновите подписку на устройствах.</div></form>{{end}}
-{{else if eq .ID "vision"}}{{if not $.Data.Before}}<div class="muted">Настройки Vision есть в экспертном режиме.</div>{{end}}
+{{else if eq .ID "vision"}}{{if not $.Data.Before}}<div class="muted">Настройки Vision появятся в экспертном режиме («Настройки» → «Эксперт»).</div>{{end}}
 {{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunevision"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <label>Допустимое расхождение часов, секунд (оба профиля REALITY)<input type="number" name="timediff" min="30" max="3600" value="{{with $.Data.Tune.VTimeDiff}}{{.}}{{end}}" placeholder="без проверки"></label>
 <label class="check"><input type="checkbox" name="sniff" value="yes"{{if not $.Data.Tune.VNoSniff}} checked{{end}}> Анализ трафика (sniffing) для Vision</label>
@@ -411,9 +405,9 @@ body.app{display:flex}
 </div>
 </div>
 {{else if eq .Tab "settings"}}
-<div class="panels">
-<div>
-<h2 class="first">Обновления</h2>
+<nav class="parts" aria-label="Разделы настроек">{{range .Parts}}<a href="{{$.Base}}settings?part={{.ID}}"{{if eq .ID $.Part}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}</nav>
+<div class="part">
+{{if eq .Part "updates"}}
 <div class="card stack">
 <div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="val">Свежая</span></div>
 {{range .Versions.List}}<div><span>{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span></div>{{end}}</div>
@@ -426,17 +420,36 @@ body.app{display:flex}
 <form method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="key"><button>Создать ключ</button></form>{{end}}
 </div></details>
 </div>
-</div>
-<div>
-<h2 class="first">Службы VPN и панели</h2>
+{{else if eq .Part "services"}}
 <div class="card acts">
 <div><button type="button" popovertarget="up-restart">Перезагрузить</button>
 <p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд. Сам сервер не перезагружается.</p></div>
 <div>{{if .Data.Paused}}<button type="button" class="primary" popovertarget="up-vpn">Включить VPN</button>
 <p class="muted">VPN сейчас выключен, сайт и панель работают. Подключения вернутся с прежними пользователями и ключами.</p>{{else}}<button type="button" class="danger" popovertarget="up-vpn">Выключить VPN</button>
 <p class="muted">Отключает всех пользователей, никого не удаляя. Сайт и панель остаются доступны. VPN не включится, пока вы не включите его сами.</p>{{end}}</div>
-</div>
-</div>
+{{else if eq .Part "expert"}}
+<div class="card stack">
+<b>Экспертный режим: {{if .Data.Before}}включён{{else}}выключен{{end}}</b>
+{{if .Data.Before}}<div class="muted">Тонкие параметры находятся в разделе «Протоколы», в настройках ⚙ каждого протокола. Изменения действуют сразу после сохранения.</div>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="keep"><button class="primary">Выйти, сохранив изменения</button></form>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="undo"><label class="check"><input type="checkbox" name="sure" value="yes" required> Вернуть настройки, какими они были до входа в режим</label><button class="danger">Отменить все изменения</button></form>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="base"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сбросить все экспертные параметры</label><button>Базовая конфигурация</button></form>
+{{else}}<div class="muted">Добавляет тонкие параметры протоколов. Неудачные значения могут нарушить подключение: перед изменениями настройки запоминаются, их можно вернуть.</div>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="on"><button>Включить экспертный режим</button></form>{{end}}
+</div>{{else if eq .Part "password"}}
+<form class="card stack" method="post" action="{{.Base}}password"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="password" name="old" placeholder="Текущий пароль" required autocomplete="current-password">
+<input type="password" name="new" placeholder="Новый пароль, от 10 символов" minlength="10" maxlength="200" required autocomplete="new-password">
+<input type="password" name="again" placeholder="Новый пароль ещё раз" minlength="10" maxlength="200" required autocomplete="new-password">
+<button class="primary">Сменить пароль</button></form>
+{{else}}
+<h2 class="first">Резервная копия</h2>
+<form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+<h2>Часовой пояс</h2>
+<form class="card stack" method="post" action="{{.Base}}timezone"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="inline wrap"><select name="zone" aria-label="Часовой пояс">{{range .Zones}}<option value="{{.ID}}"{{if .On}} selected{{end}}>{{.Title}}</option>{{end}}</select><button>Сохранить</button></div>
+<div class="muted">Сейчас в панели {{.Clock}}. Меняется только то, как панель показывает время: сервер и VPN не затрагиваются.</div></form>
+{{end}}
 </div>
 {{$c := .CSRF}}{{$base := .Base}}
 {{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
@@ -444,24 +457,6 @@ body.app{display:flex}
 {{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
 {{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд." "maintain" "do" "restart" "Перезагрузить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
-<div class="panels">
-<div>
-<h2>Пароль панели</h2>
-<form class="card stack" method="post" action="{{.Base}}password"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<input type="password" name="old" placeholder="Текущий пароль" required autocomplete="current-password">
-<input type="password" name="new" placeholder="Новый пароль, от 10 символов" minlength="10" maxlength="200" required autocomplete="new-password">
-<input type="password" name="again" placeholder="Новый пароль ещё раз" minlength="10" maxlength="200" required autocomplete="new-password">
-<button class="primary">Сменить пароль</button></form>
-</div>
-<div>
-<h2>Резервная копия</h2>
-<form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
-<h2>Часовой пояс</h2>
-<form class="card stack" method="post" action="{{.Base}}timezone"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="inline wrap"><select name="zone" aria-label="Часовой пояс">{{range .Zones}}<option value="{{.ID}}"{{if .On}} selected{{end}}>{{.Title}}</option>{{end}}</select><button>Сохранить</button></div>
-<div class="muted">Сейчас в панели {{.Clock}}. Меняется только то, как панель показывает время: сервер и VPN не затрагиваются.</div></form>
-</div>
-</div>
 {{else}}
 <form class="card inline add" method="post" action="{{.Base}}add">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="name" placeholder="Имя нового пользователя" maxlength="40" required><button class="primary">Добавить</button>

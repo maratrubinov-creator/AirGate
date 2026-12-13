@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.61
+- The settings are split into tabs: updates, services, expert, password and system.
+- Expert mode is switched on and undone on the expert tab; the finer settings stay on the protocols tab.
+
 ## 0.60
 - Protocols tab: expert mode with finer settings of XHTTP, Vision, XHTTP + TLS, Hysteria 2 and AmneziaWG.
 - «Undo all changes» returns the protocol settings to what they were on entering the mode; «Base configuration» drops the expert settings.
