@@ -2,7 +2,7 @@
 
 [Русский](CHANGELOG.md) · **English**
 
-Changes from 7–8 December 2026.
+Changes since 7 December 2026.
 
 ## 0.66
 - Less empty space: content uses the screen width, the protocol table and the settings and site tabs are wider. Generator, password, SSL and System use columns.

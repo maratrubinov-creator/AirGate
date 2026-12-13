@@ -15,6 +15,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 - **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, VLESS + XHTTP + TLS, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
 - **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
+- **Expert mode:** fine tuning of every protocol. Leave it keeping the changes, undo all of them, or return to the base configuration.
 - **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
 - **Telegram proxy (optional):** web proxy on port 443, installed from the panel.
 
@@ -32,17 +33,21 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 | --- | --- |
 | <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
 
-### Cover site
+### Web server and cover site
+
+- **Caddy or Nginx:** switched by a button; packages, certificates (certbot for Nginx) and configuration are set up automatically, with progress and result in the same card. If something stops answering after the switch, the previous web server comes back.
 
 - **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
 - **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
 
-<img src="docs/site.png" alt="Site tab: generator with preview" width="100%">
+<img src="docs/webserver.png" alt="Web server choice" width="100%">
+
+<img src="docs/site.png" alt="Site generator with preview" width="100%">
 
 ### Server and maintenance
 
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
-- **Panel:** password change, time zone choice, hidden behind a random address.
+- **Panel:** password change, time zone choice, hidden behind a random address. Settings and the site section are split into tabs; there is a phone layout.
 - **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
 - **Installing modules from the panel:** the stage, download percentage and installer output show in the protocol row.
 - **Full removal:** one command, `sudo airgate-uninstall`.
@@ -70,7 +75,7 @@ flowchart LR
   C([Devices]) -->|TCP 443| X[Xray: VLESS + REALITY]
   C -->|UDP 443| H[Hysteria 2]
   B([Browser]) -->|TCP 443| X
-  X -->|no VPN key| W[Caddy: website and certificate]
+  X -->|no VPN key| W[Caddy or Nginx: website and certificate]
   W -->|secret path| P[Panel in Go]
   P -.->|config| X
   P -.->|config| H
@@ -111,7 +116,7 @@ Save the panel address and password.
 **4.** Open a user in the panel and add its subscription to v2rayNG, v2rayN or Happ.
 Use a recent app (Xray core 26.3.27 or newer).
 
-**5.** To update the panel with a button, give it its own key: Settings → repository access → create the key (the panel interface is in Russian: «Настройки» → «Доступ к репозиторию панели» → «Создать ключ»). Add it in *Settings → Deploy keys* without write access (a second key, separate from the one in step 1), then check versions. Without it the latest version of the panel stays empty.
+**5.** To update the panel with a button, give it its own key: Settings → Updates → repository access → create the key (the panel interface is in Russian: «Настройки» → «Обновления» → «Доступ к репозиторию панели» → «Создать ключ»). Add it in *Settings → Deploy keys* without write access (a second key, separate from the one in step 1), then check versions. Without it the latest version of the panel stays empty.
 
 ## Update
 
@@ -168,7 +173,8 @@ server are done by a separate helper that accepts only these commands and valida
 - The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
 - The self-test runs inside the server. Check reachability from your own network with a device.
 - The panel domain and the VLESS port cannot be changed from the panel.
-- The default website is the same in every copy. Replace it in the Site tab: an update does not overwrite a modified site.
+- Switching to Nginx is covered by tests, including on GitHub; it is not yet confirmed on a real server.
+- The default website is the same in every copy. Replace it in the «Веб-сервер и сайт» section: an update does not overwrite a modified site.
 
 ## Layout
 
@@ -178,7 +184,7 @@ server are done by a separate helper that accepts only these commands and valida
 | `site/`, `ready/`, `sites.sh` | The camouflage site and three ready-made sites for the three domains |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation and maintenance |
 | `vpnpanel` | Prebuilt amd64 binary |
-| `CHANGELOG.en.md` | Version history |
+| `CHANGELOG.en.md` | Version history; the *Releases* tab is built from it |
 
 Tests:
 
@@ -188,4 +194,4 @@ cd src && go test ./...
 
 GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`): changes go to a `release/version` branch, the build is added there after the tests, then the branch is moved to `main`.
 
-Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, Caddy from Ubuntu.
+Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, Caddy or Nginx from Ubuntu.

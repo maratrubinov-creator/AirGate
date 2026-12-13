@@ -25,6 +25,12 @@
 5. `bash tools/release.sh X.Y "тема RU / subject EN" "тело RU\nbody EN"` (через `bash`, бита исполнения нет).
 6. Через ~100 с проверить сборки: `gh api "repos/maratrubinov-creator/vpnpanel/actions/runs?branch=main&per_page=2" --jq '.workflow_runs[] | .name+" "+.status+" "+(.conclusion//"-")+" "+.head_sha[0:7]'`.
 
+## Страница проекта и Releases
+
+- Изменилось видимое в панели или появилась функция: в том же выпуске обновить `README.md`, `README.en.md` и, если поменялся вид, снимки (`tools/screenshots.py`, см. NOTES.md).
+- Раздел «Releases» собирается сам из `CHANGELOG.md` и `CHANGELOG.en.md` (`tools/releases.py`, workflow `releases`). Руками выпуски не создавать; писать пункты истории понятно пользователю.
+- После выпуска версии проверить, что `releases` тоже `completed success`.
+
 Только документация: коммит можно пушить прямо в main (`git push origin HEAD:main`).
 
 ## Коммиты

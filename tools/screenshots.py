@@ -16,8 +16,10 @@ def fake(route):
     d.update(cores=2,threads=2,mhz=2400,ram_used=int(1.25*G),ram_total=4*G,swap_used=41<<20,swap_total=G,disk_used=7*G,disk_total=40*G,
              rx_total=46*G,tx_total=61*G,uptime=12*86400+3600,tcp=67,udp=7,panel_up=3*86400,panel_mem=14<<20)
     mem={'Xray':38,'Hysteria 2':21,'Веб-сервер':44,'Панель':14}
+    d.update(ip4='203.0.113.10',ip6='2001:db8::10')  # documentation addresses, never real ones
     for m in d['modules']:
-        if m['state']=='ok': m['up']=3*86400; m['mem']=mem.get(m['name'],20)<<20
+        m['state']='ok'; m['up']=3*86400; m['mem']=mem.get(m['name'],20)<<20
+        if m.get('note')=='не работает': m['note']='в ядре системы'
     route.fulfill(response=r,json=d)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-proxy-server']); errs=[]
@@ -38,16 +40,17 @@ with sync_playwright() as p:
     def prev(pg):
         pg.click('button[data-preview="new"]'); pg.wait_for_timeout(900)
         pg.evaluate("document.querySelector('iframe').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
-    desk('site','site?part=generator&template=workshop',1280,860,1.5,prev)
+    desk('webserver','site',1280,520,1.5)
+    desk('site','site?part=generator&template=workshop',1280,900,1.5,prev)
     for name,path in (('mobile-server',''),('mobile-users','users')):
         pg=page(390,780,2,True); pg.goto(B+path); pg.wait_for_timeout(3000); pg.screenshot(path=D+name+'.png')
     pg=page(390,780,2,True); pg.goto(B+'users'); pg.click('.burger'); pg.wait_for_timeout(600); pg.screenshot(path=D+'mobile-menu.png')
     print(errs); b.close()
 from PIL import Image
-s=Image.new('RGB',(1300,1150),'#555')
-for i,n in enumerate('server protocols users user site'.split()):
+s=Image.new('RGB',(1300,1540),'#555')
+for i,n in enumerate('server protocols users user webserver site'.split()):
     im=Image.open(D+n+'.png'); im.thumbnail((640,380)); s.paste(im,(5+(i%2)*645,5+(i//2)*385))
 x=655
 for n in ('mobile-server','mobile-users','mobile-menu'):
-    im=Image.open(D+n+'.png'); im.thumbnail((205,370)); s.paste(im,(x,775)); x+=212
+    im=Image.open(D+n+'.png'); im.thumbnail((205,370)); s.paste(im,(x,1160)); x+=212
 s.save('/tmp/shots/docs.png')
