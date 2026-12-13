@@ -38,7 +38,7 @@ with sync_playwright() as p:
     def prev(pg):
         pg.click('button[data-preview="new"]'); pg.wait_for_timeout(900)
         pg.evaluate("document.querySelector('iframe').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
-    desk('site','site?template=workshop',1280,860,1.5,prev)
+    desk('site','site?part=generator&template=workshop',1280,860,1.5,prev)
     for name,path in (('mobile-server',''),('mobile-users','users')):
         pg=page(390,780,2,True); pg.goto(B+path); pg.wait_for_timeout(3000); pg.screenshot(path=D+name+'.png')
     pg=page(390,780,2,True); pg.goto(B+'users'); pg.click('.burger'); pg.wait_for_timeout(600); pg.screenshot(path=D+'mobile-menu.png')
