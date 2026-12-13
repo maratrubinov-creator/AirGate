@@ -84,7 +84,8 @@ button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
 .qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
-details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
+details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}
+.person .stats .card+.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
 code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .mon{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}.mon .card{min-width:0;padding:1rem}
@@ -162,6 +163,8 @@ body.app{display:flex}
 .app main{padding:1.5rem 1.5rem 3rem}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
+.person{grid-template-rows:auto 1fr}.p-conn{grid-column:1;grid-row:1/span 2}.p-sum{grid-column:2;grid-row:1}.p-dev{grid-column:2;grid-row:2}
+.person .stats.three{grid-template-columns:1fr 1fr}.person .stats .wide{grid-column:1/-1}
 .mon.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1100px){
@@ -214,13 +217,16 @@ body.app{display:flex}
 <div class="actions"><form method="post" action="{{.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}"><input type="hidden" name="on" value="{{if .Device.Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Device.Disabled}}" aria-label="Доступ пользователя" title="Доступ пользователя"></button></form>
 <button type="button" class="ico danger" popovertarget="del-{{.Device.ID}}" title="Удалить пользователя" aria-label="Удалить пользователя">{{template "bin"}}</button></div></div>
 <div class="card alert" id="offnote"{{if not .Device.Disabled}} hidden{{end}}>Пользователь отключён: ссылки не работают.</div>
+<div class="cols person">
+<div class="p-sum">
+<h2>Сводка</h2>
 <div class="stats three">
 <div class="card stat small"><b data-card="{{.Device.ID}}">{{if $u.Now}}<i class="dot ok"></i>{{$u.Now}}{{else}}<i class="dot idle"></i>не в сети{{end}}</b><span>подключения сейчас</span></div>
 <div class="card stat small"><b>{{len .Clients}}</b><span>устройства, получавшие подписку</span></div>
 {{with index .Use .Device.ID}}<div class="card stat small wide"><b>{{.Month}}</b><span>за месяц · отдано {{.MonthUp}}, получено {{.MonthDown}} · всего {{.All}} · активность: {{.Seen}}</span></div>{{end}}
 </div>
-<div class="cols">
-<div>
+</div>
+<div class="p-conn">
 <h2>Подключение</h2>
 <div class="card list">
 <div class="proto sub"><div class="row"><div class="name"><b>Подписка</b><small>Добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</small></div>
@@ -231,7 +237,7 @@ body.app{display:flex}
 <div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и QR-код</summary>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Импортируйте файл в приложение AmneziaVPN или AmneziaWG. Подписка AmneziaWG не включает. Одна конфигурация рассчитана на одно устройство.</div></details>{{end}}</div></div>{{end}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
-<div>
+<div class="p-dev">
 <h2>Устройства</h2>
 {{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
 <form method="post" action="{{$.Base}}forget"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="key" value="{{.Key}}"><button class="quiet" aria-label="Убрать из списка: {{.Title}}" title="Убрать из списка">✕</button></form></div>{{end}}</div>

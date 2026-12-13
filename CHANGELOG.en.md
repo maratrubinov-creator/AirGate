@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.65
+- User page: on a wide screen connections, devices and traffic sit beside the subscription, with the device list below them.
+
 ## 0.64
 - The “Site” section is now “Web server and site”, split into tabs: web server, generator, own site, rollback, SSL certificates.
 - Web server switching moved there from Settings. The card shows which server is selected and whether it runs, the progress of a switch and its result with the log.
