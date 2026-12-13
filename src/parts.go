@@ -14,7 +14,7 @@ var settingsParts = []tabInfo{{"updates", "Обновления"}, {"services", 
 // partOfAction is the settings tab that holds the button of an action.
 func partOfAction(action string, r *http.Request) string {
 	switch {
-	case action == "vpn" || action == "maintain" && r.PostFormValue("do") == "restart":
+	case action == "vpn" || action == "webserver" || action == "maintain" && r.PostFormValue("do") == "restart":
 		return "services"
 	case action == "expert" || action == "password":
 		return action

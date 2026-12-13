@@ -53,6 +53,7 @@ type view struct {
 	Clock                                   string
 	Parts                                   []tabInfo // tabs inside the settings
 	Part                                    string
+	Web                                     string // the web server in use
 }
 
 type userView struct {
@@ -333,7 +334,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		x := active("vpnpanel-xray")
 		add("xhttp", "VLESS + XHTTP + REALITY", "", "TCP", portPublic, x)
 		add("vision", "VLESS + Vision + REALITY", "", "TCP", portPublic, x)
-		add("xhttptls", "VLESS + XHTTP + TLS", "", "TCP", portPublic, x && active("caddy"))
+		add("xhttptls", "VLESS + XHTTP + TLS", "", "TCP", portPublic, x && active(webServer()))
 		if hy2Ready() {
 			add("hy2", "Hysteria 2", "", "UDP", s.data.HyPort(), active("vpnpanel-hy2"))
 		} else {
@@ -386,7 +387,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		now := time.Now()
 		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 	}
-	s.show(w, r, view{Parts: settingsParts, Part: settingsPart(r), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Parts: settingsParts, Part: settingsPart(r), Web: webServer(), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 

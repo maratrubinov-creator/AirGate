@@ -176,7 +176,13 @@ write_caddyfile() { # домен секретный-путь [web-proxy-доме
 }
 
 http://$1 {
-	redir https://$1{uri} 308
+	handle /.well-known/acme-challenge/* {
+		root * $ACME
+		file_server
+	}
+	handle {
+		redir https://$1{uri} 308
+	}
 }
 
 https://$1:8444 {
@@ -220,7 +226,13 @@ CADDY
     cat >>/etc/caddy/Caddyfile <<CADDY
 
 http://$d {
-	redir https://$d{uri} 308
+	handle /.well-known/acme-challenge/* {
+		root * $ACME
+		file_server
+	}
+	handle {
+		redir https://$d{uri} 308
+	}
 }
 
 https://$d:8444 {
@@ -241,6 +253,327 @@ https://$d:8444 {
 CADDY
   done
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
+}
+
+# Веб-сервер: Caddy (по умолчанию) или Nginx. Выбор хранит отметка, её пишет webserver.sh.
+WEB_MARK=${WEB_MARK:-/etc/vpnpanel.web}
+NGINX_MARK=${NGINX_MARK:-/etc/vpnpanel.nginx}
+CERTBOT_MARK=${CERTBOT_MARK:-/etc/vpnpanel.certbot}
+ACME=${ACME:-/var/www/vpnpanel-acme}
+LE=${LE:-/etc/letsencrypt/live}
+
+web_server() { if [ "$(cat "$WEB_MARK" 2>/dev/null)" = nginx ]; then echo nginx; else echo caddy; fi; }
+
+reserve_path() { runuser -u vpnpanel -- /usr/local/bin/vpnpanel reserve 2>/dev/null || true; }
+
+# Всё содержимое nginx.conf: прокси Telegram (если задан домен) и сайт с панелью
+# (если Nginx выбран веб-сервером). Сайты и пути те же, что у Caddy.
+nginx_conf() { # домен секретный-путь web-proxy-домен fake-tls-домен yes|пусто
+  local domain="$1" path="$2" web="$3" tls="$4" site="$5" v6="" reserve d root
+  if grep -q . /proc/net/if_inet6 2>/dev/null; then v6=1; fi
+  cat <<NGINX
+# Создаётся панелью, правки будут перезаписаны.
+user www-data;
+worker_processes auto;
+worker_rlimit_nofile 65536;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log crit;
+include /etc/nginx/modules-enabled/*.conf;
+
+events {
+	worker_connections 16384;
+}
+NGINX
+  if [ -n "$web" ]; then
+    cat <<NGINX
+
+# Порт 443 разводится по имени сервера (SNI).
+# Настоящий адрес клиента передаётся дальше заголовком PROXY protocol.
+stream {
+	# Без адресов клиентов: только имя, куда ушло, объём и длительность.
+	log_format sni '\$time_iso8601 \$ssl_preread_server_name \$upstream_addr in=\$bytes_received out=\$bytes_sent t=\$session_time st=\$status';
+	map \$ssl_preread_server_name \$backend {
+		$web 127.0.0.1:7444;
+${tls:+		$tls 127.0.0.1:8445;}
+		default 127.0.0.1:8446;
+	}
+	server {
+		listen 443;
+${v6:+		listen [::]:443;}
+		ssl_preread on;
+		proxy_protocol on;
+		proxy_pass \$backend;
+		proxy_connect_timeout 10s;
+		proxy_timeout 1h;
+		access_log /var/log/nginx/stream.log sni;
+	}
+}
+NGINX
+  fi
+  cat <<NGINX
+
+http {
+	server_tokens off;
+NGINX
+  if [ -n "$web" ]; then
+    cat <<NGINX
+	# Telegram web proxy: HTTPS кончается здесь, дальше запросы идут в telemt.
+	upstream telemt_web {
+		server 127.0.0.1:18080;
+		keepalive 32;
+	}
+	server {
+		listen 127.0.0.1:7444 ssl http2 proxy_protocol;
+		server_name $web;
+		set_real_ip_from 127.0.0.1;
+		real_ip_header proxy_protocol;
+		access_log off;
+		ssl_certificate /etc/vpnpanel-tg/cert.pem;
+		ssl_certificate_key /etc/vpnpanel-tg/key.pem;
+		ssl_protocols TLSv1.2 TLSv1.3;
+		client_max_body_size 2m;
+		location / {
+			proxy_pass http://telemt_web;
+			proxy_http_version 1.1;
+			proxy_set_header Host \$host;
+			proxy_set_header X-Forwarded-For \$remote_addr;
+			proxy_set_header Connection "";
+			proxy_read_timeout 90s;
+			proxy_send_timeout 90s;
+			proxy_request_buffering off;
+			proxy_buffering off;
+			proxy_next_upstream off;
+		}
+	}
+NGINX
+  fi
+  if [ "$site" = yes ]; then
+    reserve="$(reserve_path)"
+    cat <<NGINX
+	include /etc/nginx/mime.types;
+	default_type application/octet-stream;
+	charset utf-8;
+	sendfile on;
+	access_log off;
+	absolute_redirect off;
+	gzip on;
+	gzip_proxied any;
+	gzip_types text/plain text/css text/xml application/xml application/javascript text/javascript application/json image/svg+xml;
+	keepalive_requests 100000;
+	large_client_header_buffers 4 32k;
+	ssl_protocols TLSv1.2 TLSv1.3;
+	ssl_session_cache shared:web:10m;
+
+	# Порт 80: подтверждение имён для certbot и перевод на HTTPS.
+	server {
+		listen 80 default_server;
+${v6:+		listen [::]:80 default_server;}
+		location /.well-known/acme-challenge/ {
+			root $ACME;
+		}
+		location / {
+			return 404;
+		}
+	}
+	server {
+		listen 80;
+${v6:+		listen [::]:80;}
+		server_name $domain${web:+ $web}${tls:+ $tls};
+		location /.well-known/acme-challenge/ {
+			root $ACME;
+		}
+		location / {
+			return 308 https://\$host\$request_uri;
+		}
+	}
+
+	# Чужим именам сертификат не показывается.
+	server {
+		listen 127.0.0.1:8444 ssl http2 default_server;
+		ssl_reject_handshake on;
+	}
+	server {
+		listen 127.0.0.1:8444 ssl http2;
+		server_name $domain;
+		ssl_certificate $LE/$domain/fullchain.pem;
+		ssl_certificate_key $LE/$domain/privkey.pem;
+		root $SITE;
+		index index.html;
+		# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
+		if (\$http_service_worker) {
+			return 404;
+		}
+		error_page 403 =404 /404.html;
+		error_page 404 /404.html;
+NGINX
+    # Резервный профиль XHTTP поверх обычного TLS: свой секретный путь.
+    if [[ "$reserve" =~ ^[0-9a-f]+$ ]]; then
+      cat <<NGINX
+		location /$reserve/ {
+			grpc_pass grpc://127.0.0.1:2098;
+			grpc_set_header Host \$host;
+			grpc_set_header X-Forwarded-For 192.0.2.1;
+			grpc_set_header X-Reserve 1;
+			grpc_read_timeout 1h;
+			grpc_send_timeout 1h;
+			client_body_timeout 1h;
+			client_max_body_size 0;
+			gzip off;
+		}
+NGINX
+    fi
+    for d in "$path" s; do
+      cat <<NGINX
+		location /$d/ {
+			proxy_pass http://127.0.0.1:2096;
+			proxy_http_version 1.1;
+			proxy_set_header Host \$host;
+			proxy_set_header X-Forwarded-For \$remote_addr;
+			proxy_set_header X-Forwarded-Proto https;
+			client_max_body_size 25m;
+			proxy_read_timeout 120s;
+		}
+NGINX
+    done
+    echo '	}'
+    # Дополнительные имена прокси Telegram со своими сайтами.
+    for d in "$web" "$tls"; do
+      [ -n "$d" ] || continue
+      root="$SITE"
+      if [ -f "$SITES/$d/index.html" ]; then root="$SITES/$d"; fi
+      cat <<NGINX
+	server {
+		listen 127.0.0.1:8444 ssl http2;
+		server_name $d;
+		ssl_certificate $LE/$d/fullchain.pem;
+		ssl_certificate_key $LE/$d/privkey.pem;
+		root $root;
+		index index.html;
+		error_page 403 =404 /404.html;
+		error_page 404 /404.html;
+	}
+NGINX
+    done
+  fi
+  echo '}'
+}
+
+write_nginx() { # те же аргументы, что у nginx_conf
+  local tmp
+  tmp="$(mktemp)"
+  nginx_conf "$@" >"$tmp"
+  nginx -t -q -c "$tmp"
+  install -m 0644 "$tmp" /etc/nginx/nginx.conf
+  rm -f "$tmp"
+}
+
+ensure_nginx() {
+  if command -v nginx >/dev/null; then
+    [ -e "$NGINX_MARK" ] || [ -e /etc/vpnpanel.telegram ] ||
+      { echo "$(t "nginx уже установлен не панелью" "nginx was installed by something else")" >&2; return 1; }
+  else
+    touch "$NGINX_MARK"
+    # Не даём пакету запуститься: порты заняты.
+    systemctl mask nginx >/dev/null 2>&1
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -qq nginx libnginx-mod-stream >/dev/null
+    systemctl unmask nginx >/dev/null 2>&1
+    systemctl disable --now nginx >/dev/null 2>&1 || true
+  fi
+  touch "$NGINX_MARK"
+}
+
+ensure_certbot() {
+  if ! command -v certbot >/dev/null; then
+    touch "$CERTBOT_MARK"
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -qq certbot >/dev/null
+  fi
+  install -d -m 0755 "$ACME" /etc/letsencrypt/renewal-hooks/deploy
+  cat >/etc/letsencrypt/renewal-hooks/deploy/vpnpanel <<'SH'
+#!/bin/sh
+# После продления раздаёт свежий сертификат Nginx, Hysteria и прокси Telegram.
+if systemctl is-active --quiet nginx; then systemctl reload nginx; fi
+for u in vpnpanel-cert vpnpanel-tg-cert; do
+  if systemctl is-enabled --quiet "$u.timer" 2>/dev/null; then systemctl start "$u.service"; fi
+done
+SH
+  chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/vpnpanel
+}
+
+# Сертификат certbot. Проверка имени идёт через порт 80 работающего веб-сервера.
+web_cert() { # домен
+  certbot certonly --webroot -w "$ACME" -d "$1" --cert-name "$1" -n --agree-tos \
+    --register-unsafely-without-email --keep-until-expiring -q
+}
+
+# Настройки выбранного веб-сервера. Для Nginx сначала получаются сертификаты.
+write_web() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
+  if [ "$(web_server)" = caddy ]; then write_caddyfile "$@"; return; fi
+  local d
+  for d in "$1" "${3:-}" "${4:-}"; do
+    if [ -n "$d" ]; then web_cert "$d"; fi
+  done
+  write_nginx "$1" "$2" "${3:-}" "${4:-}" yes
+}
+
+restart_web() { systemctl restart "$(web_server)"; }
+
+# Начало скриптов, копирующих сертификат: где он лежит у нынешнего веб-сервера.
+cert_source() {
+  cat <<'SH'
+if [ "$(cat /etc/vpnpanel.web 2>/dev/null)" = nginx ]; then
+  crt="/etc/letsencrypt/live/$domain/fullchain.pem"
+  key="/etc/letsencrypt/live/$domain/privkey.pem"
+  [ -f "$crt" ] || crt=""
+else
+  crt=$(find /var/lib/caddy/.local/share/caddy/certificates -name "$domain.crt" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+  key="${crt%.crt}.key"
+fi
+[ -n "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
+SH
+}
+
+write_hy2_cert_script() {
+  {
+    cat <<'SH'
+#!/bin/sh
+# Копирует свежий сертификат веб-сервера и перезапускает Hysteria, только если он изменился.
+set -eu
+domain="$1"
+out=/var/lib/vpnpanel-cert
+SH
+    cert_source
+    cat <<'SH'
+install -d -m 0750 -o root -g vpnpanel "$out"
+if cmp -s "$crt" "$out/cert.pem"; then exit 0; fi
+install -m 0640 -o root -g vpnpanel "$key" "$out/key.pem"
+install -m 0640 -o root -g vpnpanel "$crt" "$out/cert.pem"
+systemctl try-restart vpnpanel-hy2
+SH
+  } >/usr/local/sbin/vpnpanel-cert
+  chmod 0755 /usr/local/sbin/vpnpanel-cert
+}
+
+write_tg_cert_script() {
+  {
+    cat <<'SH'
+#!/bin/sh
+# Копирует сертификат web proxy для nginx и перечитывает nginx, если он изменился.
+set -eu
+domain="$1"
+out=/etc/vpnpanel-tg
+SH
+    cert_source
+    cat <<'SH'
+install -d -m 0700 "$out"
+if cmp -s "$crt" "$out/cert.pem"; then exit 0; fi
+install -m 0600 "$key" "$out/key.pem"
+install -m 0600 "$crt" "$out/cert.pem"
+if systemctl is-active --quiet nginx; then systemctl reload nginx; fi
+SH
+  } >/usr/local/sbin/vpnpanel-tg-cert
+  chmod 0755 /usr/local/sbin/vpnpanel-tg-cert
 }
 
 # Возвращает настройки из копии. Каталог принадлежит панели, поэтому подложенная
@@ -348,21 +681,8 @@ PathChanged=/var/lib/vpnpanel/hy2.yaml
 WantedBy=multi-user.target
 UNIT
 
-  cat >/usr/local/sbin/vpnpanel-cert <<'SH'
-#!/bin/sh
-# Копирует свежий сертификат Caddy и перезапускает Hysteria, только если он изменился.
-set -eu
-domain="$1"
-out=/var/lib/vpnpanel-cert
-crt=$(find /var/lib/caddy/.local/share/caddy/certificates -name "$domain.crt" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
-[ -n "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
-install -d -m 0750 -o root -g vpnpanel "$out"
-if cmp -s "$crt" "$out/cert.pem"; then exit 0; fi
-install -m 0640 -o root -g vpnpanel "${crt%.crt}.key" "$out/key.pem"
-install -m 0640 -o root -g vpnpanel "$crt" "$out/cert.pem"
-systemctl try-restart vpnpanel-hy2
-SH
-  chmod 0755 /usr/local/sbin/vpnpanel-cert /usr/local/sbin/vpnpanel-hy2-reload
+  write_hy2_cert_script
+  chmod 0755 /usr/local/sbin/vpnpanel-hy2-reload
   cat >/etc/systemd/system/vpnpanel-cert.service <<UNIT
 [Unit]
 Description=Copy TLS certificate for Hysteria 2
@@ -452,7 +772,7 @@ setup_helper() { # папка репозитория
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"
     install -d -m 0755 "$LIBDIR"
-    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$LIBDIR/"
+    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$1/webserver.sh" "$LIBDIR/"
     install -m 0644 "$1/lib.sh" "$LIBDIR/"
     cp -r "$1/site" "$LIBDIR/site"
     chmod -R u=rwX,go=rX "$LIBDIR/site"
@@ -476,7 +796,9 @@ run=()
 case "$cmd" in
   net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
   awg) [ "$a" = install ] && [ -z "$b" ] && run=(/usr/local/sbin/vpnpanel-awg-setup) ;;
-  web) [ -z "$a" ] && run=(systemctl restart caddy) ;;
+  web) [ -z "$a" ] && run=(bash -c '. /usr/local/lib/vpnpanel/lib.sh; restart_web') ;;
+  webserver)
+    if [[ "$a" =~ ^(nginx|caddy)$ ]] && [ -z "$b" ]; then run=(bash /usr/local/lib/vpnpanel/webserver.sh "$a"); fi ;;
   hysteria)
     if [ "$a" = install ] && [ -z "$b" ]; then
       domain="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel info | sed -E 's#.*https://([^/]+)/.*#\1#')"

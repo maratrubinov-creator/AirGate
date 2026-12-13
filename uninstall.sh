@@ -35,7 +35,7 @@ main() {
   ip link del vpnawg 2>/dev/null
   nft delete table inet vpnpanel 2>/dev/null
 
-  if [ -e /etc/vpnpanel.telegram ]; then
+  if [ -e /etc/vpnpanel.telegram ] || [ -e /etc/vpnpanel.nginx ]; then
     echo "== Прокси Telegram и nginx"
     systemctl disable --now nginx >/dev/null 2>&1
     systemctl unmask nginx >/dev/null 2>&1
@@ -52,6 +52,14 @@ main() {
     apt-get purge -y -qq "${pk[@]}"
   fi
   rm -f /etc/apt/sources.list.d/amnezia-ubuntu-ppa-* /etc/apt/trusted.gpg.d/amnezia-ubuntu-ppa*
+
+  if [ -e /etc/vpnpanel.certbot ]; then
+    echo "== certbot"
+    apt-get purge -y -qq certbot
+    rm -rf /etc/letsencrypt /var/lib/letsencrypt /var/log/letsencrypt
+  fi
+  rm -f /etc/letsencrypt/renewal-hooks/deploy/vpnpanel
+  rm -rf /var/www/vpnpanel-acme
 
   echo "== Caddy и qrencode"
   apt-get purge -y -qq caddy qrencode
@@ -81,7 +89,8 @@ main() {
   # Пакеты могли не удалиться, например если apt был занят. Тогда отметки об
   # установке остаются, и команду можно запустить ещё раз.
   local left=() ours="caddy amneziawg qrencode"
-  [ -e /etc/vpnpanel.telegram ] && ours="$ours nginx"
+  if [ -e /etc/vpnpanel.telegram ] || [ -e /etc/vpnpanel.nginx ]; then ours="$ours nginx"; fi
+  if [ -e /etc/vpnpanel.certbot ]; then ours="$ours certbot"; fi
   for u in $ours; do
     if dpkg -s "$u" 2>/dev/null | grep -q "^Status: install ok installed"; then left+=("$u"); fi
   done
@@ -90,7 +99,7 @@ main() {
     echo "Повторите позже / run again later: sudo airgate-uninstall"
     exit 1
   fi
-  rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256 /etc/vpnpanel.telegram /usr/local/sbin/airgate-uninstall
+  rm -f /etc/vpnpanel.installed /etc/vpnpanel.site.sha256 /etc/vpnpanel.telegram /etc/vpnpanel.web /etc/vpnpanel.nginx /etc/vpnpanel.certbot /usr/local/sbin/airgate-uninstall
   echo "Удалено / Removed."
 }
 main; exit
