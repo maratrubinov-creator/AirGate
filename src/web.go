@@ -45,7 +45,7 @@ var page = template.Must(template.New("p").Funcs(template.FuncMap{
 type tabInfo struct{ ID, Title string }
 
 // tabs of the panel; the first one lives at the panel root.
-var tabs = []tabInfo{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Сайт"}, {"settings", "Настройки"}}
+var tabs = []tabInfo{{"", "Сервер"}, {"protocols", "Протоколы"}, {"users", "Пользователи"}, {"site", "Веб-сервер и сайт"}, {"settings", "Настройки"}}
 
 func isTab(path string) bool {
 	return slices.ContainsFunc(tabs, func(t tabInfo) bool { return t.ID == path })

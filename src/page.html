@@ -20,7 +20,7 @@
 <button type="button" popovertarget="{{.ID}}" popovertargetaction="hide">Отмена</button><button class="primary">{{.Button}}</button></form>
 </div>{{end}}{{define "overlay"}}<div id="busy" role="alertdialog" aria-modal="true" aria-labelledby="busy-title" data-url="{{.Base}}task"{{if .Task.Maintaining}} data-task="{{.Task.Name}}"{{else}} hidden{{end}}>
 <div class="box"><svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="3"/><circle cx="20" cy="12" r="3" opacity=".7"/><circle cx="12" cy="20" r="3" opacity=".45"/><circle cx="4" cy="12" r="3" opacity=".25"/></svg>
-<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if and .Task.State (not (and (eq .Tab "protocols") .Task.InRow))}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
+<div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if and .Task.State (not (and (eq .Tab "protocols") .Task.InRow)) (not (and (eq .Part "server") (eq .Task.Name "webserver")))}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
 <form class="stack" method="post" action="{{.Base}}rotate"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сменить ключи VLESS. Потом нужно обновить подписку на устройствах.</label><button class="danger">Сменить ключи</button></form>
 <div class="muted">Порт VLESS всегда TCP 443: за ним же находятся сайт и панель.</div>
@@ -147,7 +147,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
 .add{margin-bottom:.75rem}
-.parts{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:1rem}.parts a{flex:none;padding:.6rem .7rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}.parts a:hover{color:var(--text)}.parts a[aria-current]{color:var(--accent);border-bottom-color:var(--accent)}.part{max-width:48rem}@media(max-width:600px){.parts{gap:0;justify-content:space-between}.parts a{padding:.6rem .15rem;font-size:.82rem}}a.link{color:var(--accent);text-decoration:underline}
+.webhead{display:flex;align-items:center;gap:.5rem}.webs{display:flex;gap:.5rem}.webs span{flex:1;text-align:center;padding:.4rem;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-weight:600}.webs span.on{border-color:var(--accent);color:var(--accent)}.parts{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:1rem}.parts a{flex:none;padding:.6rem .7rem;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}.parts a:hover{color:var(--text)}.parts a[aria-current]{color:var(--accent);border-bottom-color:var(--accent)}.part{max-width:48rem}@media(max-width:600px){.parts{gap:0;justify-content:space-between}.parts a{padding:.6rem .15rem;font-size:.82rem}}a.link{color:var(--accent);text-decoration:underline}
 .panels{display:grid;gap:0 1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
 @media(pointer:coarse){button,.chip,input[type=text],input[type=password],input[type=number],select{min-height:2.6rem}button.switch,button.quiet,.mhead button{min-height:0}.side a{height:2.9rem}.mhead select{min-height:0}}
 @media(min-width:560px){.num{display:block}.num+.num{min-width:5rem}}
@@ -369,11 +369,19 @@ body.app{display:flex}
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить прокси Telegram. VPN прервётся на несколько секунд.</label><button class="danger">Удалить прокси</button></form>{{end}}
 </div>{{end}}
 {{else if eq .Tab "site"}}
-<div class="panels">
-<div>
-<h2 class="first">Генератор сайта</h2>
+<nav class="parts" aria-label="Разделы сайта">{{range .Parts}}<a href="{{$.Base}}site?part={{.ID}}"{{if eq .ID $.Part}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}</nav>
+<div class="part">
+{{if eq .Part "server"}}
+<div class="card stack"><div class="webhead"><i class="dot{{if .WebOK}} ok{{end}}"></i><b>Веб-сервер: {{if eq .Web "nginx"}}Nginx{{else}}Caddy{{end}}</b><span class="muted">{{if .WebOK}}работает{{else}}не работает{{end}}</span></div>
+<div class="webs"><span{{if eq .Web "caddy"}} class="on"{{end}}>Caddy</span><span{{if eq .Web "nginx"}} class="on"{{end}}>Nginx</span></div>
+<div class="muted">Отдаёт сайты, панель, подписки и профиль XHTTP + TLS. При переключении всё настраивается само, адреса и ссылки не меняются. Если проверка не пройдёт, вернётся прежний.</div>
+{{if and (eq .Task.Name "webserver") .Task.Running}}<div class="prog" data-job="{{.Base}}task" aria-live="polite"><b>{{or .Task.Step "Запускаю…"}}</b><i class="bar{{if lt .Task.Percent 0}} wait{{end}}"><i style="width:{{if lt .Task.Percent 0}}35{{else}}{{.Task.Percent}}{{end}}%"></i></i><code>{{.Task.Line}}</code></div>
+{{else}}{{if eq .Task.Name "webserver"}}<div class="prog{{if ne .Task.State "ok"}} bad{{end}}"><b>Последнее переключение: {{if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</b><details{{if ne .Task.State "ok"}} open{{end}}><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details></div>
+{{end}}<button type="button" popovertarget="up-web">Переключить на {{if eq .Web "nginx"}}Caddy{{else}}Nginx{{end}}</button>{{end}}</div>
+{{template "webpop" .}}
+{{else if eq .Part "generator"}}
 <div class="card stack">
-<div class="inline wrap"><span class="muted">Примеры текстов:</span>{{range .Templates}}<a class="chip{{if eq .ID $.Site.Template}} on{{end}}" href="{{$.Base}}site?template={{.ID}}">{{.Title}}</a>{{end}}</div>
+<div class="inline wrap"><span class="muted">Примеры текстов:</span>{{range .Templates}}<a class="chip{{if eq .ID $.Site.Template}} on{{end}}" href="{{$.Base}}site?part=generator&template={{.ID}}">{{.Title}}</a>{{end}}</div>
 <form class="stack" id="gen" method="post" action="{{.Base}}sitebuild"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="template" value="{{.Site.Template}}"><input type="hidden" name="seed" value="{{if .Site.Seed}}{{.Site.Seed}}{{end}}">
 <label>Компоновка<select name="layout"><option value="">Случайная</option>{{range .Layouts}}<option value="{{.ID}}"{{if eq .ID $.Site.Layout}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>
 <label>Картинки<select name="motif"><option value="">Случайные</option>{{range .Motifs}}<option value="{{.ID}}"{{if eq .ID $.Site.Motif}} selected{{end}}>{{.Title}}</option>{{end}}</select></label>
@@ -387,22 +395,20 @@ body.app{display:flex}
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Заменить нынешний сайт</label>
 <button class="primary">Опубликовать</button></form>
 </div>
-</div>
-<div>
-<h2 class="first">Свой сайт</h2>
+{{else if eq .Part "upload"}}
 <form class="card stack" method="post" action="{{.Base}}siteupload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="muted">ZIP до 20 МБ с index.html. Только статические файлы. Загружайте сайты, которым доверяете: они открываются с того же адреса, что и панель.</div>
 <input type="file" name="zip" accept=".zip" required>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Заменить нынешний сайт</label>
 <button class="primary">Загрузить</button></form>
-<h2>Откат</h2>
+{{else if eq .Part "restore"}}
 <form class="card stack" method="post" action="{{.Base}}siterestore"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <select name="from"><option value="previous">Предыдущий сайт</option><option value="default">Стандартный сайт из комплекта</option></select>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Вернуть</label><button>Вернуть</button></form>
-<h2>Сертификаты</h2>
-<div class="card list">{{range .Certs}}<div class="row"><i class="dot{{if .OK}} ok{{end}}"></i><div class="name"><b>{{.Name}}</b><small>{{.Text}}</small></div></div>{{end}}</div>
-<form class="card stack" method="post" action="{{.Base}}restartweb"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Сертификаты веб-сервер получает и продлевает сам. Перезапуск поможет, если что-то зависло.</div><button>Перезапустить веб-сервер</button></form>
-</div>
+{{else}}
+<div class="stack"><div class="card list">{{range .Certs}}<div class="row"><i class="dot{{if .OK}} ok{{end}}"></i><div class="name"><b>{{.Name}}</b><small>{{.Text}}</small></div></div>{{end}}</div>
+<form class="card stack" method="post" action="{{.Base}}restartweb"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Сертификаты веб-сервер получает и продлевает сам. Перезапуск поможет, если что-то зависло.</div><button>Перезапустить веб-сервер</button></form></div>
+{{end}}
 </div>
 {{else if eq .Tab "settings"}}
 <nav class="parts" aria-label="Разделы настроек">{{range .Parts}}<a href="{{$.Base}}settings?part={{.ID}}"{{if eq .ID $.Part}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}</nav>
@@ -421,9 +427,6 @@ body.app{display:flex}
 </div></details>
 </div>
 {{else if eq .Part "services"}}
-<div class="card stack"><b>Веб-сервер: {{if eq .Web "nginx"}}Nginx{{else}}Caddy{{end}}</b>
-<div class="muted">Отдаёт сайты, панель, подписки и профиль XHTTP + TLS. При переключении всё настраивается само, адреса и ссылки не меняются. Если проверка не пройдёт, вернётся прежний.</div>
-<button type="button" popovertarget="up-web">Переключить на {{if eq .Web "nginx"}}Caddy{{else}}Nginx{{end}}</button></div>
 <div class="card acts">
 <div><button type="button" popovertarget="up-restart">Перезагрузить</button>
 <p class="muted">Перезапускает модули VPN, веб-сервер и панель. Нужно, если что-то зависло. Связь прервётся на несколько секунд. Сам сервер не перезагружается.</p></div>
@@ -458,8 +461,6 @@ body.app{display:flex}
 {{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
 {{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "Caddy и nginx обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
 {{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
-{{if eq .Web "nginx"}}{{template "sure" (sure $base $c "up-web" "Переключить на Caddy?" "Сайты, панель и VPN прервутся примерно на минуту. Ход виден в боковой панели." "webserver" "to" "caddy" "Переключить")}}{{else}}{{template "sure" (sure $base $c "up-web" "Переключить на Nginx?" "Установятся Nginx и certbot, сертификаты выпустит Let’s Encrypt (этим вы принимаете его условия). Связь прервётся на несколько секунд. Ход виден в боковой панели." "webserver" "to" "nginx" "Переключить")}}{{end}}
-{{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд." "maintain" "do" "restart" "Перезагрузить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
 <form class="card inline add" method="post" action="{{.Base}}add">
@@ -726,3 +727,5 @@ update();setInterval(update,2000);document.addEventListener('visibilitychange',u
 </script>
 </body>
 </html>
+{{define "webpop"}}{{$base := .Base}}{{$c := .CSRF}}{{if eq .Web "nginx"}}{{template "sure" (sure $base $c "up-web" "Переключить на Caddy?" "Сайты, панель и VPN прервутся примерно на минуту. Ход виден в боковой панели." "webserver" "to" "caddy" "Переключить")}}{{else}}{{template "sure" (sure $base $c "up-web" "Переключить на Nginx?" "Установятся Nginx и certbot, сертификаты выпустит Let’s Encrypt (этим вы принимаете его условия). Связь прервётся на несколько секунд. Ход виден в боковой панели." "webserver" "to" "nginx" "Переключить")}}{{end}}
+{{template "sure" (sure $base $c "up-restart" "Перезагрузить службы?" "VPN и панель прервутся на несколько секунд." "maintain" "do" "restart" "Перезагрузить")}}{{end}}

@@ -57,7 +57,7 @@
 - Профиль XHTTP+TLS раньше назывался «резерв». С 0.59 слово «резерв» убрано из названий (внутренние имена `reserve*` в коде остались). Путь профиля = `"/"+Reserve[+"/"+ReserveTail]`; «Сменить ключи VLESS» (`RotateKeys`) меняет и `ReserveTail`, так что старые ссылки перестают работать.
 - Часовой пояс (0.58): настройка только в панели (`Data.TimeZone`), на сервер и журналы не влияет. Журнал Xray остаётся во времени сервера.
 
-- Веб-сервер (0.62): Caddy по умолчанию или Nginx, переключение в «Настройки» → «Службы» (`webserver.sh`, команда помощника `webserver`). Отметка `/etc/vpnpanel.web`. Весь `nginx.conf` строит `nginx_conf` в `lib.sh` (и сайт, и прокси Telegram), сертификаты для Nginx выпускает certbot через webroot; Caddy пропускает `/.well-known/acme-challenge/`. Настройки сайта менять в обоих: `write_caddyfile` и `nginx_conf`. Настоящий nginx проверяется только на GitHub (`TestNginxServes`). На сервере переключение пока не подтверждено.
+- Веб-сервер (0.62): Caddy по умолчанию или Nginx, переключение в «Веб-сервер и сайт» → «Веб-сервер» (`webserver.sh`, команда помощника `webserver`). Отметка `/etc/vpnpanel.web`. Весь `nginx.conf` строит `nginx_conf` в `lib.sh` (и сайт, и прокси Telegram), сертификаты для Nginx выпускает certbot через webroot; Caddy пропускает `/.well-known/acme-challenge/`. Настройки сайта менять в обоих: `write_caddyfile` и `nginx_conf`. Настоящий nginx проверяется только на GitHub (`TestNginxServes`). На сервере переключение пока не подтверждено.
 
 ## 4. Как выпускать версию
 

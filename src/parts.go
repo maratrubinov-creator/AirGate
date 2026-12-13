@@ -1,6 +1,6 @@
 package main
 
-// The settings are split into tabs of their own.
+// The settings and the site are split into tabs of their own.
 
 import (
 	"net/http"
@@ -11,31 +11,54 @@ import (
 // The first one is shown when none is asked for.
 var settingsParts = []tabInfo{{"updates", "Обновления"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}}
 
-// partOfAction is the settings tab that holds the button of an action.
+var siteParts = []tabInfo{{"server", "Веб-сервер"}, {"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
+
+// partsOf lists the tabs inside a tab of the panel; most have none.
+func partsOf(tab string) []tabInfo {
+	return map[string][]tabInfo{"settings": settingsParts, "site": siteParts}[tab]
+}
+
+// partOfAction is the tab inside a tab that holds the button of an action.
 func partOfAction(action string, r *http.Request) string {
 	switch {
-	case action == "vpn" || action == "webserver" || action == "maintain" && r.PostFormValue("do") == "restart":
+	case action == "vpn" || action == "maintain" && r.PostFormValue("do") == "restart":
 		return "services"
 	case action == "expert" || action == "password":
 		return action
 	case action == "timezone" || action == "export":
 		return "system"
+	case action == "maintain":
+		return "updates"
+	case action == "webserver":
+		return "server"
+	case action == "sitebuild":
+		return "generator"
+	case action == "siteupload":
+		return "upload"
+	case action == "siterestore":
+		return "restore"
+	case action == "restartweb":
+		return "certs"
 	}
-	return "updates"
+	return ""
 }
 
-// settingsPart is the tab to show: the one asked for, or, when a button has
-// failed, the one with that button.
-func settingsPart(r *http.Request) string {
-	if r.Method == http.MethodPost {
-		return partOfAction(path.Base(r.URL.Path), r)
+// partOf is the tab inside a tab to show: the one asked for, or, when a button
+// has failed, the one with that button. The first one is shown otherwise.
+func partOf(tab string, r *http.Request) string {
+	parts := partsOf(tab)
+	if parts == nil {
+		return ""
 	}
-	q := r.URL.Query()
-	if q.Has("changed") {
-		return "password"
+	want := r.URL.Query().Get("part")
+	switch {
+	case r.Method == http.MethodPost:
+		want = partOfAction(path.Base(r.URL.Path), r)
+	case tab == "settings" && r.URL.Query().Has("changed"):
+		want = "password"
 	}
-	if part := q.Get("part"); slices.ContainsFunc(settingsParts, func(t tabInfo) bool { return t.ID == part }) {
-		return part
+	if slices.ContainsFunc(parts, func(t tabInfo) bool { return t.ID == want }) {
+		return want
 	}
-	return settingsParts[0].ID
+	return parts[0].ID
 }
