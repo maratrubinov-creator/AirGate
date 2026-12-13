@@ -57,6 +57,16 @@ func TestExpertMode(t *testing.T) {
 		t.Fatal("expert settings were taken with the mode off")
 	}
 	send("expert", "do=on")
+	for _, part := range settingsParts {
+		r := httptest.NewRequest("GET", s.base()+"settings?part="+part.ID, nil)
+		r.AddCookie(&http.Cookie{Name: "s", Value: "c"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		page := w.Body.String()
+		if !strings.Contains(page, "</html>") || strings.Contains(page, "Отменить все изменения") != (part.ID == "expert") {
+			t.Error("wrong settings tab", part.ID)
+		}
+	}
 	if s.data.Before == nil || !same(base, configs()) {
 		t.Fatal("entering expert mode must change nothing")
 	}

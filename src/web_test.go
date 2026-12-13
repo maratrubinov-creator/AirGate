@@ -134,7 +134,7 @@ func TestFlow(t *testing.T) {
 	if newMonitor().snapshot(nil).Cores < 1 {
 		t.Fatal("cores")
 	}
-	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "Опубликовать", "settings": "Скачать настройки"} {
+	for path, want := range map[string]string{"": `id="load"`, "protocols": "Сменить ключи", "users": "Имя нового пользователя", "site": "Опубликовать", "settings": "Проверить версии", "settings?part=services": "Перезагрузить", "settings?part=expert": "Включить экспертный режим", "settings?part=password": "Сменить пароль", "settings?part=system": "Скачать настройки"} {
 		if p := req("GET", base+path, nil).Body.String(); !strings.Contains(p, want) || strings.Contains(p, `id="load"`) != (path == "") {
 			t.Fatal("tab", path)
 		}

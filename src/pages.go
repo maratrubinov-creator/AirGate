@@ -51,6 +51,8 @@ type view struct {
 	Versions                                versions
 	Zones                                   []zoneChoice
 	Clock                                   string
+	Parts                                   []tabInfo // tabs inside the settings
+	Part                                    string
 }
 
 type userView struct {
@@ -384,7 +386,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		now := time.Now()
 		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 	}
-	s.show(w, r, view{Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Parts: settingsParts, Part: settingsPart(r), Versions: found, Zones: zoneList, Clock: clock, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: tail("/var/log/vpnpanel/xray-error.log"), Fingerprints: fingerprints})
 }
 
