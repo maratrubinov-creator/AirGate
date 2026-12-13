@@ -4,6 +4,10 @@
 
 Changes from 7–8 December 2026.
 
+## 0.66
+- Less empty space: content uses the screen width, the protocol table and the settings and site tabs are wider. Generator, password, SSL and System use columns.
+- Phone: profiles in the user list flow in rows, cards on the Server page are lower.
+
 ## 0.65
 - User page: on a wide screen connections, devices and traffic sit beside the subscription, with the device list below them.
 
