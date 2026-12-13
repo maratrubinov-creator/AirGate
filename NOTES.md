@@ -2,7 +2,7 @@
 
 Файл для тех, кто продолжает работу над панелью: для человека и для Claude в новом чате. В нём нет паролей, ключей, адресов панели и доменов владельца. Если понадобится что-то из этого, спрашивайте владельца, в репозиторий не записывайте.
 
-Последняя версия на момент записи: **0.59** (в `src/updates.go`, константа `release`). Историю смотрите в `CHANGELOG.md`.
+Текущая версия: константа `release` в `src/updates.go`. Историю смотрите в `CHANGELOG.md` и на вкладке *Releases* (собирается из него: `tools/releases.py`, workflow `releases`).
 
 ## 1. Что это и кто владелец
 
@@ -71,7 +71,7 @@
 8. Подпись коммита: строки `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` и `Claude-Session: <ссылка сессии>` в конце сообщения; в описаниях PR в конце «🤖 Generated with [Claude Code](https://claude.com/claude-code)» и ссылка сессии. Актуальную строку брать из напоминания в чате.
 
 ### Снимки экрана для README (`tools/screenshots.py`)
-Временный тест `src/zz_demo_test.go` (`TestZZDemo`, запуск при `DEMO=1`) поднимает панель на `127.0.0.1:2999` с примерными данными (`NewData("vpn.example.com","pw")`, `PanelPath "de30"`, сессия-cookie `s=x`, `mon: newMonitor()`); для него нужны заглушки `systemctl`, `qrencode`, `xray` в `PATH`, `XRAY_BIN` и `taskDir`/`certDir` во временных папках. Playwright запускать с `args=['--no-proxy-server']`. После съёмки **удалить `zz_demo_test.go`** и `pkill -f vpnpanel.test`, иначе он попадёт в коммит.
+Временный тест `src/zz_demo_test.go` (`TestZZDemo`, запуск при `DEMO=1`) поднимает панель на `127.0.0.1:2999` с примерными данными (`NewData("vpn.example.com","pw")`, `PanelPath "de30"`, сессия-cookie `s=x`, `mon: newMonitor()`); для него нужны заглушки `systemctl`, `qrencode`, `xray` в `PATH`, `XRAY_BIN` и `taskDir`/`certDir` во временных папках. Playwright запускать с `args=['--no-proxy-server']`. Тест должен запустить `go s.mon.run()` и сервер; заглушка `systemctl` на `show` отвечает блоками `Id=`, `ActiveState=active`. Перед съёмкой подождать около минуты, чтобы накопились графики, затем `mkdir -p /tmp/shots && python3 tools/screenshots.py`. После съёмки **удалить `zz_demo_test.go`** и `pkill -f vpnpanel.test`, иначе он попадёт в коммит.
 
 ## 5. Тестирование: что известно
 
