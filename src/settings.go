@@ -77,7 +77,11 @@ func (d *Data) validateSettings() error {
 	if d.XHTTPPath != "" && !pathRe.MatchString(d.XHTTPPath) {
 		return errors.New("путь XHTTP: начинается с /, от 3 латинских букв и цифр")
 	}
-	return nil
+	// Checked here, so that neither of the two forms can set up the clash.
+	if d.Tune.HyBBR && (d.HyUp > 0 || d.HyDown > 0) {
+		return errors.New("пределы скорости Hysteria и «не учитывать скорость приложения» вместе не задаются")
+	}
+	return d.Tune.validate()
 }
 
 type task struct{ State, Name, Log string }

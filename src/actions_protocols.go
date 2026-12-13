@@ -60,6 +60,7 @@ func setAWG(p *post) error {
 		a.DNS, a.I1 = strings.TrimSpace(p.field("dns")), strings.TrimSpace(p.field("i1"))
 		if changed || p.field("shuffle") == "yes" {
 			a.shuffle()
+			d.Tune.AWGBase = nil
 		}
 		d.AWG = &a
 	})

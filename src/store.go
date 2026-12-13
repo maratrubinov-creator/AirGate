@@ -84,6 +84,9 @@ type Data struct {
 	XMode     string   `json:"xhttp_mode,omitempty"`
 	XMux      int      `json:"xhttp_mux,omitempty"`
 	AWG       *awgData `json:"awg,omitempty"`
+	Tune      Tune     `json:"tune,omitzero"`
+	// Set while expert mode is on: the settings to return to.
+	Before *protoState `json:"expert_before,omitempty"`
 }
 
 // Protocols that can be switched off in the panel. Everything is on by default.
@@ -161,6 +164,12 @@ func (d *Data) RotateKeys() {
 	d.ShortID = randHex(8)
 	d.XHTTPPath = "/" + randHex(8)
 	d.ReserveTail = randHex(8)
+	// Undoing expert changes must not bring the old path back.
+	if d.Before != nil {
+		b := *d.Before
+		b.XPath = d.XHTTPPath
+		d.Before = &b
+	}
 }
 
 func NewData(domain, password string) *Data {
