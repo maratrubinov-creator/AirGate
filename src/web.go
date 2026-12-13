@@ -35,6 +35,7 @@ type who struct{ Base, CSRF, ID, Name, From string }
 type sure struct{ Base, CSRF, ID, Title, Text, Action, Field, Value, Button string }
 
 var page = template.Must(template.New("p").Funcs(template.FuncMap{
+	"icon": icon,
 	"sure": func(base, csrf, id, title, text, action, field, value, button string) sure {
 		return sure{base, csrf, id, title, text, action, field, value, button}
 	},

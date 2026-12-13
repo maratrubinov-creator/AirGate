@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.69
+- The side panel and the cards are white on a grey-blue background, so the blocks stand out better.
+- Protocol and engine names (Xray, Hysteria 2, AmneziaWG, Telegram, Caddy, Nginx) now have icons in front.
+
 ## 0.68
 - Users: the Add button opens a window with the name and the choice of protocols, with “all on” and “all off”.
 
