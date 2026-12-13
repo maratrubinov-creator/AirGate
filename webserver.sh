@@ -76,7 +76,7 @@ rollback() {
     fi
     systemctl enable caddy >/dev/null 2>&1; systemctl restart caddy
   else
-    echo nginx >"$WEB_MARK"
+    mark_nginx
     systemctl disable --now caddy >/dev/null 2>&1
     cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
     systemctl enable nginx >/dev/null 2>&1; systemctl restart nginx
@@ -99,7 +99,7 @@ if [ "$TARGET" = nginx ]; then
   nginx_conf "$DOMAIN" "$PANEL_PATH" "${TG_WEB:-}" "${TG_TLS:-}" yes >"$BACKUP/nginx.new"
   nginx -t -q -c "$BACKUP/nginx.new"
   step "$(t "Переключаю на Nginx (связь прервётся на несколько секунд)" "Switching to Nginx (the connection drops for a few seconds)")"
-  echo nginx >"$WEB_MARK"
+  mark_nginx
   systemctl disable --now caddy >/dev/null 2>&1
   install -m 0644 "$BACKUP/nginx.new" /etc/nginx/nginx.conf
   systemctl enable nginx >/dev/null 2>&1

@@ -218,6 +218,22 @@ cat "$f"`, "_", t.TempDir()).CombinedOutput()
 	}
 }
 
+// The helper runs with umask 027, and the panel, not being root, reads the mark.
+func TestWebMarkIsReadable(t *testing.T) {
+	mark := t.TempDir() + "/web"
+	out, err := exec.Command("bash", "-c", `set -euo pipefail
+. ../lib.sh
+umask 027
+WEB_MARK="$1"
+mark_nginx`, "_", mark).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if st, err := os.Stat(mark); err != nil || st.Mode().Perm() != 0o644 {
+		t.Fatal("the panel cannot read the mark", err)
+	}
+}
+
 func TestSwitchWebServer(t *testing.T) {
 	dir := t.TempDir()
 	taskDir, webMark = t.TempDir(), dir+"/web"

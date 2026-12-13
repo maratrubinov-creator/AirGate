@@ -519,6 +519,9 @@ write_web() { # домен секретный-путь [web-proxy-домен fak
 
 restart_web() { systemctl restart "$(web_server)"; }
 
+# Отметку читает панель, а она не root: помощник же создаёт файлы с umask 027.
+mark_nginx() { echo nginx >"$WEB_MARK"; chmod 0644 "$WEB_MARK"; }
+
 # Начало скриптов, копирующих сертификат: где он лежит у нынешнего веб-сервера.
 cert_source() {
   cat <<'SH'
@@ -768,6 +771,7 @@ UNIT
 
 setup_helper() { # папка репозитория
   install_uninstaller "$1"
+  if [ -f "$WEB_MARK" ]; then chmod 0644 "$WEB_MARK"; fi
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"

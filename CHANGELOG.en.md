@@ -4,6 +4,9 @@
 
 Changes from 7–8 December 2026.
 
+## 0.63
+- Fixed: after switching to Nginx the panel still showed Caddy and did not offer to switch back. Updating repairs this.
+
 ## 0.62
 - Nginx can replace Caddy: switch it in the settings, on the services tab. Packages, certificates (certbot) and settings are set up by themselves; sites, panel, subscriptions and links stay the same.
 - If a site, the panel or a profile does not answer after the switch, the previous web server comes back.
