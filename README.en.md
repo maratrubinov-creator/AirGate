@@ -23,6 +23,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 ### Users
 
+- **New user:** a window takes the name and the protocols, with all on or all off at once.
 - **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
 - **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
 - **New subscription link:** one button, optionally with new keys.
@@ -32,6 +33,8 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 | List | User page |
 | --- | --- |
 | <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
+
+<img src="docs/adduser.png" alt="Add user window" width="100%">
 
 ### Web server and cover site
 

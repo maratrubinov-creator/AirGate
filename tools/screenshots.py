@@ -36,6 +36,8 @@ with sync_playwright() as p:
     def gear(pg): pg.locator('.gear').nth(3).click(); pg.wait_for_timeout(400)
     desk('protocols','protocols',1280,720,1.5,gear)
     desk('users','users',1280,520,1.5)
+    def add(pg): pg.click('button[popovertarget="add-user"]'); pg.wait_for_timeout(500)
+    desk('adduser','users',1280,720,1.5,add)
     pg=page(1280,960,1.5); pg.goto(B+'users'); pg.locator('a.name').first.click(); pg.wait_for_load_state(); pg.wait_for_timeout(1500); pg.screenshot(path=D+'user.png')
     def prev(pg):
         pg.click('button[data-preview="new"]'); pg.wait_for_timeout(900)
