@@ -31,7 +31,7 @@
 ### Файлы верхнего уровня
 | Файл | Назначение |
 |---|---|
-| `install.sh` | Установка с нуля: вопросы (язык, домен, Hysteria 2 по умолчанию да, AmneziaWG нет, прокси Telegram нет), пакеты, Xray, Caddy, сайт, сертификат, самопроверка, итог на чистом экране. Можно дать файл настроек для восстановления: `install.sh /путь/файл.json`. |
+| `install.sh` | Установка с нуля: вопросы (язык, домен, Nginx вместо Caddy по умолчанию нет, Hysteria 2 по умолчанию да, AmneziaWG нет, прокси Telegram нет), пакеты, Xray, Caddy, сайт, сертификат, самопроверка, в конце при выборе Nginx запуск `webserver.sh nginx`, итог на чистом экране. На вопросы принимаются только yes/no и y/n (требование владельца). Можно дать файл настроек для восстановления: `install.sh /путь/файл.json`. |
 | `update.sh` | Обновление на месте (его же запускает кнопка «Обновить панель»). Hysteria настраивается, только если её служба уже есть. |
 | `lib.sh` | Общие функции: `t ru en`, `ask_yes`, `ask_domain`, `fetch_show` (ход загрузки), `fetch_xray_installer`, `setup_helper`, `install_uninstaller`, `final_screen`, `add_hysteria` и пр. Закреплены `XRAY_INSTALL_COMMIT` и `XRAY_INSTALL_SHA256`. |
 | `telegram.sh` | Прокси Telegram: nginx (stream на 443) + telemt. Версия в `TELEMT_VERSION`. |

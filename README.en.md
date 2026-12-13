@@ -102,7 +102,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Anything skipped can be added in the panel. The panel address and password appear at the very end:
+**3.** Install. The script asks for the language, the main domain and what to install right away: Nginx instead of Caddy as the web server, Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -173,7 +173,7 @@ server are done by a separate helper that accepts only these commands and valida
 - The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
 - The self-test runs inside the server. Check reachability from your own network with a device.
 - The panel domain and the VLESS port cannot be changed from the panel.
-- Switching to Nginx is covered by tests, including on GitHub; it is not yet confirmed on a real server.
+- Switching to Nginx is covered by tests, including on GitHub; neither it nor choosing Nginx during installation is confirmed on a real server yet.
 - The default website is the same in every copy. Replace it in the «Веб-сервер и сайт» section: an update does not overwrite a modified site.
 
 ## Layout

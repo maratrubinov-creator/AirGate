@@ -52,20 +52,20 @@ ask_domain() { # переменная вопрос нужный-адрес мо�
 }
 
 # Кладёт на сервер готовые сайты и скрипт, который раскладывает их по доменам.
-ask_yes() { # переменная вопрос ответ-по-умолчанию(да|нет); заданное заранее не спрашивается
+ask_yes() { # переменная вопрос ответ-по-умолчанию(yes|no); заданное заранее не спрашивается
   local var="$1" question="$2" def="$3" answer hint
   if [ -n "${!var:-}" ]; then return 0; fi
   if [ ! -t 0 ] && [ -z "${ASK_PIPE:-}" ]; then printf -v "$var" '%s' "$def"; return 0; fi
-  if [ "$def" = yes ]; then hint="$(t "Д/н" "Y/n")"; else hint="$(t "д/Н" "y/N")"; fi
+  if [ "$def" = yes ]; then hint="Y/n"; else hint="y/N"; fi
   while :; do
     read -r -p "$question [$hint]: " answer || answer=""
     answer="${answer//[[:space:]]/}"
-    case "$answer" in
+    case "${answer,,}" in
       "") printf -v "$var" '%s' "$def"; return 0 ;;
-      д | Д | да | Да | y | Y | yes) printf -v "$var" yes; return 0 ;;
-      н | Н | нет | Нет | n | N | no) printf -v "$var" no; return 0 ;;
+      y | yes) printf -v "$var" yes; return 0 ;;
+      n | no) printf -v "$var" no; return 0 ;;
     esac
-    t "Не понял ответ. Введите д или н (y или n)." "Please answer y or n."; echo
+    t "Не понял ответ. Введите yes или no (y или n)." "Please answer yes or no (y or n)."; echo
   done
 }
 
@@ -88,6 +88,7 @@ final_screen() { # адрес пароль(пусто: прежний) — со�
   echo "$(t "Пароль:" "Password:") $bold${2:-$(t "прежний, из файла настроек" "unchanged, from the settings file")}$off"
   echo
   echo "$line"
+  echo "$(t "Веб-сервер" "Web server"): $([ "$(web_server)" = nginx ] && echo Nginx || echo Caddy)"
   echo "Hysteria 2: $HY2_STATE"
   echo "AmneziaWG: $AWG_STATE"
   echo "$(t "Прокси Telegram" "Telegram proxy"): $TG_STATE"

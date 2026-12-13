@@ -62,7 +62,9 @@ case " $(hostname -I) " in
   *) echo "$(t "ВНИМАНИЕ: домен указывает на $RESOLVED, этого адреса нет на интерфейсах сервера." "WARNING: the domain points to $RESOLVED, which is not an address of this server.")" ;;
 esac
 echo
-echo "$(t "Что поставить сразу. Пропущенное ставится позже из панели, вкладка «Протоколы»." "What to install now. Anything skipped can be added later in the panel, tab «Протоколы».")"
+echo "$(t "Ответы: yes или no (y или n), Enter: ответ заглавной буквой." "Answer yes or no (y or n); Enter takes the capital letter.")"
+echo "$(t "Что поставить сразу. Веб-сервер и протоколы можно сменить и добавить позже из панели." "What to install now. The web server and the protocols can be changed and added later in the panel.")"
+ask_yes WITH_NGINX "$(t "Веб-сервер Nginx вместо Caddy (no: Caddy)" "Nginx web server instead of Caddy (no: Caddy)")" no
 ask_yes WITH_HY2 "$(t "Hysteria 2 (быстро)" "Hysteria 2 (quick)")" yes
 ask_yes WITH_AWG "$(t "AmneziaWG (модуль ядра, несколько минут)" "AmneziaWG (kernel module, several minutes)")" no
 ask_yes WITH_TG "$(t "Прокси Telegram, telemt (нужен ещё один домен)" "Telegram proxy, telemt (needs one more domain)")" no
@@ -250,6 +252,14 @@ if [ -n "$WEB" ]; then
   else
     TG_STATE="$FAILED"
     WARN+=("$(t "Прокси Telegram не включился, панель работает. Повторить: sudo bash $HERE/telegram.sh $WEB" "The Telegram proxy did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB")")
+  fi
+fi
+# Переключение идёт последним, тем же скриптом, что и кнопка в панели: сайты и
+# прокси уже работают на Caddy, и при неудаче он остаётся.
+if [ "$WITH_NGINX" = yes ]; then
+  step "Nginx"
+  if ! bash "$HERE/webserver.sh" nginx; then
+    WARN+=("$(t "Nginx не включился, работает Caddy. Повторите из панели: «Веб-сервер и сайт» → «Веб-сервер»." "Nginx did not start, Caddy is serving. Retry in the panel: «Веб-сервер и сайт» → «Веб-сервер».")")
   fi
 fi
 rm -rf "$TMP"

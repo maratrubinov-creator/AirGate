@@ -16,12 +16,12 @@ func TestAskYes(t *testing.T) {
 	cmd := exec.Command("bash", "-c", `set -euo pipefail
 . ../lib.sh
 ASK_PIPE=1
-ask_yes A a yes; ask_yes B b no; ask_yes C c yes; ask_yes D d no
+ask_yes A a yes; ask_yes B b no; ask_yes C c yes; ask_yes D d no; ask_yes F f no
 E=no; ask_yes E e yes
-echo "=$A $B $C $D $E="`)
-	cmd.Stdin = strings.NewReader("\n\nн\nчто\nда\n")
+echo "=$A $B $C $D $E $F="`)
+	cmd.Stdin = strings.NewReader("\n\nn\nд\nда\nY\nNo\n")
 	out, err := cmd.CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "=yes no no yes no=") {
+	if err != nil || !strings.Contains(string(out), "=yes no no yes no no=") || strings.Count(string(out), "yes or no") == 0 && strings.Count(string(out), "yes или no") != 2 {
 		t.Fatalf("%v: %s", err, out)
 	}
 }
