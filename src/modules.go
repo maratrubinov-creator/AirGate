@@ -9,6 +9,7 @@ import (
 
 type module struct {
 	Name  string `json:"name"`
+	Icon  string `json:"icon"`
 	Note  string `json:"note"`
 	State string `json:"state"` // ok, bad, off or absent
 	Up    uint64 `json:"up"`    // seconds
@@ -18,7 +19,7 @@ type module struct {
 func (d *Data) modules(st stats) []module {
 	var list []module
 	add := func(name, note, id string, installed, on, running bool) {
-		m := module{Name: name, Note: note, State: "bad"}
+		m := module{Name: name, Icon: iconKind(name), Note: note, State: "bad"}
 		u := st.units[id]
 		switch {
 		case !installed:
@@ -52,6 +53,6 @@ func (d *Data) modules(st stats) []module {
 	}
 	name := map[string]string{"caddy": "Caddy", "nginx": "Nginx"}[web]
 	add("Веб-сервер", name+": сайт и подписки", web, true, true, active(web))
-	list = append(list, module{Name: "Панель", Note: "эта страница", State: "ok", Up: st.PanelUp, Mem: st.PanelMem})
+	list = append(list, module{Name: "Панель", Icon: "panel", Note: "эта страница", State: "ok", Up: st.PanelUp, Mem: st.PanelMem})
 	return list
 }
