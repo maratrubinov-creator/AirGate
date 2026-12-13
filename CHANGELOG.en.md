@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.67
+- A fresh installation asks for the web server: Caddy (default) or Nginx. If Nginx does not start, Caddy stays.
+- Installer questions take only yes or no (y or n) in both languages.
+
 ## 0.66
 - Less empty space: content uses the screen width, the protocol table and the settings and site tabs are wider. Generator, password, SSL and System use columns.
 - Phone: profiles in the user list flow in rows, cards on the Server page are lower.
