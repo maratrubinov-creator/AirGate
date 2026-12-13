@@ -71,7 +71,7 @@
 8. Подпись коммита: строки `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` и `Claude-Session: <ссылка сессии>` в конце сообщения; в описаниях PR в конце «🤖 Generated with [Claude Code](https://claude.com/claude-code)» и ссылка сессии. Актуальную строку брать из напоминания в чате.
 
 ### Снимки экрана для README (`tools/screenshots.py`)
-Временный тест `src/zz_demo_test.go` (`TestZZDemo`, запуск при `DEMO=1`) поднимает панель на `127.0.0.1:2999` с примерными данными (`NewData("vpn.example.com","pw")`, `PanelPath "de30"`, сессия-cookie `s=x`, `mon: newMonitor()`); для него нужны заглушки `systemctl`, `qrencode`, `xray` в `PATH`, `XRAY_BIN` и `taskDir`/`certDir` во временных папках. Playwright запускать с `args=['--no-proxy-server']`. Тест должен запустить `go s.mon.run()` и сервер; заглушка `systemctl` на `show` отвечает блоками `Id=`, `ActiveState=active`. Перед съёмкой подождать около минуты, чтобы накопились графики, затем `mkdir -p /tmp/shots && python3 tools/screenshots.py`. После съёмки **удалить `zz_demo_test.go`** и `pkill -f vpnpanel.test`, иначе он попадёт в коммит.
+Временный тест `src/zz_demo_test.go` (`TestZZDemo`, запуск при `DEMO=1`) поднимает панель на `127.0.0.1:2999` с примерными данными (`NewData("vpn.example.com","pw")`, `PanelPath "de30"`, сессия-cookie `s=x` в `sessions[sid("x")]`, `mon: newMonitor()`, `clients: newRegistry(dir)`; чтобы все протоколы были «установлены»: `cert.pem` и `key.pem` в `certDir`, `awg-ready` в `taskDir`, `enableAWG("2.0")`, `SetTelegram(...)`); для него нужны заглушки `systemctl`, `qrencode`, `xray` в `PATH`, `XRAY_BIN` и `taskDir`/`certDir` во временных папках. Playwright запускать с `args=['--no-proxy-server']`. Тест должен запустить `go s.mon.run()` и сервер; заглушка `systemctl` на `show` отвечает блоками `Id=`, `ActiveState=active`. Перед съёмкой подождать около минуты, чтобы накопились графики, затем `mkdir -p /tmp/shots && python3 tools/screenshots.py`. После съёмки **удалить `zz_demo_test.go`** и `pkill -f vpnpanel.test`, иначе он попадёт в коммит.
 
 ## 5. Тестирование: что известно
 
@@ -108,6 +108,7 @@
 
 ## 7. Подводные камни, на которые уже наступали
 
+- Размеры (с 0.71, владелец просит однородный вид): строка списка `.row` 3.75rem, строка таблицы `.table>div` 1.75rem, кнопки и поля 2.25rem, зазор между карточками .75rem. Новые элементы делать в этих размерах. Класс `.two` (две колонки с отступом 1.5rem) есть и у пар графиков `.mon.two`, поэтому их отступ задан отдельно.
 - Дочитывать файл перед правкой: старые результаты команд после сжатия чата не видны.
 - Класс `.acts` в `page.html` уже занят (сетка карточек); у строки протоколов своё имя `.tools`. Класс `.head` и `.ports` ограничены `.protos`.
 - В тесте протоколов проверяется текст `>выключен<`, а не «выключен ·».

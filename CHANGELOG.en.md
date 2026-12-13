@@ -4,6 +4,12 @@
 
 Changes since 7 December 2026.
 
+## 0.71
+- List rows have the same height on every tab, and so do table lines, buttons and fields.
+- Users: on a wide screen the protocols stand beside the name, so a row is lower.
+- Server: the Modules and Server cards are more compact and of one height, with the column names in the title line.
+- Server: the gap between the speed and connection graphs is the same as between the other cards.
+
 ## 0.70
 Fixes from the audit of 0.69.
 - The panel is built with Go 1.27.5.
