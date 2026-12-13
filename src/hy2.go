@@ -74,6 +74,25 @@ func hy2Config(d *Data) []byte {
 	if len(limit) > 0 {
 		c["bandwidth"] = limit
 	}
+	t, quic := d.Tune, m{}
+	if t.HyIdle > 0 {
+		quic["maxIdleTimeout"] = fmt.Sprintf("%ds", t.HyIdle)
+	}
+	if t.HyNoMTU {
+		quic["disablePathMTUDiscovery"] = true
+	}
+	if len(quic) > 0 {
+		c["quic"] = quic
+	}
+	if t.HyUDPIdle > 0 {
+		c["udpIdleTimeout"] = fmt.Sprintf("%ds", t.HyUDPIdle)
+	}
+	if t.HyNoUDP {
+		c["disableUDP"] = true
+	}
+	if t.HyBBR {
+		c["ignoreClientBandwidth"] = true
+	}
 	b, _ := json.MarshalIndent(c, "", "  ")
 	if !d.On("hy2") {
 		// The first line stops systemd from starting the service (ExecCondition).

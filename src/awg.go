@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/ecdh"
 	"crypto/sha256"
 	"encoding/base64"
@@ -204,8 +205,8 @@ func awgClientConfig(d *Data, x Device) string {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "[Interface]\nPrivateKey = %s\nAddress = %s%d/32\nDNS = %s\nMTU = %d\n", a.deviceKey(x), awgNet, x.Num, a.DNS, a.MTU)
 	a.obfuscation(&b)
-	fmt.Fprintf(&b, "\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = %s:%d\nPersistentKeepalive = 25\n",
-		wgPublic(a.Private), a.psk(x), d.Domain, a.Port)
+	fmt.Fprintf(&b, "\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = %s:%d\nPersistentKeepalive = %d\n",
+		wgPublic(a.Private), a.psk(x), d.Domain, a.Port, cmp.Or(d.Tune.AWGKeep, 25))
 	return b.String()
 }
 
@@ -228,7 +229,7 @@ func (d *Data) enableAWG(version string) {
 		a := *d.AWG
 		a.Version = version
 		a.shuffle()
-		d.AWG = &a
+		d.AWG, d.Tune.AWGBase = &a, nil
 	}
 	d.numberDevices()
 	d.SetProtocol("awg", true)

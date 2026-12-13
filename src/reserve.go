@@ -31,8 +31,10 @@ func (d *Data) reservePath() string {
 }
 
 func reserveInbound(d *Data, users []m, sniff m) m {
+	path := xhttpExtra(d.Tune.TLSPad, 0)
+	path["path"], path["mode"] = d.reservePath(), "auto"
 	return m{"tag": "xhttptls", "listen": xhttpAddr, "port": reservePort, "protocol": "vless", "sniffing": sniff,
 		"settings": m{"users": users, "decryption": "none"},
-		"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.reservePath(), "mode": "auto"},
+		"streamSettings": m{"network": "xhttp", "xhttpSettings": path,
 			"sockopt": m{"trustedXForwardedFor": []string{reserveHeader}}}}
 }

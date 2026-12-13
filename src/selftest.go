@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -62,13 +63,15 @@ func try(d *Data, dev *Device, profile string) error {
 	if profile == "VLESS XHTTP" {
 		enc = encryption(d)
 		stream["network"] = "xhttp"
-		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": d.XHTTPMode()}
+		e := xhttpExtra(d.Tune.XPad, d.Tune.XPost)
+		e["xmux"] = d.xmux()
+		stream["xhttpSettings"] = m{"path": d.XHTTPPath, "mode": d.XHTTPMode(), "extra": e}
 	}
 	flow := "xtls-rprx-vision"
 	if profile == reserveTitle {
 		flow = ""
-		stream = m{"network": "xhttp", "security": "tls", "xhttpSettings": m{"path": d.reservePath(), "mode": "auto"},
-			"tlsSettings": m{"serverName": d.Domain, "fingerprint": d.Fingerprint, "alpn": []string{"h2"}}}
+		stream = m{"network": "xhttp", "security": "tls", "xhttpSettings": m{"path": d.reservePath(), "mode": d.tlsMode(), "extra": xhttpExtra(d.Tune.TLSPad, 0)},
+			"tlsSettings": m{"serverName": d.Domain, "fingerprint": d.Fingerprint, "alpn": strings.Split(d.tlsALPN(), ",")}}
 	}
 	out := m{"protocol": "vless", "streamSettings": stream, "settings": m{
 		"address": "127.0.0.1", "port": portPublic, "id": uuid, "encryption": enc, "flow": flow}}

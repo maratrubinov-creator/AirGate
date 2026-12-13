@@ -282,6 +282,14 @@ body.app{display:flex}
 </div>
 {{if .Log}}<details class="card"><summary>Последние ошибки Xray</summary><pre>{{.Log}}</pre></details>{{end}}
 {{else if eq .Tab "protocols"}}
+<details class="card"{{if .Data.Before}} open{{end}}><summary>Экспертный режим{{if .Data.Before}}: включён{{end}}</summary><div class="stack">
+{{if .Data.Before}}<div class="muted">Тонкие параметры находятся в настройках ⚙ каждого протокола. Изменения действуют сразу после сохранения.</div>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="keep"><button class="primary">Выйти, сохранив изменения</button></form>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="undo"><label class="check"><input type="checkbox" name="sure" value="yes" required> Вернуть настройки, какими они были до входа в режим</label><button class="danger">Отменить все изменения</button></form>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="base"><label class="check"><input type="checkbox" name="sure" value="yes" required> Сбросить все экспертные параметры</label><button>Базовая конфигурация</button></form>
+{{else}}<div class="muted">Добавляет тонкие параметры протоколов. Неудачные значения могут нарушить подключение: перед изменениями настройки запоминаются, их можно вернуть.</div>
+<form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="on"><button>Включить экспертный режим</button></form>{{end}}
+</div></details>
 <div class="card list protos">
 <div class="head" aria-hidden="true"><span class="lead">Протокол</span><span class="ports"><span>Тип</span><span>Порт</span></span><span class="tools"></span></div>
 {{range .Services}}<div class="row"><i class="dot{{if .OK}} ok{{else if or .Absent (not .On)}} idle{{end}}"></i><div class="name{{if and (not .Job) (or .Absent (not .On))}} dim{{end}}"><b>{{.Name}}</b><small data-about="{{.About}}">{{if and .Job .Job.Running}}{{if eq .Job.Name "telegram"}}выполняется{{else}}устанавливается{{end}}{{else if .Absent}}не установлен{{else}}{{if not .On}}выключен{{if .About}} · {{end}}{{else if not .OK}}не работает{{if .About}} · {{end}}{{end}}{{.About}}{{end}}</small>{{with .Job}}{{if .Running}}<div class="prog" data-job="{{$.Base}}task" aria-live="polite"><b>{{or .Step "Запускаю…"}}</b><i class="bar{{if lt .Percent 0}} wait{{end}}"><i style="width:{{if lt .Percent 0}}35{{else}}{{.Percent}}{{end}}%"></i></i><code>{{.Line}}</code></div>{{else}}<div class="prog bad"><b>Не удалось{{with .Step}}: {{.}}{{end}}</b><details><summary>Журнал</summary><pre>{{.Log}}</pre></details></div>{{end}}{{end}}</div>
@@ -297,9 +305,24 @@ body.app{display:flex}
 <label>Режим XHTTP<select name="mode">{{range $.Modes}}<option {{if eq . $.Data.XHTTPMode}}selected{{end}}>{{.}}</option>{{end}}</select></label>
 <label>Соединений XHTTP (1–16)<input type="number" name="mux" min="1" max="16" value="{{$.Data.XHTTPMux}}" required></label>
 <button class="primary">Сохранить</button></form>
+{{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunexhttp"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Набивка, байт (диапазон)<input type="text" name="pad" value="{{$.Data.Tune.XPad}}" placeholder="100-1000"></label>
+<label>Потоков на соединение (заменяет число соединений)<input type="number" name="streams" min="1" max="64" value="{{with $.Data.Tune.XConc}}{{.}}{{end}}" placeholder="не задано"></label>
+<label>Keep-alive, секунд<input type="number" name="keep" min="10" max="600" value="{{with $.Data.Tune.XKeep}}{{.}}{{end}}" placeholder="по умолчанию"></label>
+<label>Размер POST в режиме packet-up, байт<input type="number" name="postsize" min="65536" max="1000000" value="{{with $.Data.Tune.XPost}}{{.}}{{end}}" placeholder="1000000"></label>
+<button class="primary">Сохранить экспертные</button><div class="muted">После сохранения обновите подписку на устройствах.</div></form>{{end}}
 {{template "vless" $}}
-{{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена. Настраивать нечего.</div>
-{{else if eq .ID "vision"}}<div class="muted">У профиля Vision своих настроек нет.</div>
+{{else if eq .ID "xhttptls"}}<div class="muted">Запасной вход на случай, если профили с REALITY перестанут подключаться: обычный TLS с сертификатом вашего домена.{{if not $.Data.Before}} Настройки есть в экспертном режиме.{{end}}</div>
+{{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunetls"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Режим XHTTP<select name="mode">{{range $.Modes}}<option {{if eq . $.Data.Tune.TLSMode}}selected{{else if and (eq . "auto") (not $.Data.Tune.TLSMode)}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>ALPN<select name="alpn"><option value="h2">h2</option><option value="h2,http/1.1"{{if eq $.Data.Tune.TLSALPN "h2,http/1.1"}} selected{{end}}>h2, http/1.1</option></select></label>
+<label>Набивка, байт (диапазон)<input type="text" name="pad" value="{{$.Data.Tune.TLSPad}}" placeholder="100-1000"></label>
+<button class="primary">Сохранить экспертные</button><div class="muted">После сохранения обновите подписку на устройствах.</div></form>{{end}}
+{{else if eq .ID "vision"}}{{if not $.Data.Before}}<div class="muted">Настройки Vision есть в экспертном режиме.</div>{{end}}
+{{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunevision"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Допустимое расхождение часов, секунд (оба профиля REALITY)<input type="number" name="timediff" min="30" max="3600" value="{{with $.Data.Tune.VTimeDiff}}{{.}}{{end}}" placeholder="без проверки"></label>
+<label class="check"><input type="checkbox" name="sniff" value="yes"{{if not $.Data.Tune.VNoSniff}} checked{{end}}> Анализ трафика (sniffing) для Vision</label>
+<button class="primary">Сохранить экспертные</button></form>{{end}}
 {{template "vless" $}}
 {{else if and (eq .ID "hy2") .Absent}}<form class="stack" method="post" action="{{$.Base}}hyinstall"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <div class="muted">Ставит официальный сервер Hysteria 2 и открывает UDP 443. Это занимает около минуты.</div>
@@ -312,6 +335,13 @@ body.app{display:flex}
 <label>Предел отдачи с устройства, Мбит/с<input type="number" name="down" min="0" max="100000" value="{{$.Data.HyDown}}"></label>
 <button class="primary">Сохранить</button>
 <div class="muted">Новые порты должны быть открыты и в файрволе хостинга.</div></form>
+{{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tunehy2"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Отключать после простоя, секунд<input type="number" name="idle" min="4" max="120" value="{{with $.Data.Tune.HyIdle}}{{.}}{{end}}" placeholder="30"></label>
+<label>Простой UDP-сессии, секунд<input type="number" name="udpidle" min="2" max="600" value="{{with $.Data.Tune.HyUDPIdle}}{{.}}{{end}}" placeholder="60"></label>
+<label class="check"><input type="checkbox" name="noudp" value="yes"{{if $.Data.Tune.HyNoUDP}} checked{{end}}> Запретить UDP через туннель (перестанут работать звонки и часть игр)</label>
+<label class="check"><input type="checkbox" name="nomtu" value="yes"{{if $.Data.Tune.HyNoMTU}} checked{{end}}> Не подбирать MTU</label>
+<label class="check"><input type="checkbox" name="bbr" value="yes"{{if $.Data.Tune.HyBBR}} checked{{end}}> Не учитывать скорость, заявленную приложением (BBR)</label>
+<button class="primary">Сохранить экспертные</button></form>{{end}}
 {{else if eq .ID "awg"}}{{if .Absent}}<form class="stack" method="post" action="{{$.Base}}awginstall"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <div class="muted">Ставит модуль ядра из официального репозитория Amnezia. Это занимает несколько минут.</div>
 <label>Версия протокола<select name="version"><option value="3.1">3.1 — новая, нужны свежие приложения</option><option value="2.0">2.0 — для старых приложений или если 3.1 не установилась</option></select></label>
@@ -324,7 +354,18 @@ body.app{display:flex}
 <label>Пакет-приманка I1 (необязательно)<input type="text" name="i1" value="{{$.Data.AWG.I1}}" placeholder="&lt;b 0x...&gt;&lt;r 32&gt;"></label>
 <label class="check"><input type="checkbox" name="shuffle" value="yes"> Выбрать новые параметры обфускации</label>
 <button class="primary">Сохранить</button>
-<div class="muted">После изменений заново добавьте конфигурацию на устройствах. Порт должен быть открыт и в файрволе хостинга.</div></form>{{end}}
+<div class="muted">После изменений заново добавьте конфигурацию на устройствах. Порт должен быть открыт и в файрволе хостинга.</div></form>
+{{if $.Data.Before}}<h3>Экспертные параметры</h3><form class="stack" method="post" action="{{$.Base}}tuneawg"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>Jc<input type="number" name="jc" min="1" max="128" value="{{with $.Data.AWG.Jc}}{{.}}{{end}}" placeholder=""></label>
+<label>Jmin<input type="number" name="jmin" min="1" max="1279" value="{{with $.Data.AWG.Jmin}}{{.}}{{end}}" placeholder=""></label>
+<label>Jmax<input type="number" name="jmax" min="2" max="1280" value="{{with $.Data.AWG.Jmax}}{{.}}{{end}}" placeholder=""></label>
+<label>S1<input type="number" name="s1" min="0" max="1100" value="{{index $.Data.AWG.S 0}}" required></label>
+<label>S2<input type="number" name="s2" min="0" max="1100" value="{{index $.Data.AWG.S 1}}" required></label>
+<label>S3<input type="number" name="s3" min="0" max="1100" value="{{index $.Data.AWG.S 2}}" required></label>
+<label>S4<input type="number" name="s4" min="0" max="1100" value="{{index $.Data.AWG.S 3}}" required></label>
+{{if eq $.Data.AWG.Version "2.0"}}<label>H1<input type="text" name="h1" value="{{index $.Data.AWG.H 0}}" placeholder=""></label><label>H2<input type="text" name="h2" value="{{index $.Data.AWG.H 1}}" placeholder=""></label><label>H3<input type="text" name="h3" value="{{index $.Data.AWG.H 2}}" placeholder=""></label><label>H4<input type="text" name="h4" value="{{index $.Data.AWG.H 3}}" placeholder=""></label>{{end}}
+<label>Keepalive на устройствах, секунд<input type="number" name="keep" min="10" max="600" value="{{with $.Data.Tune.AWGKeep}}{{.}}{{end}}" placeholder="25"></label>
+<button class="primary">Сохранить экспертные</button><div class="muted">После сохранения заново добавьте конфигурацию на устройствах.</div></form>{{end}}{{end}}
 {{else if .Absent}}<form class="stack" method="post" action="{{$.Base}}telegram"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="do" value="on">
 <div class="muted">Нужно ещё одно имя с A-записью на этот сервер.</div>
 <input type="text" name="web" placeholder="Домен web proxy" required>

@@ -25,7 +25,11 @@ func decryption(d *Data) string { return "mlkem768x25519plus.native.600s." + d.E
 func encryption(d *Data) string { return "mlkem768x25519plus.native.0rtt." + d.EncPub }
 
 func reality(d *Data) m {
-	return m{"target": siteAddr, "serverNames": []string{d.Domain}, "privateKey": d.RealityPriv, "shortIds": []string{d.ShortID}}
+	r := m{"target": siteAddr, "serverNames": []string{d.Domain}, "privateKey": d.RealityPriv, "shortIds": []string{d.ShortID}}
+	if d.Tune.VTimeDiff > 0 {
+		r["maxTimeDiff"] = d.Tune.VTimeDiff * 1000 // milliseconds
+	}
+	return r
 }
 
 func serverConfig(d *Data) []byte {
@@ -57,18 +61,24 @@ func serverConfig(d *Data) []byte {
 		}
 	}
 	sniff := m{"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "routeOnly": true}
+	frontSniff := sniff
+	if d.Tune.VNoSniff {
+		frontSniff = m{"enabled": false}
+	}
+	hidden := xhttpExtra(d.Tune.XPad, d.Tune.XPost)
+	hidden["path"], hidden["mode"] = d.XHTTPPath, "auto"
 	c := m{
 		"log": m{"loglevel": "warning", "access": "none", "error": "/var/log/vpnpanel/xray-error.log"},
 		// One public port. Authenticated REALITY connections that carry plain
 		// VLESS are the Vision profile; anything else is XHTTP and falls back
 		// to the local inbound. Everyone without a key sees the website.
 		"inbounds": []m{
-			{"tag": "vision", "port": portPublic, "protocol": "vless", "sniffing": sniff,
+			{"tag": "vision", "port": portPublic, "protocol": "vless", "sniffing": frontSniff,
 				"settings":       front,
 				"streamSettings": m{"network": "raw", "security": "reality", "realitySettings": reality(d)}},
 			{"tag": "xhttp", "listen": xhttpAddr, "port": xhttpPort, "protocol": "vless", "sniffing": sniff,
 				"settings": m{"users": usersOf("xhttp"), "decryption": decryption(d)},
-				"streamSettings": m{"network": "xhttp", "xhttpSettings": m{"path": d.XHTTPPath, "mode": "auto"},
+				"streamSettings": m{"network": "xhttp", "xhttpSettings": hidden,
 					"sockopt": m{"acceptProxyProtocol": true}}},
 		},
 		"outbounds": []m{{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}},
@@ -176,11 +186,15 @@ func links(d *Data, x Device) []link {
 	var out []link
 	if d.Offers(x, "xhttp") {
 		out = append(out, mk(url.Values{"type": {"xhttp"}, "path": {d.XHTTPPath}, "mode": {d.XHTTPMode()},
-			"encryption": {encryption(d)}, "extra": {fmt.Sprintf(`{"xmux":{"maxConnections":%d}}`, d.XHTTPMux())}}, "VLESS XHTTP"))
+			"encryption": {encryption(d)}, "extra": {extra(d)}}, "VLESS XHTTP"))
 	}
 	if d.Reserve != "" && d.Offers(x, "xhttptls") {
-		q := url.Values{"security": {"tls"}, "sni": {d.Domain}, "fp": {d.Fingerprint}, "alpn": {"h2"},
-			"type": {"xhttp"}, "path": {d.reservePath()}, "mode": {"auto"}, "encryption": {"none"}}
+		q := url.Values{"security": {"tls"}, "sni": {d.Domain}, "fp": {d.Fingerprint}, "alpn": {d.tlsALPN()},
+			"type": {"xhttp"}, "path": {d.reservePath()}, "mode": {d.tlsMode()}, "encryption": {"none"}}
+		if d.Tune.TLSPad != "" {
+			b, _ := json.Marshal(xhttpExtra(d.Tune.TLSPad, 0))
+			q.Set("extra", string(b))
+		}
 		u := url.URL{Scheme: "vless", User: url.User(x.UUID), Host: fmt.Sprintf("%s:%d", d.Domain, portPublic),
 			RawQuery: q.Encode(), Fragment: x.Name + " " + reserveTitle}
 		out = append(out, link{reserveTitle, u.String()})
@@ -192,6 +206,14 @@ func links(d *Data, x Device) []link {
 		out = append(out, link{"Hysteria 2", hy2Link(d, x)})
 	}
 	return out
+}
+
+// extra is the JSON of XHTTP settings carried by a link.
+func extra(d *Data) string {
+	e := xhttpExtra(d.Tune.XPad, d.Tune.XPost)
+	e["xmux"] = d.xmux()
+	b, _ := json.Marshal(e)
+	return string(b)
 }
 
 func subscription(d *Data, x Device) string {

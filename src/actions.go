@@ -50,6 +50,12 @@ var actions = map[string]action{
 	"telegram":    {"protocols", setTelegram},
 	"fingerprint": {"protocols", setFingerprint},
 	"rotate":      {"protocols", rotateKeys},
+	"expert":      {"protocols", expertMode},
+	"tunexhttp":   {"protocols", tuneXHTTP},
+	"tunevision":  {"protocols", tuneVision},
+	"tunetls":     {"protocols", tuneTLS},
+	"tunehy2":     {"protocols", tuneHysteria},
+	"tuneawg":     {"protocols", tuneAWG},
 
 	"sitebuild":   {"site", buildOwnSite},
 	"sitepreview": {"site", previewSite},
