@@ -305,10 +305,16 @@ ${v6:+		listen [::]:80;}
 	# Чужим именам сертификат не показывается.
 	server {
 		listen 127.0.0.1:8444 ssl http2 default_server;
+		listen 127.0.0.1:8447 ssl http2 proxy_protocol default_server;
 		ssl_reject_handshake on;
 	}
 	server {
+		# 8447: сюда Xray отдаёт посетителей без ключа вместе с их адресом
+		# (PROXY protocol). 8444: проверки на самом сервере и прокси Telegram.
 		listen 127.0.0.1:8444 ssl http2;
+		listen 127.0.0.1:8447 ssl http2 proxy_protocol;
+		set_real_ip_from 127.0.0.1;
+		real_ip_header proxy_protocol;
 		server_name $domain;
 		ssl_certificate $LE/$domain/fullchain.pem;
 		ssl_certificate_key $LE/$domain/privkey.pem;
@@ -333,7 +339,7 @@ NGINX
 		location /$reserve/ {
 			grpc_pass grpc://127.0.0.1:2098;
 			grpc_set_header Host \$host;
-			grpc_set_header X-Forwarded-For 192.0.2.1;
+			grpc_set_header X-Forwarded-For \$remote_addr;
 			grpc_set_header X-Reserve 1;
 			grpc_read_timeout 1h;
 			grpc_send_timeout 1h;

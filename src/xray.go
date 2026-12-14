@@ -15,8 +15,11 @@ import (
 const (
 	portPublic = 443
 	siteAddr   = "127.0.0.1:8444"
-	xhttpAddr  = "127.0.0.1"
-	xhttpPort  = 2097
+	// Where REALITY sends the visitors it does not know: the same website, with
+	// a PROXY header in front that carries their address.
+	realityTarget = "127.0.0.1:8447"
+	xhttpAddr     = "127.0.0.1"
+	xhttpPort     = 2097
 )
 
 type m = map[string]any
@@ -25,7 +28,7 @@ func decryption(d *Data) string { return "mlkem768x25519plus.native.600s." + d.E
 func encryption(d *Data) string { return "mlkem768x25519plus.native.0rtt." + d.EncPub }
 
 func reality(d *Data) m {
-	r := m{"target": siteAddr, "serverNames": []string{d.Domain}, "privateKey": d.RealityPriv, "shortIds": []string{d.ShortID}}
+	r := m{"target": realityTarget, "xver": 2, "serverNames": []string{d.Domain}, "privateKey": d.RealityPriv, "shortIds": []string{d.ShortID}}
 	if d.Tune.VTimeDiff > 0 {
 		r["maxTimeDiff"] = d.Tune.VTimeDiff * 1000 // milliseconds
 	}
