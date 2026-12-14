@@ -74,6 +74,8 @@ if [ "$WITH_TG" = yes ] && [ -t 0 ]; then
 fi
 
 trap 'echo; echo "$(t "Установка прервана. Пришлите вывод выше. Очистка" "Installation stopped. Send the output above. Clean up with"): sudo airgate-uninstall"' ERR
+INIT=""
+trap 'show_unfinished "${INIT:-}"' EXIT
 
 step "$(t "Пакеты" "Packages")"
 touch "$MARKER"
@@ -265,3 +267,4 @@ if ! systemctl is-active --quiet vpnpanel; then
   WARN+=("$(t "Панель не запустилась. Пришлите вывод:" "The panel did not start. Send the output of:") sudo journalctl -u vpnpanel -n 40 --no-pager")
 fi
 final_screen "$(panel info | awk '{print $NF}')" "$(printf '%s\n' "$INIT" | sed -nE 's/^(Пароль|Password): //p')"
+trap - EXIT

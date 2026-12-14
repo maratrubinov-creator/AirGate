@@ -39,7 +39,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 ### Cover site
 
 - **Nginx:** certificates from certbot, installed, configured and renewed automatically; a server that ran Caddy is moved over by the update and rolled back if a check fails.
-- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
+- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status. Scripts on the site do not run.
 - **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
 
 <img src="docs/site.png" alt="Site generator with preview" width="100%">

@@ -43,13 +43,17 @@ func changePassword(p *post) error {
 		s.main(p.w, p.r, p.sess, "settings", why)
 		return nil
 	}
-	if time.Now().Before(s.blocked) {
+	if s.knownBrowser(p.r) == "" && time.Now().Before(s.blocked) {
 		return refuse("Слишком много попыток. Подождите минуту.")
 	}
 	password := p.field("new")
 	switch {
 	case !s.data.CheckPassword(p.field("old")):
-		s.wrongPassword()
+		if known := s.knownBrowser(p.r); known != "" {
+			s.badFrom(known)
+		} else {
+			s.wrongPassword()
+		}
 		return refuse("Текущий пароль неверный")
 	case len([]rune(password)) < 10 || len(password) > 200:
 		return refuse("Новый пароль: не короче 10 символов")
@@ -63,6 +67,7 @@ func changePassword(p *post) error {
 		return err
 	}
 	s.data = &next
+	s.trust(p.w, p.r) // the old marks went with the old password
 	// Everyone else has to sign in again.
 	c, _ := p.r.Cookie("s")
 	s.sessions = map[string]session{sid(c.Value): p.sess}

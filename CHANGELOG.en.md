@@ -4,6 +4,14 @@
 
 Changes since 7 December 2026.
 
+## 0.75
+- Strangers' wrong passwords no longer lock you out: a browser you have signed in from can sign in during the lock (the password is still needed).
+- The cover website runs no scripts: it shares the address with the panel.
+- When an installation stops after the settings are made, the panel address and password are still shown.
+- A failed update also brings back the previous helpers, services and Hysteria.
+- Hysteria and telemt of the pinned versions are checked against a checksum kept in the panel.
+- Uninstalling also removes the xray system user.
+
 ## 0.74
 - A dropped SSH session no longer leaves an update half done: it runs to the end and its output is kept in a log next to the copy. Ctrl-C and a stopped service bring the previous version back.
 - Nginx is restarted by itself after a crash.

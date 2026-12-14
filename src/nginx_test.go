@@ -191,6 +191,14 @@ func TestNginxServes(t *testing.T) {
 	check("GET", "https://main.test/f00d/users", 200, "HTTP/1.1 /f00d/users")
 	check("GET", "https://main.test/s/token", 200, "/s/token")
 	check("GET", "https://main.test/s", 404, "nothing here") // no redirect to /s/
+	for _, address := range []string{"https://main.test/", "https://main.test/nope", "https://main.test/s"} {
+		if _, _, h := get("GET", address, ""); h.Get("Content-Security-Policy") != siteCSP || h.Get("Strict-Transport-Security") == "" {
+			t.Error("the site must run no scripts:", address, h)
+		}
+	}
+	if _, _, h := get("GET", "https://main.test/f00d/users", ""); h.Get("Content-Security-Policy") != "" {
+		t.Error("the panel keeps its own policy", h)
+	}
 	check("GET", "http://main.test/x", 308, "")
 	check("GET", "http://main.test/.well-known/acme-challenge/tok", 200, "proof")
 	check("GET", "http://new.test/.well-known/acme-challenge/tok", 200, "proof")

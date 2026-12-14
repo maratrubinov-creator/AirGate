@@ -100,11 +100,16 @@ func (s *server) count() {
 	}
 }
 
+// The public site runs no scripts: it shares the address with the panel. nginx
+// sends the same header, so that an answer of the panel does not stand out.
+const siteCSP = "script-src 'none'; object-src 'none'; base-uri 'self'"
+
 func notFound(w http.ResponseWriter) {
 	h := w.Header()
 	for _, k := range []string{"Cache-Control", "Content-Security-Policy", "Referrer-Policy", "X-Content-Type-Options"} {
 		h.Del(k)
 	}
+	h.Set("Content-Security-Policy", siteCSP)
 	b, err := os.ReadFile(filepath.Join(siteDir, "404.html"))
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
@@ -272,12 +277,17 @@ func (s *server) wrongPassword() {
 }
 
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
-	if time.Now().Before(s.blocked) {
+	known := s.knownBrowser(r)
+	if known == "" && time.Now().Before(s.blocked) {
 		s.show(w, r, view{Login: true, Error: "Слишком много попыток. Подождите минуту."})
 		return
 	}
 	if !s.data.CheckPassword(r.PostFormValue("password")) {
-		s.wrongPassword()
+		if known != "" {
+			s.badFrom(known)
+		} else {
+			s.wrongPassword()
+		}
 		s.show(w, r, view{Login: true, Error: "Неверный пароль"})
 		return
 	}
@@ -286,6 +296,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	s.sessions[sid(id)] = session{randHex(32), time.Now().Add(sessionLife)}
 	s.keepSessions()
 	http.SetCookie(w, &http.Cookie{Name: "s", Value: id, Path: s.base(), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	s.trust(w, r) // after the session, which stays the first cookie
 	http.Redirect(w, r, s.base(), http.StatusSeeOther)
 	return
 }

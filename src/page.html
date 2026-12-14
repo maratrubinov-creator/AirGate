@@ -413,7 +413,7 @@ body.app{display:flex}
 </div>
 {{else if eq .Part "upload"}}
 <form class="card stack line" method="post" action="{{.Base}}siteupload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="muted full">ZIP до 20 МБ с index.html. Только статические файлы. Загружайте сайты, которым доверяете: они открываются с того же адреса, что и панель.</div>
+<div class="muted full">ZIP до 20 МБ с index.html. Только статические файлы. Сайт открывается с того же адреса, что и панель, поэтому скрипты на нём не выполняются.</div>
 <input type="file" name="zip" accept=".zip" required>
 <label class="check"><input type="checkbox" name="sure" value="yes" required> Заменить нынешний сайт</label>
 <button class="primary">Загрузить</button></form>

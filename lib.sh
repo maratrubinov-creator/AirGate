@@ -72,6 +72,14 @@ ask_yes() { # переменная вопрос ответ-по-умолчани
 # Итог установки: сначала адрес, затем пароль. Если всё удалось, экран
 # очищается вместе с прокруткой и остаётся только он. Если что-то не вышло,
 # журнал не стирается: по нему ищут причину.
+# Установка оборвалась после создания настроек: пароль больше нигде не появится.
+show_unfinished() { # вывод panel init
+  case "$1" in *"Пароль: "* | *"Password: "*) ;; *) return 0 ;; esac
+  echo
+  echo "$(t "Настройки панели уже созданы. Сохраните (пароль больше не покажется) и никому не присылайте:" "The panel settings are made. Save these (the password is not shown again) and do not send them to anyone:")"
+  printf '%s\n' "$1"
+}
+
 final_screen() { # адрес пароль(пусто: прежний) — состояния и WARN берутся готовыми
   local blue="" bold="" green="" off="" line="- - - - - - - - - - - - - - - - - - - - - - - -"
   if [ -t 1 ] || [ -n "${TTY_OUT:-}" ]; then
@@ -313,6 +321,11 @@ ${v6:+		listen [::]:80;}
 		}
 		error_page 403 =404 /404.html;
 		error_page 404 /404.html;
+		# Сайт на одном адресе с панелью, поэтому скрипты на нём не выполняются.
+		location / {
+			add_header Strict-Transport-Security "max-age=31536000" always;
+			add_header Content-Security-Policy "script-src 'none'; object-src 'none'; base-uri 'self'" always;
+		}
 NGINX
     # Резервный профиль XHTTP поверх обычного TLS: свой секретный путь.
     if [[ "$reserve" =~ ^[0-9a-f]+$ ]]; then
@@ -530,6 +543,19 @@ restore_data() { # копия каталог
 
 # Оставляет три последние копии прежних версий: в них секретные ключи.
 # Удаляются только папки с именем из даты и времени.
+# Всё, что обновление переписывает в системе: службы, помощники, их скрипты и
+# Hysteria. Копия нужна, чтобы откат вернул и их.
+save_system() { # куда-сохранить [корень]
+  local root="${2:-}" f
+  for f in "$root"/etc/systemd/system/vpnpanel* "$root"/usr/local/sbin/vpnpanel-* \
+    "$root/usr/local/sbin/airgate-uninstall" "$root/usr/local/lib/vpnpanel" "$root/usr/local/bin/hysteria"; do
+    if [ -e "$f" ]; then printf '%s\n' "${f#"$root"/}"; fi
+  done | tar -C "${root:-/}" -cf "$1/system.tar" -T -
+}
+restore_system() { # откуда [корень]
+  if [ -f "$1/system.tar" ]; then tar -C "${2:-/}" --recursive-unlink -xf "$1/system.tar"; fi
+}
+
 prune_backups() { # где лежат
   local kind
   # Отдельно по видам: обновления, прежние смены веб-сервера, смены сайтов.
@@ -548,6 +574,8 @@ at_least() { [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1)" = 
 
 # Hysteria 2: официальный сервер, копия сертификата, службы, буферы UDP.
 HY2_VERSION=v2.14.0
+# Сумма этого выпуска: подменённый позже файл не пройдёт. Менять вместе с версией.
+HY2_SHA256=fc25edff9948708cb00a4ff01f3bccde677660aca050133bb1ad46c6860362d2
 
 install_hysteria_binary() { # папка репозитория
   local have
@@ -568,6 +596,7 @@ install_hysteria_binary() { # папка репозитория
   want="$(awk '$2 ~ /(^|\/)hysteria-linux-amd64$/ {print $1}' "$tmp/hashes.txt")"
   [ -n "$want" ]
   echo "$want  $tmp/hysteria-linux-amd64" | sha256sum --quiet -c -
+  echo "$HY2_SHA256  $tmp/hysteria-linux-amd64" | sha256sum --quiet -c -
   install -m 0755 "$tmp/hysteria-linux-amd64" /usr/local/bin/hysteria
   rm -rf "$tmp"
 }
