@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.77
+- Information rows are taller and even: modules, server facts, versions, protocols on the user page.
+
 ## 0.76
 - XHTTP + TLS connections are counted by the real client addresses: several devices of one user no longer look like one.
 
