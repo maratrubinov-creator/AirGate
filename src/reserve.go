@@ -2,15 +2,15 @@ package main
 
 // The reserve profile is XHTTP over ordinary TLS, in case REALITY stops getting
 // through. Such a visitor holds no REALITY key, so Xray passes the connection to
-// Caddy like any other browser, and Caddy hands one secret path back to Xray.
+// nginx like any other browser, and nginx hands one secret path back to Xray.
 
 const (
 	reservePort = 2098
-	// Caddy sees every visitor as Xray on this server, and Xray does not count
+	// nginx sees every visitor as Xray on this server, and Xray does not count
 	// 127.0.0.1 as being online. This documentation address stands in, so that
 	// switching a user off still ends the connections made this way.
 	reserveClient = "192.0.2.1"
-	reserveHeader = "X-Reserve" // set by Caddy, it makes Xray trust the address
+	reserveHeader = "X-Reserve" // set by nginx, it makes Xray trust the address
 )
 
 // fillReserve gives the profile its secret path, once.
@@ -20,7 +20,7 @@ func (d *Data) fillReserve() {
 	}
 }
 
-// reservePath is what apps ask for. Caddy knows only the first part, which stays,
+// reservePath is what apps ask for. nginx knows only the first part, which stays,
 // so new keys need no root: Xray alone refuses the old second part. It is empty
 // until the keys are first changed, so links made earlier keep working.
 func (d *Data) reservePath() string {

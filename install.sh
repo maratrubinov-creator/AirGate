@@ -34,7 +34,7 @@ step "$(t "Проверки (пока ничего не меняется)" "Chec
 . /etc/os-release
 case "$ID $VERSION_ID" in "ubuntu 26.04" | "ubuntu 24.04") ;; *) die "$(t "нужна Ubuntu 26.04 или 24.04, а здесь $PRETTY_NAME" "Ubuntu 26.04 or 24.04 is required, this is $PRETTY_NAME")" ;; esac
 [ ! -e "$MARKER" ] || die "$(t "панель уже устанавливалась; сначала sudo airgate-uninstall (или sudo bash uninstall.sh)" "the panel was installed before; run sudo airgate-uninstall (or sudo bash uninstall.sh) first")"
-for c in xray caddy nginx x-ui; do
+for c in xray nginx x-ui; do
   ! command -v "$c" >/dev/null || die "$(t "уже установлен $c; нужен чистый сервер" "$c is already installed; a clean server is required")"
 done
 [ ! -d /usr/local/x-ui ] || die "$(t "найдена 3x-ui; нужен чистый сервер" "3x-ui found; a clean server is required")"
@@ -63,8 +63,7 @@ case " $(hostname -I) " in
 esac
 echo
 echo "$(t "Ответы: yes или no (y или n), Enter: ответ заглавной буквой." "Answer yes or no (y or n); Enter takes the capital letter.")"
-echo "$(t "Что поставить сразу. Веб-сервер и протоколы можно сменить и добавить позже из панели." "What to install now. The web server and the protocols can be changed and added later in the panel.")"
-ask_yes WITH_NGINX "$(t "Веб-сервер Nginx вместо Caddy (no: Caddy)" "Nginx web server instead of Caddy (no: Caddy)")" no
+echo "$(t "Что поставить сразу. Протоколы можно добавить позже из панели." "What to install now. Protocols can be added later in the panel.")"
 ask_yes WITH_HY2 "$(t "Hysteria 2 (быстро)" "Hysteria 2 (quick)")" yes
 ask_yes WITH_AWG "$(t "AmneziaWG (модуль ядра, несколько минут)" "AmneziaWG (kernel module, several minutes)")" no
 ask_yes WITH_TG "$(t "Прокси Telegram, telemt (нужен ещё один домен)" "Telegram proxy, telemt (needs one more domain)")" no
@@ -80,7 +79,9 @@ step "$(t "Пакеты" "Packages")"
 touch "$MARKER"
 install_uninstaller "$HERE" # доступна, даже если установка прервётся
 apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq caddy qrencode curl unzip >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qrencode curl unzip >/dev/null
+ensure_nginx
+ensure_certbot
 
 step "$(t "Xray $XRAY_VERSION (официальный установщик XTLS)" "Xray $XRAY_VERSION (official XTLS installer)")"
 TMP="$(mktemp -d)"
@@ -116,12 +117,16 @@ PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
 step "$(t "Сайт и сертификат" "Website and certificate")"
 install_site "$HERE"
 install_ready "$HERE"
-write_caddyfile "$DOMAIN" "$PANEL_PATH"
+write_nginx "$DOMAIN" "$PANEL_PATH" "" "" acme
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
   for p in 80 443; do ufw allow "$p/tcp" >/dev/null; done
 fi
-systemctl enable caddy >/dev/null 2>&1
-systemctl restart caddy
+systemctl enable nginx >/dev/null 2>&1
+restart_web
+echo "$(t "Сертификат выпускает Let's Encrypt: продолжая, вы принимаете его условия." "The certificate comes from Let's Encrypt: by continuing you accept its terms.")"
+web_cert "$DOMAIN" || { echo "$(t "Сертификат не получен. Проверьте A-запись и порт 80. Журнал: /var/log/letsencrypt/letsencrypt.log" "No certificate. Check the A record and port 80. Log: /var/log/letsencrypt/letsencrypt.log")"; false; }
+write_nginx "$DOMAIN" "$PANEL_PATH" "" "" yes
+restart_web
 
 step "$(t "Службы" "Services")"
 cat > /etc/systemd/system/vpnpanel.service <<UNIT
@@ -204,13 +209,13 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now vpnpanel-xray vpnpanel vpnpanel-reload.path >/dev/null 2>&1
 
-step "$(t "Ждём сертификат (до 2 минут)" "Waiting for the certificate (up to 2 minutes)")"
+step "$(t "Проверяем сайт" "Checking the website")"
 OK=
 for _ in $(seq 60); do
   if curl -fsS -m 5 -o /dev/null --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/" 2>/dev/null; then OK=1; break; fi
   sleep 2
 done
-[ -n "$OK" ] || { echo "$(t "Сертификат не получен. Проверьте A-запись и порт 80. Журнал:" "No certificate. Check the A record and port 80. Log:")"; journalctl -u caddy -n 30 --no-pager; false; }
+[ -n "$OK" ] || { echo "$(t "Сайт не отвечает. Журнал:" "The website does not answer. Log:")"; journalctl -u nginx -n 30 --no-pager; false; }
 
 setup_helper "$HERE"
 
@@ -252,14 +257,6 @@ if [ -n "$WEB" ]; then
   else
     TG_STATE="$FAILED"
     WARN+=("$(t "Прокси Telegram не включился, панель работает. Повторить: sudo bash $HERE/telegram.sh $WEB" "The Telegram proxy did not start; the panel works. Retry: sudo bash $HERE/telegram.sh $WEB")")
-  fi
-fi
-# Переключение идёт последним, тем же скриптом, что и кнопка в панели: сайты и
-# прокси уже работают на Caddy, и при неудаче он остаётся.
-if [ "$WITH_NGINX" = yes ]; then
-  step "Nginx"
-  if ! bash "$HERE/webserver.sh" nginx; then
-    WARN+=("$(t "Nginx не включился, работает Caddy. Повторите из панели: «Веб-сервер и сайт» → «Веб-сервер»." "Nginx did not start, Caddy is serving. Retry in the panel: «Веб-сервер и сайт» → «Веб-сервер».")")
   fi
 fi
 rm -rf "$TMP"

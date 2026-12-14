@@ -12,7 +12,7 @@ main() {
   [ "$(id -u)" = 0 ] || { echo "запустите через sudo / run with sudo"; exit 1; }
   [ -e /etc/vpnpanel.installed ] ||
     { echo "install.sh здесь не запускался, ничего не удаляю / nothing to remove"; exit 1; }
-  echo "Будет удалено всё: панель, Xray, Caddy, Hysteria, AmneziaWG, прокси Telegram,"
+  echo "Будет удалено всё: панель, Xray, nginx, Hysteria, AmneziaWG, прокси Telegram,"
   echo "настройки, пользователи, ключи, сертификаты и копии настроек в /root."
   echo "Чтобы потом восстановить, сначала сохраните файл настроек из панели."
   echo "Everything will be removed, including settings, keys and the copies in /root."
@@ -61,8 +61,10 @@ main() {
   rm -f /etc/letsencrypt/renewal-hooks/deploy/vpnpanel
   rm -rf /var/www/vpnpanel-acme
 
-  echo "== Caddy и qrencode"
-  apt-get purge -y -qq caddy qrencode
+  echo "== qrencode и, на старых установках, caddy"
+  # caddy стоял до версии 0.72: убираются и его настройки с сертификатами.
+  apt-get purge -y -qq qrencode
+  apt-get purge -y -qq caddy
 
   if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
     echo "== Правила файрвола"

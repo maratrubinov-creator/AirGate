@@ -30,16 +30,14 @@ read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
 
 BACKUP="/root/vpnpanel-sites-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")
-cp -a /etc/caddy/Caddyfile "$BACKUP/"
-if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/"; fi
+cp -a /etc/nginx/nginx.conf "$BACKUP/"
 cp -a "$SITE" "$BACKUP/site"
 
 rollback() {
   trap - ERR
   set +e
   echo "Не получилось, возвращаю прежний сайт..."
-  cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
-  if [ -f "$BACKUP/nginx.conf" ]; then cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf; fi
+  cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
   restart_web
   echo "Прежний сайт возвращён. Копия: $BACKUP"

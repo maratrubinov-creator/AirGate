@@ -11,7 +11,7 @@ import (
 // The first one is shown when none is asked for.
 var settingsParts = []tabInfo{{"updates", "Обновления"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}}
 
-var siteParts = []tabInfo{{"server", "Веб-сервер"}, {"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
+var siteParts = []tabInfo{{"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
 
 // partsOf lists the tabs inside a tab of the panel; most have none.
 func partsOf(tab string) []tabInfo {
@@ -29,8 +29,6 @@ func partOfAction(action string, r *http.Request) string {
 		return "system"
 	case action == "maintain":
 		return "updates"
-	case action == "webserver":
-		return "server"
 	case action == "sitebuild":
 		return "generator"
 	case action == "siteupload":

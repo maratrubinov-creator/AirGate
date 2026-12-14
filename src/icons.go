@@ -16,8 +16,8 @@ func iconKind(name string) string {
 		{"tg", "tg"}, {"telegram", "tg"}, {"telemt", "tg"},
 		{"tls", "tls"}, {"vision", "vision"}, {"xhttp", "xhttp"},
 		{"hy2", "hy"}, {"hysteria", "hy"}, {"awg", "awg"}, {"amnezia", "awg"},
-		{"xray", "xray"}, {"caddy", "caddy"}, {"nginx", "nginx"},
-		{"веб", "caddy"}, {"панель", "panel"},
+		{"xray", "xray"}, {"nginx", "nginx"},
+		{"веб", "nginx"}, {"панель", "panel"},
 	} {
 		if strings.Contains(n, k.part) {
 			return k.kind

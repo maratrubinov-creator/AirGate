@@ -63,13 +63,12 @@ var actions = map[string]action{
 	"siterestore": {"site", restoreSite},
 	"restartweb":  {"site", restartWeb},
 
-	"maintain":  {"settings", maintenance},
-	"vpn":       {"settings", switchVPN},
-	"password":  {"settings", changePassword},
-	"export":    {"settings", exportSettings},
-	"timezone":  {"settings", setTimeZone},
-	"expert":    {"settings", expertMode},
-	"webserver": {"site", switchWebServer},
+	"maintain": {"settings", maintenance},
+	"vpn":      {"settings", switchVPN},
+	"password": {"settings", changePassword},
+	"export":   {"settings", exportSettings},
+	"timezone": {"settings", setTimeZone},
+	"expert":   {"settings", expertMode},
 
 	"logout": {"", logout},
 }
@@ -107,7 +106,7 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 				query = append(query, "part="+part)
 			}
 		}
-		if to == "site" && path != "webserver" { // the switch is only starting
+		if to == "site" {
 			query = append(query, "done")
 		}
 		if len(query) > 0 {

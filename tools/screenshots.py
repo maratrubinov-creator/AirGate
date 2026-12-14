@@ -42,7 +42,6 @@ with sync_playwright() as p:
     def prev(pg):
         pg.click('button[data-preview="new"]'); pg.wait_for_timeout(900)
         pg.evaluate("document.querySelector('iframe').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
-    desk('webserver','site',1280,520,1.5)
     desk('site','site?part=generator&template=workshop',1280,900,1.5,prev)
     for name,path in (('mobile-server',''),('mobile-users','users')):
         pg=page(390,780,2,True); pg.goto(B+path); pg.wait_for_timeout(3000); pg.screenshot(path=D+name+'.png')
@@ -50,7 +49,7 @@ with sync_playwright() as p:
     print(errs); b.close()
 from PIL import Image
 s=Image.new('RGB',(1300,1540),'#555')
-for i,n in enumerate('server protocols users user webserver site'.split()):
+for i,n in enumerate('server protocols users user adduser site'.split()):
     im=Image.open(D+n+'.png'); im.thumbnail((640,380)); s.paste(im,(5+(i%2)*645,5+(i//2)*385))
 x=655
 for n in ('mobile-server','mobile-users','mobile-menu'):

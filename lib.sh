@@ -88,7 +88,6 @@ final_screen() { # адрес пароль(пусто: прежний) — со�
   echo "$(t "Пароль:" "Password:") $bold${2:-$(t "прежний, из файла настроек" "unchanged, from the settings file")}$off"
   echo
   echo "$line"
-  echo "$(t "Веб-сервер" "Web server"): $([ "$(web_server)" = nginx ] && echo Nginx || echo Caddy)"
   echo "Hysteria 2: $HY2_STATE"
   echo "AmneziaWG: $AWG_STATE"
   echo "$(t "Прокси Telegram" "Telegram proxy"): $TG_STATE"
@@ -152,126 +151,17 @@ install_site() {
   (cd "$SITE" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$SITE_SUM"
 }
 
-write_caddyfile() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
-  # Резервный профиль XHTTP поверх обычного TLS: свой секретный путь на основном домене.
-  local reserve pack="encode gzip" pass=""
-  reserve="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel reserve 2>/dev/null)" || reserve=""
-  if [[ "$reserve" =~ ^[0-9a-f]+$ ]]; then
-    pack="@pack not path /$reserve/*
-	encode @pack gzip"
-    pass="handle /$reserve/* {
-		reverse_proxy h2c://127.0.0.1:2098 {
-			flush_interval -1
-			header_up X-Forwarded-For 192.0.2.1
-			header_up X-Reserve 1
-		}
-	}"
-  fi
-  cat >/etc/caddy/Caddyfile <<CADDY
-{
-	admin off
-	auto_https disable_redirects
-	servers {
-		protocols h1 h2
-	}
-}
-
-http://$1 {
-	handle /.well-known/acme-challenge/* {
-		root * $ACME
-		file_server
-	}
-	handle {
-		redir https://$1{uri} 308
-	}
-}
-
-https://$1:8444 {
-	bind 127.0.0.1
-	tls {
-		issuer acme {
-			disable_tlsalpn_challenge
-		}
-	}
-	$pack
-	# Браузер запоминает: на это имя ходить только по HTTPS.
-	header Strict-Transport-Security "max-age=31536000"
-	# Сайт нельзя превратить в service worker, который перехватил бы запросы панели.
-	@worker header Service-Worker *
-	handle @worker {
-		respond 404
-	}
-	$pass
-	handle /$2/* {
-		reverse_proxy 127.0.0.1:2096
-	}
-	handle /s/* {
-		reverse_proxy 127.0.0.1:2096
-	}
-	handle {
-		root * $SITE
-		file_server
-	}
-	handle_errors {
-		root * $SITE
-		rewrite * /404.html
-		file_server
-	}
-}
-CADDY
-  # Дополнительные имена прокси Telegram. Caddy получает для них сертификаты;
-  # снаружи на 443 их принимают nginx и telemt (см. telegram.sh).
-  local d root
-  for d in "${3:-}" "${4:-}"; do
-    [ -n "$d" ] || continue
-    root="$SITE"
-    if [ -f "$SITES/$d/index.html" ]; then root="$SITES/$d"; fi
-    cat >>/etc/caddy/Caddyfile <<CADDY
-
-http://$d {
-	handle /.well-known/acme-challenge/* {
-		root * $ACME
-		file_server
-	}
-	handle {
-		redir https://$d{uri} 308
-	}
-}
-
-https://$d:8444 {
-	bind 127.0.0.1
-	tls {
-		issuer acme {
-			disable_tlsalpn_challenge
-		}
-	}
-	root * $root
-	file_server
-	handle_errors {
-		root * $root
-		rewrite * /404.html
-		file_server
-	}
-}
-CADDY
-  done
-  caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
-}
-
-# Веб-сервер: Caddy (по умолчанию) или Nginx. Выбор хранит отметка, её пишет webserver.sh.
-WEB_MARK=${WEB_MARK:-/etc/vpnpanel.web}
+# Веб-сервер: Nginx, сертификаты выпускает certbot.
 NGINX_MARK=${NGINX_MARK:-/etc/vpnpanel.nginx}
 CERTBOT_MARK=${CERTBOT_MARK:-/etc/vpnpanel.certbot}
 ACME=${ACME:-/var/www/vpnpanel-acme}
 LE=${LE:-/etc/letsencrypt/live}
 
-web_server() { if [ "$(cat "$WEB_MARK" 2>/dev/null)" = nginx ]; then echo nginx; else echo caddy; fi; }
-
 reserve_path() { runuser -u vpnpanel -- /usr/local/bin/vpnpanel reserve 2>/dev/null || true; }
 
-# Всё содержимое nginx.conf: прокси Telegram (если задан домен) и сайт с панелью
-# (если Nginx выбран веб-сервером). Сайты и пути те же, что у Caddy.
-nginx_conf() { # домен секретный-путь web-proxy-домен fake-tls-домен yes|пусто
+# Всё содержимое nginx.conf: сайт с панелью и прокси Telegram (если задан домен).
+# Пятый аргумент: yes всё; acme только порт 80, пока сертификатов ещё нет; пусто без сайта.
+nginx_conf() { # домен секретный-путь web-proxy-домен fake-tls-домен yes|acme|пусто
   local domain="$1" path="$2" web="$3" tls="$4" site="$5" v6="" reserve d root
   if grep -q . /proc/net/if_inet6 2>/dev/null; then v6=1; fi
   cat <<NGINX
@@ -346,6 +236,20 @@ NGINX
 			proxy_request_buffering off;
 			proxy_buffering off;
 			proxy_next_upstream off;
+		}
+	}
+NGINX
+  fi
+  if [ "$site" = acme ]; then
+    cat <<NGINX
+	server {
+		listen 80 default_server;
+${v6:+		listen [::]:80 default_server;}
+		location /.well-known/acme-challenge/ {
+			root $ACME;
+		}
+		location / {
+			return 404;
 		}
 	}
 NGINX
@@ -511,9 +415,9 @@ web_cert() { # домен
     --register-unsafely-without-email --keep-until-expiring -q
 }
 
-# Настройки выбранного веб-сервера. Для Nginx сначала получаются сертификаты.
+# Получает недостающие сертификаты и записывает настройки. Порт 80 уже должен
+# обслуживать подтверждение имён.
 write_web() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
-  if [ "$(web_server)" = caddy ]; then write_caddyfile "$@"; return; fi
   local d
   for d in "$1" "${3:-}" "${4:-}"; do
     if [ -n "$d" ]; then web_cert "$d"; fi
@@ -521,23 +425,37 @@ write_web() { # домен секретный-путь [web-proxy-домен fak
   write_nginx "$1" "$2" "${3:-}" "${4:-}" yes
 }
 
-restart_web() { systemctl restart "$(web_server)"; }
+restart_web() { systemctl restart nginx; }
 
-# Отметку читает панель, а она не root: помощник же создаёт файлы с umask 027.
-mark_nginx() { echo nginx >"$WEB_MARK"; chmod 0644 "$WEB_MARK"; }
+# Код ответа по имени: запрос идёт тем же путём, что и снаружи.
+web_code() { curl -s -m 10 -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" --resolve "$1:80:127.0.0.1" "$2" || true; }
+web_expect() { # имя адрес код что
+  local got="" _
+  for _ in $(seq 30); do
+    got="$(web_code "$1" "$2")"
+    [ "$got" != "$3" ] || { echo "  $4: $got"; return 0; }
+    sleep 2
+  done
+  echo "  $4: $(t "ответ $got вместо $3" "got $got instead of $3")"
+  return 1
+}
+# Сайты всех имён, страница 404, переход с HTTP и панель. Адрес панели не печатается.
+check_web() { # домен секретный-путь [web-proxy-домен fake-tls-домен]
+  local d
+  for d in "$1" "${3:-}" "${4:-}"; do
+    [ -z "$d" ] || web_expect "$d" "https://$d/" 200 "$(t "сайт $d" "site $d")" || return 1
+  done
+  web_expect "$1" "https://$1/no-such-page-$RANDOM" 404 "$(t "страница 404" "404 page")" || return 1
+  web_expect "$1" "http://$1/" 308 "$(t "переход с HTTP" "HTTP redirect")" || return 1
+  web_expect "$1" "https://$1/$2/" 200 "$(t "панель" "panel")"
+}
 
-# Начало скриптов, копирующих сертификат: где он лежит у нынешнего веб-сервера.
+# Начало скриптов, копирующих сертификат: где он лежит.
 cert_source() {
   cat <<'SH'
-if [ "$(cat /etc/vpnpanel.web 2>/dev/null)" = nginx ]; then
-  crt="/etc/letsencrypt/live/$domain/fullchain.pem"
-  key="/etc/letsencrypt/live/$domain/privkey.pem"
-  [ -f "$crt" ] || crt=""
-else
-  crt=$(find /var/lib/caddy/.local/share/caddy/certificates -name "$domain.crt" -printf '%T@ %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
-  key="${crt%.crt}.key"
-fi
-[ -n "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
+crt="/etc/letsencrypt/live/$domain/fullchain.pem"
+key="/etc/letsencrypt/live/$domain/privkey.pem"
+[ -f "$crt" ] || { echo "сертификат для $domain не найден" >&2; exit 1; }
 SH
 }
 
@@ -593,7 +511,7 @@ restore_data() { # копия каталог
 # Удаляются только папки с именем из даты и времени.
 prune_backups() { # где лежат
   local kind
-  # Отдельно по видам: обновления, смена веб-сервера, смена сайтов.
+  # Отдельно по видам: обновления, прежние смены веб-сервера, смены сайтов.
   for kind in backup web sites; do
     find "${1:-/root}" -mindepth 1 -maxdepth 1 -type d \
       -regex ".*/vpnpanel-$kind-[0-9]+-[0-9]+" | sort -r | tail -n +4 |
@@ -607,7 +525,7 @@ unpriv() { if [ "$(id -u)" = 0 ]; then runuser -u nobody -- "$@"; else "$@"; fi;
 # Версия не ниже нужной: обновлённое из панели назад не откатывается.
 at_least() { [ "$(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1)" = "${2#v}" ]; }
 
-# Hysteria 2: официальный сервер, копия сертификата Caddy, службы, буферы UDP.
+# Hysteria 2: официальный сервер, копия сертификата, службы, буферы UDP.
 HY2_VERSION=v2.14.0
 
 install_hysteria_binary() { # папка репозитория
@@ -782,7 +700,6 @@ UNIT
 
 setup_helper() { # папка репозитория
   install_uninstaller "$1"
-  if [ -f "$WEB_MARK" ]; then chmod 0644 "$WEB_MARK"; fi
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
   if ! command -v logrotate >/dev/null; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq logrotate >/dev/null || echo "logrotate не установился / not installed"
@@ -804,7 +721,7 @@ ROTATE
   if [ "$(cd "$1" && pwd)" != "$LIBDIR" ]; then
     rm -rf "$LIBDIR"
     install -d -m 0755 "$LIBDIR"
-    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$1/webserver.sh" "$LIBDIR/"
+    install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$LIBDIR/"
     install -m 0644 "$1/lib.sh" "$LIBDIR/"
     cp -r "$1/site" "$LIBDIR/site"
     chmod -R u=rwX,go=rX "$LIBDIR/site"
@@ -829,8 +746,6 @@ case "$cmd" in
   net) [ -z "$a" ] && run=(/usr/local/sbin/vpnpanel-net) ;;
   awg) [ "$a" = install ] && [ -z "$b" ] && run=(/usr/local/sbin/vpnpanel-awg-setup) ;;
   web) [ -z "$a" ] && run=(bash -c '. /usr/local/lib/vpnpanel/lib.sh; restart_web') ;;
-  webserver)
-    if [[ "$a" =~ ^(nginx|caddy)$ ]] && [ -z "$b" ]; then run=(bash /usr/local/lib/vpnpanel/webserver.sh "$a"); fi ;;
   hysteria)
     if [ "$a" = install ] && [ -z "$b" ]; then
       domain="$(runuser -u vpnpanel -- /usr/local/bin/vpnpanel info | sed -E 's#.*https://([^/]+)/.*#\1#')"

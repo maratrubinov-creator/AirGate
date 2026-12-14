@@ -47,12 +47,11 @@ func (d *Data) modules(st stats) []module {
 	list[len(list)-1].Mem = 0 // the memory of the unit is only its helper script
 	tg := d.tgOn()
 	add("Прокси Telegram", "telemt", "vpnpanel-telemt", tg, d.On("tgweb") || d.On("tgtls"), active("vpnpanel-telemt"))
-	web := webServer()
-	if tg && web != "nginx" {
-		add("nginx", "делит порт 443", "nginx", true, true, active("nginx"))
+	note = "nginx"
+	if tg {
+		note = "nginx, порт 443"
 	}
-	name := map[string]string{"caddy": "Caddy", "nginx": "Nginx"}[web]
-	add("Веб-сервер", name+": сайт и подписки", web, true, true, active(web))
+	add("Веб-сервер", note, "nginx", true, true, active("nginx"))
 	list = append(list, module{Name: "Панель", Icon: "panel", Note: "эта страница", State: "ok", Up: st.PanelUp, Mem: st.PanelMem})
 	return list
 }

@@ -93,7 +93,7 @@ func TestActions(t *testing.T) {
 		{"hysteria", "", "protocols"},
 		{"xhttp", "mode=auto&mux=0&path=%2Fabcdef", "protocols"},
 		{"telegram", "", "protocols"},
-		{"sitebuild", "", "site?part=generator&done"},
+		{"sitebuild", "", "site?done"},
 		{"siterestore", "", "site?part=restore&done"},
 		{"restartweb", "", "site?part=certs&done"},
 		{"maintain", "do=check", "settings"},
