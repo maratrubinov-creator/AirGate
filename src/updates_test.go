@@ -36,7 +36,7 @@ func TestVersions(t *testing.T) {
 	if v := d.versions(); v.Modules || v.System || v.Panel || v.Checked != "" || len(v.List) != 4 {
 		t.Fatalf("%+v", v)
 	}
-	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\ncaddy 2.6.2-1 2.6.2-1\npanel 999.0\n"), 0o600)
+	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\nnginx 1.28.0-1 1.28.0-1\npanel 999.0\n"), 0o600)
 	v := d.versions()
 	if !v.Modules || v.System || !v.Panel || v.Checked == "" || v.List[1].New() {
 		t.Fatalf("%+v", v)

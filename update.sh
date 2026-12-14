@@ -17,17 +17,31 @@ INFO="$(panel info)"
 DOMAIN="$(sed -E 's#.*https://([^/]+)/.*#\1#' <<<"$INFO")"
 PANEL_PATH="$(sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#' <<<"$INFO")"
 
-BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
-(umask 077 && mkdir "$BACKUP")
-cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
-cp -a "$SITE" "$BACKUP/site"
-if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.conf"; fi
-if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
+read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
+[ "${TG_TLS:-}" != - ] || TG_TLS=""
 
 # Если прокси Telegram включены старой схемой, новая версия панели с ней не сработает.
 if grep -q '"telegram_web"' "$DATA/data.json" && ! grep -q "proxy_protocol on" /etc/nginx/nginx.conf 2>/dev/null; then
   die "сначала выключите прокси (bash telegram.sh off), потом update.sh и включите их снова"
 fi
+
+# До 0.72 веб-сервером по умолчанию был Caddy: такой сервер переводится на Nginx.
+FROM_CADDY=0
+if systemctl is-enabled --quiet caddy 2>/dev/null; then
+  FROM_CADDY=1
+  grep -q acme-challenge /etc/caddy/Caddyfile ||
+    die "эта версия панели слишком старая для перехода на Nginx: сначала git checkout 3b468f9 && sudo bash update.sh (версия 0.71) && git checkout main"
+fi
+
+BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
+(umask 077 && mkdir "$BACKUP")
+cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" "$BACKUP/"
+cp -a "$SITE" "$BACKUP/site"
+if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.conf"; fi
+for f in vpnpanel-cert vpnpanel-tg-cert; do
+  if [ -f "/usr/local/sbin/$f" ]; then cp -a "/usr/local/sbin/$f" "$BACKUP/$f"; fi
+done
+if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
 
 HAD_HY2=0
 if [ -f /etc/systemd/system/vpnpanel-hy2.service ]; then HAD_HY2=1; fi
@@ -38,20 +52,47 @@ rollback() {
   echo; echo "Обновление не удалось, возвращаю прежнюю версию..."
   install -m 0755 "$BACKUP/vpnpanel" /usr/local/bin/vpnpanel
   restore_data "$BACKUP" "$DATA"
-  cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
   if [ -f "$BACKUP/site.sha256" ]; then cp -a "$BACKUP/site.sha256" "$SITE_SUM"; else rm -f "$SITE_SUM"; fi
   if [ "$HAD_HY2" = 0 ]; then
     systemctl disable --now vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-cert.timer 2>/dev/null
     rm -f "$DATA/hy2.yaml"
   fi
+  for f in vpnpanel-cert vpnpanel-tg-cert; do
+    if [ -f "$BACKUP/$f" ]; then cp -a "$BACKUP/$f" "/usr/local/sbin/$f"; fi
+  done
   if [ -f "$BACKUP/nginx.conf" ]; then cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf; fi
-  restart_web
+  if [ "$FROM_CADDY" = 1 ]; then
+    # Порт 80 освобождается для Caddy; прокси Telegram остаётся у nginx.
+    if [ -n "${TG_WEB:-}" ]; then systemctl restart nginx; else systemctl disable --now nginx >/dev/null 2>&1; fi
+    systemctl enable caddy >/dev/null 2>&1
+    systemctl restart caddy
+  else
+    restart_web
+  fi
+  for f in vpnpanel-cert vpnpanel-tg-cert; do
+    if [ -f "$BACKUP/$f" ]; then systemctl start "$f.service"; fi
+  done
   systemctl restart vpnpanel vpnpanel-xray
   echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
   exit 1
 }
 trap rollback ERR
+
+# Пакеты ставятся с обычными правами файлов: помощник панели работает с umask 027.
+mask="$(umask)"
+umask 022
+if [ "$FROM_CADDY" = 1 ]; then
+  echo "== Переход с Caddy на Nginx: пакеты и сертификаты (Caddy пока работает)"
+  ensure_nginx
+  ensure_certbot
+  for d in "$DOMAIN" "$TG_WEB" "$TG_TLS"; do
+    if [ -n "$d" ]; then web_cert "$d"; fi
+  done
+else
+  ensure_certbot
+fi
+umask "$mask"
 
 if [ "$HAD_HY2" = 1 ]; then
   echo "== Hysteria 2 (официальный сервер)"
@@ -66,21 +107,33 @@ if [ "$HAD_HY2" = 1 ]; then start_hysteria; fi
 echo "== Сайт и веб-сервер"
 install_site "$HERE"
 install_ready "$HERE"
-read -r TG_WEB TG_TLS _ <<<"$(panel telegram)" || true
-[ "${TG_TLS:-}" != - ] || TG_TLS=""
 write_web "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
+if [ "$FROM_CADDY" = 1 ]; then
+  echo "== Переключаю на Nginx (связь прервётся на несколько секунд)"
+  systemctl disable --now caddy >/dev/null 2>&1
+fi
+systemctl enable nginx >/dev/null 2>&1
 restart_web
+if [ -n "$TG_WEB" ]; then
+  write_tg_cert_script
+  systemctl start vpnpanel-tg-cert.service
+fi
 systemctl restart vpnpanel vpnpanel-xray
 sleep 3
-curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
-  --resolve "$DOMAIN:8444:127.0.0.1" "https://$DOMAIN:8444/"
 
-echo "== Самопроверка включённых профилей на порту 443"
+echo "== Проверка сайтов, панели и профилей на порту 443"
+check_web "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
 panel selftest
 
 trap - ERR
+rm -f /etc/vpnpanel.web
 echo "== Помощник панели"
 setup_helper "$HERE"
+if dpkg -s caddy 2>/dev/null | grep -q "^Status: install ok installed"; then
+  # Настройки и сертификаты Caddy остаются на диске: их удаляет airgate-uninstall.
+  DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get remove -y -qq caddy >/dev/null ||
+    echo "пакет caddy удалить не удалось; он выключен и не мешает"
+fi
 if command -v ufw >/dev/null && ufw status | grep -q "^Status: active"; then
   ufw delete allow 8443/tcp >/dev/null 2>&1 || true
 fi

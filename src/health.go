@@ -21,7 +21,7 @@ import (
 
 const (
 	healthEvery = 5 * time.Minute
-	certSoon    = 7 // days; Caddy renews about a month ahead
+	certSoon    = 7 // days; certbot renews about a month ahead
 )
 
 var (

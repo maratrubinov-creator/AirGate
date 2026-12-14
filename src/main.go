@@ -89,7 +89,7 @@ func main() {
 				check(render(dir, d))
 				check(save(dir, d))
 			}
-		case "reserve": // for the root scripts: the path Caddy passes to Xray
+		case "reserve": // for the root scripts: the path nginx passes to Xray
 			fmt.Println(d.Reserve)
 		case "telegram":
 			switch {

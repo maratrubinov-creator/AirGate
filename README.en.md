@@ -36,14 +36,11 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 <img src="docs/adduser.png" alt="Add user window" width="100%">
 
-### Web server and cover site
+### Cover site
 
-- **Caddy or Nginx:** switched by a button; packages, certificates (certbot for Nginx) and configuration are set up automatically, with progress and result in the same card. If something stops answering after the switch, the previous web server comes back.
-
+- **Nginx:** certificates from certbot, installed, configured and renewed automatically; a server that ran Caddy is moved over by the update and rolled back if a check fails.
 - **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status.
 - **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
-
-<img src="docs/webserver.png" alt="Web server choice" width="100%">
 
 <img src="docs/site.png" alt="Site generator with preview" width="100%">
 
@@ -78,7 +75,7 @@ flowchart LR
   C([Devices]) -->|TCP 443| X[Xray: VLESS + REALITY]
   C -->|UDP 443| H[Hysteria 2]
   B([Browser]) -->|TCP 443| X
-  X -->|no VPN key| W[Caddy or Nginx: website and certificate]
+  X -->|no VPN key| W[Nginx: website and certificate]
   W -->|secret path| P[Panel in Go]
   P -.->|config| X
   P -.->|config| H
@@ -105,7 +102,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the language, the main domain and what to install right away: Nginx instead of Caddy as the web server, Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
+**3.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -176,8 +173,8 @@ server are done by a separate helper that accepts only these commands and valida
 - The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
 - The self-test runs inside the server. Check reachability from your own network with a device.
 - The panel domain and the VLESS port cannot be changed from the panel.
-- Switching to Nginx is covered by tests, including on GitHub; neither it nor choosing Nginx during installation is confirmed on a real server yet.
-- The default website is the same in every copy. Replace it in the «Веб-сервер и сайт» section: an update does not overwrite a modified site.
+- The move from Caddy to Nginx is checked with a dry run only; it is not confirmed on a real server yet.
+- The default website is the same in every copy. Replace it in the «Сайт» section: an update does not overwrite a modified site.
 
 ## Layout
 
@@ -197,4 +194,4 @@ cd src && go test ./...
 
 GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`): changes go to a `release/version` branch, the build is added there after the tests, then the branch is moved to `main`.
 
-Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, Caddy or Nginx from Ubuntu.
+Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, nginx and certbot from Ubuntu.

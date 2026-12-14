@@ -71,22 +71,6 @@ func TestExpertMode(t *testing.T) {
 		t.Fatal("entering expert mode must change nothing")
 	}
 
-	// The web server card follows the switch itself, the side panel keeps quiet.
-	oldTask := taskDir
-	defer func() { taskDir = oldTask }()
-	taskDir = t.TempDir()
-	os.WriteFile(taskDir+"/result", []byte("running webserver\n"), 0o600)
-	os.WriteFile(taskDir+"/log", []byte("== Сертификаты\nждём\n"), 0o600)
-	wr := httptest.NewRecorder()
-	rq := httptest.NewRequest("GET", s.base()+"site", nil)
-	rq.AddCookie(&http.Cookie{Name: "s", Value: "c"})
-	s.ServeHTTP(wr, rq)
-	if body := wr.Body.String(); !strings.Contains(body, `data-job="`) || strings.Contains(body, `id="job"`) || !strings.Contains(body, "<b>Сертификаты</b>") || strings.Contains(body, `popovertarget="up-web">Переключить`) {
-		t.Error("the switch is not followed in its card")
-	}
-	os.Remove(taskDir + "/result")
-	taskDir = oldTask
-
 	// The page shows every expert form and renders to the end.
 	r := httptest.NewRequest("GET", s.base()+"protocols", nil)
 	r.AddCookie(&http.Cookie{Name: "s", Value: "c"})

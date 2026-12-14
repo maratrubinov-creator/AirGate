@@ -27,7 +27,7 @@ const (
 var metricNames = [...]string{"cpu", "ram", "swap", "disk", "rx", "tx", "vless", "hy2", "awg"}
 
 // The services shown on the Server tab.
-var unitNames = []string{"vpnpanel-xray", "vpnpanel-hy2", "vpnpanel-awg", "vpnpanel-telemt", "nginx", "caddy"}
+var unitNames = []string{"vpnpanel-xray", "vpnpanel-hy2", "vpnpanel-awg", "vpnpanel-telemt", "nginx"}
 
 const (
 	mCPU   = iota // percent

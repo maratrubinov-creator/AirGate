@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 )
@@ -70,6 +72,35 @@ func TestLogHidesAddresses(t *testing.T) {
 	} {
 		if got := hideIPs(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
+
+// Every button that opens a popup has its popup on the same page.
+func TestEveryPopupExists(t *testing.T) {
+	d := NewData("vpn.example.com", "pw")
+	d.Devices = []Device{{ID: "aa", Name: "a", UUID: newUUID(), Token: "ab12"}}
+	dir := t.TempDir()
+	s := &server{dir: dir, data: d, sessions: map[string]session{sid("c"): {csrf: "t", expires: time.Now().Add(time.Hour)}}, mon: newMonitor(), traffic: newTraffic(dir), clients: newRegistry(dir)}
+	old := taskDir
+	taskDir = t.TempDir()
+	defer func() { taskDir = old }()
+	target := regexp.MustCompile(`popovertarget="([^"]+)"`)
+	pages := []string{"", "protocols", "users", "users?id=aa"}
+	for tab, parts := range map[string][]tabInfo{"site": siteParts, "settings": settingsParts} {
+		for _, p := range parts {
+			pages = append(pages, tab+"?part="+p.ID)
+		}
+	}
+	for _, page := range pages {
+		r := httptest.NewRequest("GET", s.base()+page, nil)
+		r.AddCookie(&http.Cookie{Name: "s", Value: "c"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		for _, m := range target.FindAllStringSubmatch(w.Body.String(), -1) {
+			if !strings.Contains(w.Body.String(), `id="`+m[1]+`"`) {
+				t.Error(page, "has no popup", m[1])
+			}
 		}
 	}
 }

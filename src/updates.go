@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.71"
+const release = "0.72"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -139,10 +139,7 @@ func (d *Data) versions() versions {
 		}
 		add(component{name, have, value(id, 1), "system"})
 	}
-	system("Caddy", "caddy", "caddy", "version")
-	if d.tgOn() || webServer() == "nginx" {
-		system("nginx", "nginx", "nginx", "-v")
-	}
+	system("nginx", "nginx", "nginx", "-v")
 	// A check made before 0.30 left a plain beta number, which is no version.
 	next := value("panel", 0)
 	if !strings.Contains(next, ".") {
@@ -159,7 +156,7 @@ func (d *Data) versions() versions {
 }
 
 var taskTitles = map[string]string{
-	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера", "webserver": "смена веб-сервера",
+	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера",
 	"telegram": "прокси Telegram", "maintain check": "проверка версий", "maintain key": "ключ репозитория",
 	"maintain modules": "обновление модулей", "maintain system": "обновление пакетов", "maintain panel": "обновление панели",
 	"maintain restart": "перезапуск служб",

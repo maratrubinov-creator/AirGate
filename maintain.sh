@@ -3,7 +3,7 @@
 #   check    узнать свежие версии
 #   key      создать ключ для чтения репозитория панели
 #   modules  обновить Xray, Hysteria 2 и telemt, при сбое вернуть прежние
-#   system   обновить Caddy и nginx из репозитория системы
+#   system   обновить nginx и certbot из репозитория системы
 #   panel    обновить панель из репозитория (update.sh сам откатывается)
 #   restart  перезапустить службы VPN и панели
 set -Eeuo pipefail
@@ -141,14 +141,8 @@ do_modules() {
   return "$failed"
 }
 
-# Пакеты, которые панель обновляет: nginx только пока им пользуются прокси Telegram.
-web_server() { if [ "$(cat /etc/vpnpanel.web 2>/dev/null)" = nginx ]; then echo nginx; else echo caddy; fi; }
-
-packages() {
-  echo caddy
-  if [ "$(web_server)" = nginx ]; then echo certbot; fi
-  if systemctl is-enabled --quiet nginx 2>/dev/null; then echo nginx; fi
-}
+# Пакеты, которые панель обновляет.
+packages() { echo nginx; echo certbot; }
 
 repo_release() { sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' "$SRC/CHANGELOG.md" | awk 'NR==1'; }
 
@@ -206,14 +200,8 @@ do_system() {
   mapfile -t pkgs < <(packages)
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -qq \
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${pkgs[@]}"
-  if [ "$(web_server)" = caddy ]; then
-    caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
-    systemctl restart caddy
-  fi
-  if systemctl is-enabled --quiet nginx 2>/dev/null; then
-    nginx -t -q
-    systemctl restart nginx
-  fi
+  nginx -t -q
+  systemctl restart nginx
   sleep 3
   panel selftest
   do_check
@@ -236,7 +224,7 @@ do_panel() {
 
 do_restart() {
   local u failed=0
-  for u in vpnpanel-xray vpnpanel-hy2 vpnpanel-awg vpnpanel-telemt nginx caddy vpnpanel; do
+  for u in vpnpanel-xray vpnpanel-hy2 vpnpanel-awg vpnpanel-telemt nginx vpnpanel; do
     systemctl is-enabled --quiet "$u" 2>/dev/null || continue
     echo "перезапуск $u"
     systemctl restart "$u" || { echo "$u не запустился"; failed=1; }

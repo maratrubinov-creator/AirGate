@@ -4,6 +4,12 @@
 
 Changes since 7 December 2026.
 
+## 0.72
+- Caddy is removed from the project: there is one web server now, Nginx with certbot (Let’s Encrypt) certificates.
+- A server running Caddy moves to Nginx by itself during the update: certificates are issued while Caddy still serves, then the sites and the panel are checked. On failure Caddy and the previous version come back. Addresses and links do not change.
+- The web server switch and the installer question are gone, the section is called «Сайт» again.
+- On a phone the module notes are no longer cut off: they sit on their own line under the name.
+
 ## 0.71
 - List rows have the same height on every tab, and so do table lines, buttons and fields.
 - Users: on a wide screen the protocols stand beside the name, so a row is lower.

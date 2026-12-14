@@ -64,8 +64,8 @@ func TestMonitor(t *testing.T) {
 }
 
 func TestModules(t *testing.T) {
-	u := parseUnits("Id=vpnpanel-xray.service\nActiveState=active\nActiveEnterTimestampMonotonic=2500000\nMemoryCurrent=4096\n\nId=caddy.service\nActiveState=failed\nMemoryCurrent=[not set]\n")
-	if u["vpnpanel-xray"] != (unit{true, 2.5, 4096}) || u["caddy"] != (unit{}) {
+	u := parseUnits("Id=vpnpanel-xray.service\nActiveState=active\nActiveEnterTimestampMonotonic=2500000\nMemoryCurrent=4096\n\nId=nginx.service\nActiveState=failed\nMemoryCurrent=[not set]\n")
+	if u["vpnpanel-xray"] != (unit{true, 2.5, 4096}) || u["nginx"] != (unit{}) {
 		t.Fatalf("%+v", u)
 	}
 	d := NewData("vpn.example.com", "pw")
@@ -79,7 +79,7 @@ func TestModules(t *testing.T) {
 	if got["Веб-сервер"].State != "bad" || got["Прокси Telegram"].State != "absent" || got["Панель"].State != "ok" {
 		t.Fatalf("%+v", got)
 	}
-	if _, ok := got["nginx"]; ok {
-		t.Fatal("nginx without Telegram")
+	if n := got["Веб-сервер"].Note; n != "nginx" {
+		t.Fatal(n)
 	}
 }

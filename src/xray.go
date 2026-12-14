@@ -53,7 +53,7 @@ func serverConfig(d *Data) []byte {
 		// devices can be counted behind the fallback.
 		front["fallbacks"] = []m{{"dest": fmt.Sprintf("%s:%d", xhttpAddr, xhttpPort), "xver": 2}}
 	}
-	plain := []m{} // no Vision flow: TLS ends at Caddy
+	plain := []m{} // no Vision flow: TLS ends at nginx
 	if d.On("xhttptls") {
 		for _, x := range usersOf("xhttptls") {
 			delete(x, "flow")

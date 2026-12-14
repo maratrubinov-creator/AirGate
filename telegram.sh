@@ -36,7 +36,7 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   step "$(t "Выключаю прокси Telegram" "Turning the Telegram proxies off")"
   BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
   (umask 077 && mkdir "$BACKUP")
-  cp -a "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile /etc/nginx/nginx.conf "$BACKUP/"
+  cp -a "$DATA/data.json" "$DATA/xray.json" /etc/nginx/nginx.conf "$BACKUP/"
   if [ -f "$DATA/telemt.toml" ]; then cp -a "$DATA/telemt.toml" "$BACKUP/"; fi
   # Любой сбой возвращает прокси и, главное, снова запускает панель.
   restore_proxy() {
@@ -46,25 +46,22 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
     systemctl stop vpnpanel
     restore_data "$BACKUP" "$DATA"
     if [ -f "$BACKUP/telemt.toml" ]; then cp -a --remove-destination "$BACKUP/telemt.toml" "$DATA/"; fi
-    cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
     cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
     # Сначала Xray уходит с порта 443, затем его занимает nginx.
     systemctl restart vpnpanel-xray
     systemctl enable vpnpanel-telemt vpnpanel-telemt-reload.path vpnpanel-tg-cert.timer nginx >/dev/null 2>&1
-    if [ "$(web_server)" = caddy ]; then systemctl restart caddy; fi
     systemctl restart vpnpanel-telemt vpnpanel-telemt-reload.path nginx vpnpanel-tg-cert.timer vpnpanel
     echo "$(t "Возвращено, прокси Telegram по-прежнему включён. Пришлите вывод выше." "Restored, the Telegram proxy is still on. Send the output above.")"
     exit 1
   }
   trap restore_proxy ERR
   systemctl stop vpnpanel
-  systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
+  systemctl disable --now vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
-  systemctl restart vpnpanel-xray
   write_web "$DOMAIN" "$PANEL_PATH"
-  if [ "$(web_server)" = nginx ]; then systemctl enable nginx >/dev/null 2>&1; fi
+  # Сначала nginx отдаёт порт 443, затем его занимает Xray.
   restart_web
-  systemctl restart vpnpanel
+  systemctl restart vpnpanel-xray vpnpanel
   rm -f "$DATA/telemt.toml"
   sleep 3
   panel selftest
@@ -88,7 +85,6 @@ for d in "$WEB" ${TLS:+"$TLS"}; do
   got="$(getent ahostsv4 "$d" | awk '{print $1; exit}')" || true
   [ "$got" = "$IP" ] || die "$(t "$d должен указывать на $IP, а указывает на '${got:-никуда}' (проверьте A-запись, без проксирования Cloudflare)" "$d must point to $IP but points to '${got:-nowhere}' (check the A record, no Cloudflare proxying)")"
 done
-if [ ! -e "$MARKER" ] && [ ! -e "$NGINX_MARK" ] && command -v nginx >/dev/null; then die "$(t "nginx уже установлен не этим скриптом" "nginx was installed by something else")"; fi
 for p in 7444 8445 8446 18080; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "$(t "порт $p занят (ss -tlnp)" "port $p is busy (ss -tlnp)")"
 done
@@ -112,15 +108,8 @@ if ! { [ -n "$HAVE" ] && at_least "$HAVE" "$TELEMT_VERSION"; }; then
 fi
 
 step "nginx"
-if ! command -v nginx >/dev/null; then
-  touch "$MARKER"
-  # Не даём пакету запуститься: порт 80 занят Caddy.
-  systemctl mask nginx >/dev/null 2>&1
-  apt-get update -q
-  DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Use-Pty=0 install -y -q nginx libnginx-mod-stream
-  systemctl unmask nginx >/dev/null 2>&1
-  systemctl disable --now nginx >/dev/null 2>&1 || true
-fi
+ensure_nginx
+ensure_certbot
 touch "$MARKER"
 
 id vpnpanel-telemt >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin vpnpanel-telemt
@@ -204,8 +193,8 @@ systemctl daemon-reload
 
 BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir "$BACKUP")
-cp -a "$DATA/data.json" "$DATA/xray.json" /etc/caddy/Caddyfile "$BACKUP/"
-if [ "$(web_server)" = nginx ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.old"; fi
+cp -a "$DATA/data.json" "$DATA/xray.json" "$BACKUP/"
+cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.old"
 
 rollback() {
   trap - ERR
@@ -214,14 +203,11 @@ rollback() {
   journalctl -u vpnpanel-telemt -n 25 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
   echo "$(t "Возвращаю как было..." "Restoring the previous state...")"
   systemctl stop vpnpanel
-  systemctl disable --now nginx vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
+  systemctl disable --now vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1
   restore_data "$BACKUP" "$DATA"
   rm -f "$DATA/telemt.toml"
-  cp -a "$BACKUP/Caddyfile" /etc/caddy/Caddyfile
-  if [ "$(web_server)" = nginx ]; then
-    cp -a "$BACKUP/nginx.old" /etc/nginx/nginx.conf
-    systemctl enable nginx >/dev/null 2>&1
-  fi
+  cp -a "$BACKUP/nginx.old" /etc/nginx/nginx.conf
+  # Сначала nginx отдаёт порт 443, затем его занимает Xray.
   restart_web
   systemctl restart vpnpanel-xray vpnpanel
   echo "$(t "Возвращено. VPN работает по-прежнему. Пришлите вывод выше." "Restored. The VPN works as before. Send the output above.")"
@@ -230,27 +216,13 @@ rollback() {
 trap rollback ERR
 
 step "$(t "Сертификаты для $WEB $TLS (до 2 минут)" "Certificates for $WEB $TLS (up to 2 minutes)")"
-if [ "$(web_server)" = nginx ]; then
-  for d in "$WEB" ${TLS:+"$TLS"}; do web_cert "$d"; done
-else
-  write_caddyfile "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS"
-  systemctl restart caddy
-  for d in "$WEB" ${TLS:+"$TLS"}; do
-    ok=
-    for _ in $(seq 60); do
-      # Здесь важен только сертификат: telemt ещё не запущен.
-      if curl -sS -m 5 -o /dev/null --resolve "$d:8444:127.0.0.1" "https://$d:8444/" 2>/dev/null; then ok=1; break; fi
-      sleep 2
-    done
-    [ -n "$ok" ] || { echo "$(t "Нет сертификата для $d. Проверьте A-запись и порт 80." "No certificate for $d. Check the A record and port 80.")"; false; }
-  done
-fi
+for d in "$WEB" ${TLS:+"$TLS"}; do
+  web_cert "$d" || { echo "$(t "Нет сертификата для $d. Проверьте A-запись и порт 80." "No certificate for $d. Check the A record and port 80.")"; false; }
+done
 
 /usr/local/sbin/vpnpanel-tg-cert "$WEB"
 
-SITE_ON=""
-if [ "$(web_server)" = nginx ]; then SITE_ON=yes; fi
-nginx_conf "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS" "$SITE_ON" >"$BACKUP/nginx.conf"
+nginx_conf "$DOMAIN" "$PANEL_PATH" "$WEB" "$TLS" yes >"$BACKUP/nginx.conf"
 nginx -t -q -c "$BACKUP/nginx.conf"
 cp "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
 
@@ -289,7 +261,7 @@ for _ in $(seq 15); do page "$WEB" 2>/dev/null && break; sleep 2; done
 page "$WEB"; echo "$(t "  $WEB: сайт отвечает (nginx -> telemt)" "  $WEB: the site answers (nginx -> telemt)")"
 if [ -n "$TLS" ]; then
   for _ in $(seq 15); do page "$TLS" 2>/dev/null && break; sleep 2; done
-  page "$TLS"; echo "$(t "  $TLS: сайт отвечает (nginx -> telemt -> Caddy)" "  $TLS: the site answers (nginx -> telemt -> Caddy)")"
+  page "$TLS"; echo "$(t "  $TLS: сайт отвечает (nginx -> telemt -> nginx)" "  $TLS: the site answers (nginx -> telemt -> nginx)")"
 fi
 panel selftest
 

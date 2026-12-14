@@ -202,63 +202,11 @@ func TestNginxServes(t *testing.T) {
 	}
 }
 
-// Caddy lets certbot prove every name through it, the proxy ones too.
-func TestCaddyPassesChallenges(t *testing.T) {
-	out, err := exec.Command("bash", "-c", `set -euo pipefail
-. ../lib.sh
-reserve_path() { :; }
-runuser() { :; }
-caddy() { :; }
-f="$1/Caddyfile"
-eval "$(declare -f write_caddyfile | sed "s#/etc/caddy/Caddyfile#$f#g")"
-SITE=/s SITES=/ss ACME=/a
-write_caddyfile main.test f00d web.test tls.test
-cat "$f"`, "_", t.TempDir()).CombinedOutput()
-	if err != nil || strings.Count(string(out), "handle /.well-known/acme-challenge/*") != 3 ||
-		strings.Count(string(out), "Strict-Transport-Security") != 1 {
-		t.Fatalf("%v: %s", err, out)
-	}
-}
-
-// The helper runs with umask 027, and the panel, not being root, reads the mark.
-func TestWebMarkIsReadable(t *testing.T) {
-	mark := t.TempDir() + "/web"
-	out, err := exec.Command("bash", "-c", `set -euo pipefail
-. ../lib.sh
-umask 027
-WEB_MARK="$1"
-mark_nginx`, "_", mark).CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
-	if st, err := os.Stat(mark); err != nil || st.Mode().Perm() != 0o644 {
-		t.Fatal("the panel cannot read the mark", err)
-	}
-}
-
-func TestSwitchWebServer(t *testing.T) {
-	dir := t.TempDir()
-	taskDir, webMark = t.TempDir(), dir+"/web"
-	defer func() { webMark = "/etc/vpnpanel.web" }()
-	s := &server{dir: dir, data: NewData("example.org", "pw"), mon: newMonitor()}
-	press := func(form string) string {
-		p := testPost(s, form)
-		if err := switchWebServer(p); err != nil {
-			return err.Error()
-		}
-		b, _ := os.ReadFile(dir + "/task")
-		os.Remove(dir + "/task")
-		return string(b)
-	}
-	if press("to=nginx") != "" || press("to=apache&sure=yes") == "" || press("to=caddy&sure=yes") != "" {
-		t.Error("nothing must be asked of the helper")
-	}
-	if got := press("to=nginx&sure=yes"); got != "webserver nginx\n" {
-		t.Errorf("%q", got)
-	}
-	os.WriteFile(webMark, []byte("nginx\n"), 0o600)
-	if webServer() != "nginx" {
-		t.Error("the mark is not read")
+// Before the first certificate only the proof of the names is served.
+func TestNginxConfigBeforeCertificates(t *testing.T) {
+	conf := nginxConf(t, t.TempDir(), "", "", "acme")
+	if !strings.Contains(conf, "listen 80 default_server") || !strings.Contains(conf, "acme-challenge") || strings.Contains(conf, "ssl_certificate") {
+		t.Fatal(conf)
 	}
 }
 
