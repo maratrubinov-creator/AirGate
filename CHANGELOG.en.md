@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.73
+- The address `/s` without the slash answers with the ordinary 404 page: Nginx used to redirect it to the hidden subscription section.
+- When an update fails, the previous ready-site scripts come back too.
+
 ## 0.72
 - Caddy is removed from the project: there is one web server now, Nginx with certbot (Let’s Encrypt) certificates.
 - A server running Caddy moves to Nginx by itself during the update: certificates are issued while Caddy still serves, then the sites and the panel are checked. On failure Caddy and the previous version come back. Addresses and links do not change.

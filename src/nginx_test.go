@@ -190,6 +190,7 @@ func TestNginxServes(t *testing.T) {
 	check("GET", "https://main.test/", 404, "", "Service-Worker", "script")
 	check("GET", "https://main.test/f00d/users", 200, "HTTP/1.1 /f00d/users")
 	check("GET", "https://main.test/s/token", 200, "/s/token")
+	check("GET", "https://main.test/s", 404, "nothing here") // no redirect to /s/
 	check("GET", "http://main.test/x", 308, "")
 	check("GET", "http://main.test/.well-known/acme-challenge/tok", 200, "proof")
 	check("GET", "http://new.test/.well-known/acme-challenge/tok", 200, "proof")

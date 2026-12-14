@@ -42,6 +42,7 @@ for f in vpnpanel-cert vpnpanel-tg-cert; do
   if [ -f "/usr/local/sbin/$f" ]; then cp -a "/usr/local/sbin/$f" "$BACKUP/$f"; fi
 done
 if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
+if [ -d "$READY" ]; then cp -a "$READY" "$BACKUP/ready"; fi
 
 HAD_HY2=0
 if [ -f /etc/systemd/system/vpnpanel-hy2.service ]; then HAD_HY2=1; fi
@@ -53,6 +54,8 @@ rollback() {
   install -m 0755 "$BACKUP/vpnpanel" /usr/local/bin/vpnpanel
   restore_data "$BACKUP" "$DATA"
   rm -rf "$SITE"; cp -a "$BACKUP/site" "$SITE"
+  # Скрипты готовых сайтов тоже прежние: новые знают только nginx.
+  if [ -d "$BACKUP/ready" ]; then rm -rf "$READY"; cp -a "$BACKUP/ready" "$READY"; fi
   if [ -f "$BACKUP/site.sha256" ]; then cp -a "$BACKUP/site.sha256" "$SITE_SUM"; else rm -f "$SITE_SUM"; fi
   if [ "$HAD_HY2" = 0 ]; then
     systemctl disable --now vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-cert.timer 2>/dev/null
