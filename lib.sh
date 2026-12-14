@@ -330,6 +330,8 @@ NGINX
 		}
 NGINX
     fi
+    # Без этого nginx перенаправил бы /s на /s/ и выдал бы скрытый раздел.
+    printf '\t\tlocation = /s {\n\t\t\treturn 404;\n\t\t}\n'
     for d in "$path" s; do
       cat <<NGINX
 		location /$d/ {
