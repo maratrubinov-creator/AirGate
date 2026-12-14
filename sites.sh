@@ -35,6 +35,7 @@ cp -a "$SITE" "$BACKUP/site"
 
 rollback() {
   trap - ERR
+  trap '' INT TERM
   set +e
   echo "Не получилось, возвращаю прежний сайт..."
   cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf
@@ -43,7 +44,7 @@ rollback() {
   echo "Прежний сайт возвращён. Копия: $BACKUP"
   exit 1
 }
-trap rollback ERR
+guard rollback "$BACKUP/sites.log"
 
 put "$HERE/ready/main" "$SITE"
 if id vpnpanel >/dev/null 2>&1; then chown -R vpnpanel:vpnpanel "$SITE"; fi
@@ -61,6 +62,6 @@ for d in "$DOMAIN" ${TG_WEB:-} ${TG_TLS:-}; do
   page="$(curl -fsS -m 20 --retry 10 --retry-delay 2 --retry-all-errors --resolve "$d:443:127.0.0.1" "https://$d/")"
   echo "$d: $(sed -n 's:.*<title>\(.*\)</title>.*:\1:p' <<<"$page")"
 done
-trap - ERR
+unguard
 prune_backups || true
 echo "ГОТОВО. Прежний сайт сохранён в $BACKUP"
