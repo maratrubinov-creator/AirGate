@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.76
+- XHTTP + TLS connections are counted by the real client addresses: several devices of one user no longer look like one.
+
 ## 0.75
 - Strangers' wrong passwords no longer lock you out: a browser you have signed in from can sign in during the lock (the password is still needed).
 - The cover website runs no scripts: it shares the address with the panel.

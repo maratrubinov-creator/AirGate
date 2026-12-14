@@ -38,7 +38,7 @@ for c in xray nginx x-ui; do
   ! command -v "$c" >/dev/null || die "$(t "уже установлен $c; нужен чистый сервер" "$c is already installed; a clean server is required")"
 done
 [ ! -d /usr/local/x-ui ] || die "$(t "найдена 3x-ui; нужен чистый сервер" "3x-ui found; a clean server is required")"
-for p in 80 443 8444 2096 2097 2098; do
+for p in 80 443 8444 8447 2096 2097 2098; do
   [ -z "$(ss -Htln "sport = :$p")" ] || die "$(t "порт $p занят (sudo ss -tlnp)" "port $p is busy (sudo ss -tlnp)")"
 done
 [ -z "$BACKUP" ] || [ -f "$BACKUP" ] || die "$(t "нет файла $BACKUP" "no such file: $BACKUP")"

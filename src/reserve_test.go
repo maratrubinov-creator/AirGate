@@ -55,3 +55,11 @@ func TestReserve(t *testing.T) {
 		t.Fatal("links made before 0.50 must keep working")
 	}
 }
+
+// Without the PROXY header every visitor of the website would look local.
+func TestFallbackCarriesAddress(t *testing.T) {
+	d := NewData("vpn.example.com", "pw")
+	if r := reality(d); r["target"] != realityTarget || r["xver"] != 2 {
+		t.Fatal(r["target"], r["xver"])
+	}
+}

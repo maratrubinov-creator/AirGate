@@ -6,10 +6,8 @@ package main
 
 const (
 	reservePort = 2098
-	// nginx sees every visitor as Xray on this server, and Xray does not count
-	// 127.0.0.1 as being online. This documentation address stands in, so that
-	// switching a user off still ends the connections made this way.
-	reserveClient = "192.0.2.1"
+	// nginx learns the visitor's address from the PROXY header of the fallback
+	// and passes it on in X-Forwarded-For.
 	reserveHeader = "X-Reserve" // set by nginx, it makes Xray trust the address
 )
 

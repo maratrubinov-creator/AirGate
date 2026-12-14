@@ -49,7 +49,7 @@ func TestNginxConfigParts(t *testing.T) {
 		want       bool
 	}{
 		{alone, "stream {", false}, {alone, "grpc_pass grpc://127.0.0.1:2098", true}, {alone, "listen 80 default_server", true},
-		{both, "stream {", true}, {both, "server_name web.test;", true}, {both, "listen 127.0.0.1:8444", true},
+		{both, "stream {", true}, {both, "server_name web.test;", true}, {both, "listen 127.0.0.1:8444", true}, {both, "listen 127.0.0.1:8447 ssl http2 proxy_protocol;", true},
 		{tg, "stream {", true}, {tg, "listen 80", false}, {tg, "8444", false},
 		{alone, "Strict-Transport-Security", true}, {tg, "Strict-Transport-Security", false},
 	} {
@@ -130,7 +130,7 @@ func TestNginxServes(t *testing.T) {
 	conf = regexp.MustCompile(`(?s)\tupstream telemt_web.*?proxy_next_upstream off;\n\t\t\}\n\t\}\n`).ReplaceAllString(conf, "")
 	conf = strings.NewReplacer("user www-data;", "", "include /etc/nginx/modules-enabled/*.conf;", "",
 		"/run/nginx.pid", dir+"/pid", "/var/log/nginx/error.log crit", dir+"/error.log",
-		"listen 127.0.0.1:8444", "listen 127.0.0.1:18444", "listen 80", "listen 127.0.0.1:18080",
+		"listen 127.0.0.1:8444", "listen 127.0.0.1:18444", "listen 127.0.0.1:8447", "listen 127.0.0.1:18447", "listen 80", "listen 127.0.0.1:18080",
 		"http {", "http {\n\tclient_body_temp_path "+dir+"/t1;\n\tproxy_temp_path "+dir+"/t2;\n\tfastcgi_temp_path "+dir+"/t3;\n\tuwsgi_temp_path "+dir+"/t4;\n\tscgi_temp_path "+dir+"/t5;").Replace(conf)
 	conf = regexp.MustCompile(`(?m)^\t*listen \[::\].*\n`).ReplaceAllString(conf, "")
 	put("nginx.conf", conf)
@@ -203,8 +203,27 @@ func TestNginxServes(t *testing.T) {
 	check("GET", "http://main.test/.well-known/acme-challenge/tok", 200, "proof")
 	check("GET", "http://new.test/.well-known/acme-challenge/tok", 200, "proof")
 	code, body, _ := get("POST", "https://main.test/abc123/tail/x", strings.Repeat("a", 3<<20))
-	if code != 200 || body != "HTTP/2.0 /abc123/tail/x 1 192.0.2.1 3145728 main.test" {
+	if code != 200 || body != "HTTP/2.0 /abc123/tail/x 1 127.0.0.1 3145728 main.test" {
 		t.Errorf("XHTTP + TLS: %d %q", code, body)
+	}
+	// As REALITY passes a visitor on: a PROXY header first, then TLS. The
+	// address in it must reach Xray.
+	tr := &http.Transport{ForceAttemptHTTP2: true, TLSClientConfig: &tls.Config{RootCAs: pool},
+		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			c, err := (&net.Dialer{}).DialContext(ctx, network, "127.0.0.1:18447")
+			if err == nil {
+				_, err = io.WriteString(c, "PROXY TCP4 203.0.113.7 127.0.0.1 50000 443\r\n")
+			}
+			return c, err
+		}}
+	defer tr.CloseIdleConnections()
+	res, err := (&http.Client{Transport: tr}).Post("https://main.test/abc123/tail/x", "", strings.NewReader("a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if b, _ := io.ReadAll(res.Body); string(b) != "HTTP/2.0 /abc123/tail/x 1 203.0.113.7 1 main.test" {
+		t.Errorf("XHTTP + TLS behind the fallback: %d %q", res.StatusCode, b)
 	}
 	if code, _, _ := get("GET", "https://other.test/", ""); code != 0 {
 		t.Error("an unknown name must get no certificate")
