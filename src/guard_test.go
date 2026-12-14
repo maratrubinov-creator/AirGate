@@ -44,3 +44,52 @@ keep_nginx_running "$1"`, "_", dir).CombinedOutput()
 		t.Fatalf("%v: %s %s", err, out, b)
 	}
 }
+
+// The rollback puts back helpers, services and Hysteria as they were.
+func TestSystemFilesComeBack(t *testing.T) {
+	root, backup := t.TempDir(), t.TempDir()
+	files := []string{"etc/systemd/system/vpnpanel-hy2.service", "usr/local/sbin/vpnpanel-task", "usr/local/sbin/airgate-uninstall",
+		"usr/local/lib/vpnpanel/lib.sh", "usr/local/bin/hysteria"}
+	put := func(name, text string) {
+		p := filepath.Join(root, name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range files {
+		put(f, "old")
+	}
+	run := func(what string) {
+		out, err := exec.Command("bash", "-c", `set -euo pipefail
+. ../lib.sh
+`+what+` "$1" "$2"`, "_", backup, root).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v %s", what, err, out)
+		}
+	}
+	run("save_system")
+	for _, f := range files {
+		put(f, "new")
+	}
+	run("restore_system")
+	for _, f := range files {
+		if b, _ := os.ReadFile(filepath.Join(root, f)); string(b) != "old" {
+			t.Error(f, "was not brought back:", string(b))
+		}
+	}
+}
+
+// An installation that stops late still shows the new password, once.
+func TestUnfinishedInstallShowsPassword(t *testing.T) {
+	for output, shown := range map[string]bool{"Пароль: abc\nАдрес панели: x": true, "": false, "Настройки восстановлены": false} {
+		out, err := exec.Command("bash", "-c", `set -euo pipefail
+. ../lib.sh
+INIT="$1"
+trap 'show_unfinished "${INIT:-}"' EXIT
+false`, "_", output).Output()
+		if err == nil || (output != "" && strings.Contains(string(out), output)) != shown {
+			t.Errorf("%q: %v %q", output, err, out)
+		}
+	}
+}

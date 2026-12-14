@@ -12,6 +12,8 @@ DATA=/var/lib/vpnpanel
 ASSET=/usr/local/share/xray
 MARKER=/etc/vpnpanel.telegram
 TELEMT_VERSION=3.5.17
+# Сумма архива этого выпуска, менять вместе с версией.
+TELEMT_SHA256=0570762ddcd79530d666b09e955b955bb52c9e134cc8b8ed1a0f50ad28d58a0e
 . "$HERE/lib.sh"
 
 die() { echo "$(t ОШИБКА ERROR): $*" >&2; exit 1; }
@@ -103,6 +105,7 @@ if ! { [ -n "$HAVE" ] && at_least "$HAVE" "$TELEMT_VERSION"; }; then
     curl -fsSL --retry 8 --retry-delay 3 --retry-all-errors --connect-timeout 15 -o "$TMP/$F.sha256" "$url/$F.sha256"
   fi
   echo "$(awk '{print $1; exit}' "$TMP/$F.sha256")  $TMP/$F" | sha256sum --quiet -c -
+  echo "$TELEMT_SHA256  $TMP/$F" | sha256sum --quiet -c -
   tar -xzf "$TMP/$F" -C "$TMP"
   install -m 0755 "$TMP/telemt" /usr/local/bin/telemt
   rm -rf "$TMP"

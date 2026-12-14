@@ -38,11 +38,9 @@ BACKUP="/root/vpnpanel-backup-$(date +%Y%m%d-%H%M%S)"
 cp -a /usr/local/bin/vpnpanel "$DATA/data.json" "$DATA/xray.json" "$BACKUP/"
 cp -a "$SITE" "$BACKUP/site"
 if [ -f /etc/nginx/nginx.conf ]; then cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.conf"; fi
-for f in vpnpanel-cert vpnpanel-tg-cert; do
-  if [ -f "/usr/local/sbin/$f" ]; then cp -a "/usr/local/sbin/$f" "$BACKUP/$f"; fi
-done
 if [ -f "$SITE_SUM" ]; then cp -a "$SITE_SUM" "$BACKUP/site.sha256"; fi
 if [ -d "$READY" ]; then cp -a "$READY" "$BACKUP/ready"; fi
+save_system "$BACKUP"
 
 HAD_HY2=0
 if [ -f /etc/systemd/system/vpnpanel-hy2.service ]; then HAD_HY2=1; fi
@@ -62,9 +60,8 @@ rollback() {
     systemctl disable --now vpnpanel-hy2-reload.path vpnpanel-hy2 vpnpanel-cert.timer 2>/dev/null
     rm -f "$DATA/hy2.yaml"
   fi
-  for f in vpnpanel-cert vpnpanel-tg-cert; do
-    if [ -f "$BACKUP/$f" ]; then cp -a "$BACKUP/$f" "/usr/local/sbin/$f"; fi
-  done
+  restore_system "$BACKUP"
+  systemctl daemon-reload
   if [ -f "$BACKUP/nginx.conf" ]; then cp -a "$BACKUP/nginx.conf" /etc/nginx/nginx.conf; fi
   if [ "$FROM_CADDY" = 1 ]; then
     # Порт 80 освобождается для Caddy; прокси Telegram остаётся у nginx.
@@ -75,9 +72,10 @@ rollback() {
     restart_web
   fi
   for f in vpnpanel-cert vpnpanel-tg-cert; do
-    if [ -f "$BACKUP/$f" ]; then systemctl start "$f.service"; fi
+    if tar -tf "$BACKUP/system.tar" | grep -qx "usr/local/sbin/$f"; then systemctl start "$f.service"; fi
   done
   systemctl restart vpnpanel vpnpanel-xray
+  if [ "$HAD_HY2" = 1 ]; then systemctl try-restart vpnpanel-hy2; fi
   echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
   exit 1
 }
@@ -129,10 +127,10 @@ echo "== Проверка сайтов, панели и профилей на п
 check_web "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
 panel selftest
 
-unguard
-rm -f /etc/vpnpanel.web
 echo "== Помощник панели"
 setup_helper "$HERE"
+unguard
+rm -f /etc/vpnpanel.web
 if dpkg -s caddy 2>/dev/null | grep -q "^Status: install ok installed"; then
   # Настройки и сертификаты Caddy остаются на диске: их удаляет airgate-uninstall.
   DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get remove -y -qq caddy >/dev/null ||

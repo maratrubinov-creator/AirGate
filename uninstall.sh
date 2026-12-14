@@ -88,6 +88,8 @@ main() {
   rm -f /run/vpnpanel-awg.*
   rm -rf /root/vpnpanel-backup-* /root/vpnpanel-web-* /root/vpnpanel-sites-*
   for u in vpnpanel-telemt vpnpanel-xray vpnpanel; do userdel "$u" 2>/dev/null; done
+  # Служебный пользователь, оставленный установщиком Xray; обычных не трогаем.
+  if [ "$(id -u xray 2>/dev/null || echo 1000)" -lt 1000 ]; then userdel xray 2>/dev/null; fi
   systemctl daemon-reload
 
   # Пакеты могли не удалиться, например если apt был занят. Тогда отметки об
