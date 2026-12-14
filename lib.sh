@@ -429,6 +429,25 @@ write_web() { # домен секретный-путь [web-proxy-домен fak
 
 restart_web() { systemctl restart nginx; }
 
+# Опасный участок: ошибка, Ctrl-C и остановка службы возвращают как было.
+# Обрыв связи работу не прерывает: она идёт до конца, вывод остаётся в журнале.
+guard() { # функция-отката файл-журнала
+  trap "$1" ERR INT TERM
+  trap '' HUP PIPE
+  exec > >(trap '' INT TERM; exec tee -a "$2") 2>&1
+}
+unguard() { trap - ERR INT TERM; }
+
+# У службы nginx из Ubuntu нет перезапуска после сбоя, а без него не открыть
+# ни панель, ни сайт, и не работает VLESS.
+keep_nginx_running() { # где лежат настройки служб
+  local dir="${1:-/etc/systemd/system}/nginx.service.d"
+  install -d -m 0755 "$dir"
+  printf '[Unit]\nStartLimitIntervalSec=0\n\n[Service]\nRestart=on-failure\nRestartSec=5\n' >"$dir/vpnpanel.conf"
+  chmod 0644 "$dir/vpnpanel.conf"
+  systemctl daemon-reload
+}
+
 # Код ответа по имени: запрос идёт тем же путём, что и снаружи.
 web_code() { curl -s -m 10 -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" --resolve "$1:80:127.0.0.1" "$2" || true; }
 web_expect() { # имя адрес код что
@@ -702,6 +721,7 @@ UNIT
 
 setup_helper() { # папка репозитория
   install_uninstaller "$1"
+  keep_nginx_running
   if ! command -v nft >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nftables >/dev/null; fi
   if ! command -v logrotate >/dev/null; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq logrotate >/dev/null || echo "logrotate не установился / not installed"

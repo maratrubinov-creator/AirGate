@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.74
+- A dropped SSH session no longer leaves an update half done: it runs to the end and its output is kept in a log next to the copy. Ctrl-C and a stopped service bring the previous version back.
+- Nginx is restarted by itself after a crash.
+
 ## 0.73
 - The address `/s` without the slash answers with the ordinary 404 page: Nginx used to redirect it to the hidden subscription section.
 - When an update fails, the previous ready-site scripts come back too.

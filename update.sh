@@ -49,6 +49,7 @@ if [ -f /etc/systemd/system/vpnpanel-hy2.service ]; then HAD_HY2=1; fi
 
 rollback() {
   trap - ERR
+  trap '' INT TERM # откат не прерывать
   set +e
   echo; echo "Обновление не удалось, возвращаю прежнюю версию..."
   install -m 0755 "$BACKUP/vpnpanel" /usr/local/bin/vpnpanel
@@ -80,7 +81,7 @@ rollback() {
   echo "Прежняя версия возвращена. Пришлите вывод выше. Копия: $BACKUP"
   exit 1
 }
-trap rollback ERR
+guard rollback "$BACKUP/update.log"
 
 # Пакеты ставятся с обычными правами файлов: помощник панели работает с umask 027.
 mask="$(umask)"
@@ -128,7 +129,7 @@ echo "== Проверка сайтов, панели и профилей на п
 check_web "$DOMAIN" "$PANEL_PATH" "$TG_WEB" "$TG_TLS"
 panel selftest
 
-trap - ERR
+unguard
 rm -f /etc/vpnpanel.web
 echo "== Помощник панели"
 setup_helper "$HERE"

@@ -41,6 +41,7 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   # Любой сбой возвращает прокси и, главное, снова запускает панель.
   restore_proxy() {
     trap - ERR
+    trap '' INT TERM
     set +e
     echo; echo "$(t "Не получилось, включаю прокси обратно..." "It failed, turning the proxy back on...")"
     systemctl stop vpnpanel
@@ -54,7 +55,7 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
     echo "$(t "Возвращено, прокси Telegram по-прежнему включён. Пришлите вывод выше." "Restored, the Telegram proxy is still on. Send the output above.")"
     exit 1
   }
-  trap restore_proxy ERR
+  guard restore_proxy "$BACKUP/telegram.log"
   systemctl stop vpnpanel
   systemctl disable --now vpnpanel-tg-cert.timer vpnpanel-telemt-reload.path vpnpanel-telemt >/dev/null 2>&1 || true
   panel telegram off
@@ -65,7 +66,7 @@ if [ "${1:-}" = off ] && [ $# = 1 ]; then
   rm -f "$DATA/telemt.toml"
   sleep 3
   panel selftest
-  trap - ERR
+  unguard
   prune_backups || echo "$(t "старые копии удалить не удалось" "could not delete old copies")"
   echo; echo "$(t "ГОТОВО. Прокси Telegram выключены, порт 443 снова у Xray." "DONE. The Telegram proxies are off, port 443 is back with Xray.")"
   exit 0
@@ -198,6 +199,7 @@ cp -a /etc/nginx/nginx.conf "$BACKUP/nginx.old"
 
 rollback() {
   trap - ERR
+  trap '' INT TERM
   set +e
   echo; echo "$(t "Не получилось. Журнал telemt:" "It failed. telemt log:")"
   journalctl -u vpnpanel-telemt -n 25 --no-pager | sed -E 's/[0-9a-f]{32,}/<скрыто>/g'
@@ -213,7 +215,7 @@ rollback() {
   echo "$(t "Возвращено. VPN работает по-прежнему. Пришлите вывод выше." "Restored. The VPN works as before. Send the output above.")"
   exit 1
 }
-trap rollback ERR
+guard rollback "$BACKUP/telegram.log"
 
 step "$(t "Сертификаты для $WEB $TLS (до 2 минут)" "Certificates for $WEB $TLS (up to 2 minutes)")"
 for d in "$WEB" ${TLS:+"$TLS"}; do
@@ -265,7 +267,7 @@ if [ -n "$TLS" ]; then
 fi
 panel selftest
 
-trap - ERR
+unguard
 echo
 echo "$(t "ГОТОВО. Ссылки для Telegram: панель -> Пользователи -> нужный пользователь." "DONE. Telegram links: panel -> Users tab -> the user (the panel is in Russian).")"
 echo "$(t "Подключение самого Telegram эта проверка не делает: проверьте ссылки с телефона." "This check does not connect Telegram itself: try the links on a phone.")"
