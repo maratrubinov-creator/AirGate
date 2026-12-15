@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.78
+- "Check versions" is faster: the requests run at the same time, each has a time limit, and the panel repository is no longer downloaded whole with the built binary.
+
 ## 0.77
 - Information rows are taller and even: modules, server facts, versions, protocols on the user page.
 
