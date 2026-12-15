@@ -35,7 +35,7 @@ repo_of() {
 # Переадресации проходятся все, чтобы переименование репозитория не мешало.
 latest() {
   local url tag
-  url="$(curl -fsSIL --max-redirs 5 --retry 3 --connect-timeout 15 -m 30 -o /dev/null -w '%{url_effective}' "$GITHUB/$(repo_of "$1")/releases/latest")" || return 1
+  url="$(curl -fsSIL --max-redirs 5 --retry 1 --connect-timeout 8 -m 15 -o /dev/null -w '%{url_effective}' "$GITHUB/$(repo_of "$1")/releases/latest")" || return 1
   [[ "$url" == */releases/tag/* ]] || return 1
   tag="${url##*/tag/}"
   tag="${tag//%2F//}"
@@ -144,42 +144,55 @@ do_modules() {
 # Пакеты, которые панель обновляет.
 packages() { echo nginx; echo certbot; }
 
-repo_release() { sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' "$SRC/CHANGELOG.md" | awk 'NR==1'; }
+repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | awk 'NR==1'; }
 
 fetch_panel() {
   [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
   command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
   echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
   rm -rf "$SRC"
+  # Без файлов: журнал изменений подтянется сам, огромная сборка не качается.
   GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20" \
-    git clone -q --depth 1 --branch main "$REPO" "$SRC"
+    git clone -q --depth 1 --filter=blob:none --no-checkout --branch main "$REPO" "$SRC"
 }
 
 publish() { # файл имя: кладёт файл туда, где его читает панель
   chgrp vpnpanel "$1" && chmod 0640 "$1" && mv "$1" "$OUT/$2"
 }
 
+# Всё независимое спрашиваем одновременно: долгий ответ одного не задерживает остальных.
 do_check() {
-  local m p v have cand tmp
-  apt-get update -qq || echo "список пакетов системы обновить не удалось"
+  local m p v have cand tmp w
+  w="$(mktemp -d)"
   tmp="$(mktemp "$OUT/.versions.XXXXXX")"
-  echo "checked $(date +%s)" >>"$tmp"
+  (timeout 60 apt-get update -qq -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=0 ||
+    echo "список пакетов системы обновить не удалось") >"$w/apt" 2>&1 &
   for m in $MODULES; do
     [ -x "$BIN/$m" ] || continue
-    v="$(latest "$m")" || { v=-; echo "$m: не удалось узнать свежую версию"; }
-    echo "$m $v" >>"$tmp"
+    (v="$(latest "$m")" || { v=-; echo "$m: не удалось узнать свежую версию"; }
+      echo "$m $v" >"$w/m-$m") >"$w/log-$m" 2>&1 &
+  done
+  (v=-
+    if [ -f "$KEYDIR/key" ]; then
+      if timeout 90 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel && repo_release" >"$w/p" 2>/dev/null; then
+        v="$(cat "$w/p")"
+      else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
+      rm -rf "$SRC"
+    fi
+    echo "panel ${v:--}" >"$w/panel") >"$w/log-panel" 2>&1 &
+  wait
+  echo "checked $(date +%s)" >>"$tmp"
+  for m in $MODULES; do
+    if [ -f "$w/m-$m" ]; then cat "$w/m-$m" >>"$tmp"; fi
   done
   for p in $(packages); do
     have="$(LC_ALL=C apt-cache policy "$p" | awk '$1=="Installed:" {print $2}')"
     cand="$(LC_ALL=C apt-cache policy "$p" | awk '$1=="Candidate:" {print $2}')"
     echo "$p ${have:--} ${cand:--}" >>"$tmp"
   done
-  v=-
-  if [ -f "$KEYDIR/key" ]; then
-    if fetch_panel; then v="$(repo_release)"; else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
-    rm -rf "$SRC"
-  fi
-  echo "panel ${v:--}" >>"$tmp"
+  cat "$w/panel" >>"$tmp"
+  cat "$w"/apt "$w"/log-* 2>/dev/null || true
+  rm -rf "$w"
   publish "$tmp" versions
   echo "Версии проверены"
 }
