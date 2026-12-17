@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.89
+- User page: buttons sit beside each QR code, the two AmneziaWG QR codes are side by side.
 ## 0.88
 - User page: AmneziaWG config and AmneziaVPN key in one block, two QR codes side by side, each with copy and download buttons.
 - The "Access and limits" block is aligned.
