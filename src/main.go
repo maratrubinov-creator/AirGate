@@ -82,6 +82,9 @@ func main() {
 			if missing {
 				check(save(dir, d))
 			}
+		case "backups": // install.sh: the answer to the question about daily copies
+			d.BackupOn = arg == "on"
+			check(save(dir, d))
 		case "awg": // install.sh calls it while the panel is stopped
 			if d.AWG == nil {
 				d.enableAWG("3.1")

@@ -52,7 +52,7 @@ type view struct {
 	Zones                                   []zoneChoice
 	Clock                                   string
 	Backups                                 string // the copies kept on the server
-	BackupOff                               bool
+	BackupOn                                bool
 	BackupKeep                              int
 	BackupKeeps                             []int
 	NoSwap                                  bool      // the server has no swap
@@ -398,7 +398,7 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 		_, _, _, swapTotal := memory("/proc")
 		noSwap = swapTotal == 0
 	}
-	s.show(w, r, view{Switches: picks, Parts: partsOf(tab), Part: partOf(tab, r), Versions: found, Zones: zoneList, Clock: clock, Backups: kept, BackupOff: s.data.BackupOff, BackupKeep: s.data.backupKeep(), BackupKeeps: backupKeeps, NoSwap: noSwap, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+	s.show(w, r, view{Switches: picks, Parts: partsOf(tab), Part: partOf(tab, r), Versions: found, Zones: zoneList, Clock: clock, Backups: kept, BackupOn: s.data.BackupOn, BackupKeep: s.data.backupKeep(), BackupKeeps: backupKeeps, NoSwap: noSwap, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
 		Log: hideIPs(tail("/var/log/vpnpanel/xray-error.log")), Fingerprints: fingerprints})
 }
 

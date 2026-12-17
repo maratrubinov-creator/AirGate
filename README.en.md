@@ -102,7 +102,7 @@ cat ~/.ssh/vpnpanel.pub
 
 **2.** Add that line in *Settings → Deploy keys*. Leave *Allow write access* unchecked.
 
-**3.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
+**3.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain) and daily copies of the settings (off by default). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -153,7 +153,7 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 | User limits | on the user page: the last day of access and a monthly traffic quota; the panel switches the user off and back on |
 | User page | the subscription link with `?page`: QR code, link, a short guide, expiry and quota; no scripts |
 | Swap | if there is none, Settings → System creates a 1, 2 or 4 GB swap file |
-| Settings copies | the panel saves one daily (can be turned off, keeps 3–30); download: Settings → System |
+| Settings copies | one a day, off by default (turn on at install or in Settings → System, keeps 3–30); download: Settings → System |
 | Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |
 

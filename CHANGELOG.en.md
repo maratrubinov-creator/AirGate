@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.86
+- Daily copies of the settings are off by default now. The installer asks whether to turn them on (default: no). They can be turned on later in Settings → System. If you relied on the old default, turn them on again.
 ## 0.85
 - The settings copies block in Settings → System is one card now: the checkbox, the number of copies on one line, the buttons Save, Make now and Download latest side by side, deletion on its own line.
 ## 0.84
