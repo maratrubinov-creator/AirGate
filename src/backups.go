@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -19,6 +20,16 @@ const (
 	backupEvery = 24 * time.Hour
 	backupKeep  = 7
 )
+
+// backupKeep is how many copies are kept: the setting, seven by default.
+func (d *Data) backupKeep() int {
+	if d.BackupKeep < 1 {
+		return backupKeep
+	}
+	return d.BackupKeep
+}
+
+var backupKeeps = []int{3, 7, 14, 30}
 
 var backupName = regexp.MustCompile(`^vpnpanel-\d{8}-\d{6}\.json$`)
 
@@ -41,6 +52,7 @@ func (s *server) backupFiles() []string {
 func (s *server) backupNow(now time.Time) error {
 	s.mu.Lock()
 	b, err := json.Marshal(s.data)
+	keep := s.data.backupKeep()
 	s.mu.Unlock()
 	if err != nil {
 		return err
@@ -52,7 +64,7 @@ func (s *server) backupNow(now time.Time) error {
 		return err
 	}
 	names := s.backupFiles()
-	for len(names) > backupKeep {
+	for len(names) > keep {
 		os.Remove(filepath.Join(s.backupDir(), names[0]))
 		names = names[1:]
 	}
@@ -72,7 +84,10 @@ func (s *server) backupDue(now time.Time) bool {
 func (s *server) watchBackups() {
 	for {
 		time.Sleep(time.Minute)
-		if now := time.Now(); s.backupDue(now) {
+		s.mu.Lock()
+		off := s.data.BackupOff
+		s.mu.Unlock()
+		if now := time.Now(); !off && s.backupDue(now) {
 			if err := s.backupNow(now); err != nil {
 				log.Printf("backup: %v", err)
 			}
@@ -111,4 +126,39 @@ func exportLast(p *post) error {
 	h.Set("Content-Disposition", `attachment; filename="`+names[len(names)-1]+`"`)
 	_, err = p.w.Write(b)
 	return err
+}
+
+// setBackups saves the choice: copies on or off, and how many to keep. Fewer to
+// keep removes the oldest ones at once.
+func setBackups(p *post) error {
+	keep, err := strconv.Atoi(p.field("keep"))
+	if err != nil || !slices.Contains(backupKeeps, keep) {
+		return errors.New("число копий: 3, 7, 14 или 30")
+	}
+	on := p.field("on") == "yes"
+	if err := p.s.apply(func(d *Data) { d.BackupOff, d.BackupKeep = !on, keep }); err != nil {
+		return err
+	}
+	names := p.s.backupFiles()
+	for len(names) > keep {
+		os.Remove(filepath.Join(p.s.backupDir(), names[0]))
+		names = names[1:]
+	}
+	return nil
+}
+
+// backupNowPress makes a copy at once, whatever the schedule says.
+func backupNowPress(p *post) error { return p.s.backupNow(time.Now()) }
+
+// deleteBackups removes every saved copy.
+func deleteBackups(p *post) error {
+	if !p.confirmed() {
+		return nil
+	}
+	for _, n := range p.s.backupFiles() {
+		if err := os.Remove(filepath.Join(p.s.backupDir(), n)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

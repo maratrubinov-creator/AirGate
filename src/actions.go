@@ -70,6 +70,9 @@ var actions = map[string]action{
 	"password":   {"settings", changePassword},
 	"export":     {"settings", exportSettings},
 	"exportlast": {"settings", exportLast},
+	"backupset":  {"settings", setBackups},
+	"backupnow":  {"settings", backupNowPress},
+	"backupdel":  {"settings", deleteBackups},
 	"timezone":   {"settings", setTimeZone},
 	"expert":     {"settings", expertMode},
 
