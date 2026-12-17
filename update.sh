@@ -102,6 +102,8 @@ if [ "$HAD_HY2" = 1 ]; then
 fi
 
 echo "== Новая версия панели и настройки Xray"
+# Из кнопки панели сборка уже проверена (maintain.sh); при ручном запуске проверяем здесь.
+[ "${AIRGATE_VERIFIED:-}" = 1 ] || fetch_release "$HERE" || die "подпись сборки не прошла проверку, обновление остановлено"
 install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
 panel render
 if [ "$HAD_HY2" = 1 ]; then start_hysteria; fi

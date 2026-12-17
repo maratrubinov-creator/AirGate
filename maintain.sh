@@ -20,6 +20,8 @@ REPO=${REPO:-git@github.com:maratrubinov-creator/vpnpanel.git}
 GITHUB_HOSTKEY="github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
 MODULES="xray hysteria telemt"
 
+. "${LIBSH:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh}"
+
 panel() { runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" "$BIN/vpnpanel" "$@"; }
 fetch() { curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 15 -m 300 -o "$1" "$2"; }
 
@@ -224,18 +226,39 @@ do_system() {
   do_check
 }
 
+# Обновление только из подписанного выпуска: сначала подпись и сумма файла из ветки
+# builds, потом ровно тот коммит исходников, который указан в манифесте.
+fetch_signed() {
+  local w pub commit
+  [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
+  command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
+  pub="${RELEASE_PUB:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/release.pub}"
+  echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
+  export GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20"
+  rm -rf "$SRC"; git init -q "$SRC"; git -C "$SRC" remote add origin "$REPO"
+  w="$(mktemp -d)"
+  git -C "$SRC" fetch -q --depth 1 origin builds && git -C "$SRC" archive FETCH_HEAD | tar -x -C "$w" || { rm -rf "$w"; echo "ветка builds недоступна"; return 1; }
+  release_verify "$pub" "$w" || { rm -rf "$w"; echo "подпись сборки не прошла проверку, обновление остановлено"; return 1; }
+  commit="$(manifest_field "$w/release.manifest" commit)"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { rm -rf "$w"; echo "в манифесте нет коммита"; return 1; }
+  git -C "$SRC" fetch -q --depth 1 origin "$commit" && git -C "$SRC" checkout -q FETCH_HEAD \
+    && [ "$(git -C "$SRC" rev-parse HEAD)" = "$commit" ] || { rm -rf "$w"; echo "коммит из манифеста не получен"; return 1; }
+  install -m 0755 "$w/vpnpanel" "$SRC/vpnpanel"
+  new_version="$(manifest_field "$w/release.manifest" version)"
+  rm -rf "$w"
+}
+
 do_panel() {
-  local have new
-  fetch_panel
+  local have new_version=""
+  fetch_signed
   have="$("$BIN/vpnpanel" version)"
-  new="$(repo_release)"
-  if [ -z "$new" ] || ! newer "$new" "$have"; then
+  if [ -z "$new_version" ] || ! newer "$new_version" "$have"; then
     echo "Новой версии панели нет (сейчас $have)"
     rm -rf "$SRC"
     return 0
   fi
-  echo "== Панель $have -> $new"
-  bash "$SRC/update.sh"
+  echo "== Панель $have -> $new_version"
+  AIRGATE_VERIFIED=1 bash "$SRC/update.sh"
   rm -rf "$SRC"
 }
 

@@ -84,7 +84,7 @@ step "$(t "Пакеты" "Packages")"
 touch "$MARKER"
 install_uninstaller "$HERE" # доступна, даже если установка прервётся
 apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qrencode curl unzip >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qrencode curl unzip git openssl >/dev/null
 ensure_nginx
 ensure_certbot
 
@@ -102,6 +102,7 @@ systemctl disable --now xray >/dev/null 2>&1 || true
 step "$(t "Пользователи и файлы" "Users and files")"
 id vpnpanel >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin vpnpanel
 id vpnpanel-xray >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin vpnpanel-xray
+fetch_release "$HERE" || die "$(t "Подписанная сборка панели недоступна" "The signed panel build is unavailable")"
 install -m 0755 "$HERE/vpnpanel" /usr/local/bin/vpnpanel
 install -d -m 0750 -o vpnpanel -g vpnpanel "$DATA"
 install -d -m 2750 -o vpnpanel-xray -g vpnpanel /var/log/vpnpanel

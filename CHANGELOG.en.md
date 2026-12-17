@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.91
+- Updates are signed: the "Update panel" button and the installer check the release signature and the file checksum, and a foreign or altered build is rejected. The built panel file is no longer kept in the main branch (it lives in the builds branch), so the repository stops growing.
+- On a new server the installer takes the signed build from the builds branch of the same repository.
 ## 0.90
 - AmneziaWG: the connection is now named "subdomain_user name" (for example bkcor_phone), so the app shows which server it belongs to. Both the vpn:// key and the .conf file use it.
 ## 0.89

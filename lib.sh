@@ -782,7 +782,7 @@ ROTATE
     rm -rf "$LIBDIR"
     install -d -m 0755 "$LIBDIR"
     install -m 0755 "$1/vpnpanel" "$1/telegram.sh" "$1/maintain.sh" "$LIBDIR/"
-    install -m 0644 "$1/lib.sh" "$LIBDIR/"
+    install -m 0644 "$1/lib.sh" "$1/release.pub" "$LIBDIR/"
     cp -r "$1/site" "$LIBDIR/site"
     chmod -R u=rwX,go=rX "$LIBDIR/site"
   fi
@@ -1063,4 +1063,45 @@ UNIT
   systemctl enable vpnpanel-net >/dev/null 2>&1
   systemctl restart vpnpanel-net
   if [ -e /var/lib/vpnpanel-task/awg-ready ]; then systemctl restart vpnpanel-awg vpnpanel-awg-sync.path; fi
+}
+
+# ---- Подписанные выпуски ----------------------------------------------------
+# Готовый файл панели лежит не в main, а в ветке builds вместе с release.manifest
+# (версия, коммит исходников, сумма файла) и release.manifest.sig (Ed25519).
+# Открытый ключ release.pub закреплён при установке; подпись ставит только владелец.
+
+# manifest_field ФАЙЛ ИМЯ: значение поля манифеста.
+manifest_field() { awk -v k="$2" '$1==k {print $2}' "$1"; }
+
+# release_verify КЛЮЧ КАТАЛОГ: подпись верна и сумма файла vpnpanel совпадает с манифестом.
+release_verify() {
+  local pub="$1" d="$2"
+  [ -f "$pub" ] && [ -f "$d/release.manifest" ] && [ -f "$d/release.manifest.sig" ] && [ -f "$d/vpnpanel" ] || return 1
+  openssl pkeyutl -verify -pubin -inkey "$pub" -rawin -in "$d/release.manifest" -sigfile "$d/release.manifest.sig" >/dev/null 2>&1 || return 1
+  [ "$(manifest_field "$d/release.manifest" sha256)" = "$(sha256sum "$d/vpnpanel" | cut -d' ' -f1)" ]
+}
+
+# fetch_release КАТАЛОГ: берёт подписанную сборку из ветки builds рядом стоящего клона,
+# проверяет подпись и кладёт файл в КАТАЛОГ/vpnpanel. Ключ: уже установленный, иначе из клона.
+fetch_release() {
+  local here="$1" pub tmp ver
+  pub=/usr/local/lib/vpnpanel/release.pub
+  [ -f "$pub" ] || pub="$here/release.pub"
+  tmp="$(mktemp -d)"
+  if [ -f "$here/release.manifest.sig" ] && [ -f "$here/vpnpanel" ]; then
+    cp "$here/release.manifest" "$here/release.manifest.sig" "$here/vpnpanel" "$tmp/"
+  else
+    git -C "$here" fetch -q --depth 1 origin builds >/dev/null 2>&1 \
+      || { rm -rf "$tmp"; echo "не удалось получить ветку builds из репозитория" >&2; return 1; }
+    git -C "$here" archive FETCH_HEAD | tar -x -C "$tmp"
+  fi
+  if ! release_verify "$pub" "$tmp"; then
+    rm -rf "$tmp"; echo "подпись сборки не прошла проверку: файл не будет установлен" >&2; return 1
+  fi
+  ver="$(sed -n 's/^const release = "\(.*\)"/\1/p' "$here/src/updates.go")"
+  if [ "$(manifest_field "$tmp/release.manifest" version)" != "$ver" ]; then
+    rm -rf "$tmp"; echo "версия сборки не совпадает с исходниками ($ver): повторите git pull" >&2; return 1
+  fi
+  install -m 0755 "$tmp/vpnpanel" "$here/vpnpanel"
+  rm -rf "$tmp"
 }
