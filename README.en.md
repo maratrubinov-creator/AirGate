@@ -150,6 +150,7 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 | --- | --- |
 | Panel address | `sudo -u vpnpanel vpnpanel info` |
 | Reset a forgotten password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
+| Settings copies | the panel saves one daily and keeps a week; download: Settings → System |
 | Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |
 
