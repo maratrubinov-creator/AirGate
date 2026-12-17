@@ -185,7 +185,7 @@ sudo bash ~/vpnpanel/telegram.sh off        # выключить
 | `src/` | Панель на Go без внешних библиотек: `web.go` (вход и защита), `pages.go` (что показывается), `actions*.go` (кнопки по вкладкам) |
 | `site/`, `ready/`, `sites.sh` | Сайт для маскировки и три готовых сайта для трёх доменов |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Установка и обслуживание |
-| `vpnpanel` | Готовая сборка для amd64 |
+| `release.pub`, `tools/sign.sh` | Открытый ключ подписи выпусков и скрипт подписи |
 | `CHANGELOG.md` | История версий ([English](CHANGELOG.en.md)); из неё же собираются выпуски на вкладке *Releases* |
 
 Тесты:
@@ -194,6 +194,6 @@ sudo bash ~/vpnpanel/telegram.sh off        # выключить
 cd src && go test ./...
 ```
 
-Готовый файл `vpnpanel` собирает GitHub (`.github/workflows/build.yml`): изменения отправляются в ветку `release/версия`, после тестов туда добавляется сборка, затем ветка переносится в `main`.
+Готовый файл `vpnpanel` собирает GitHub (`.github/workflows/build.yml`) и подписывает владелец: он лежит не в `main`, а в ветке `builds` вместе с подписью. Установщик и кнопка «Обновить панель» проверяют подпись открытым ключом `release.pub`, чужая или изменённая сборка отклоняется.
 
 Настройки хранятся в JSON-файле. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, nginx и certbot из Ubuntu.

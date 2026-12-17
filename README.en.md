@@ -188,7 +188,7 @@ server are done by a separate helper that accepts only these commands and valida
 | `src/` | The panel, Go without external libraries: `web.go` (sign-in and protection), `pages.go` (what is shown), `actions*.go` (buttons by tab) |
 | `site/`, `ready/`, `sites.sh` | The camouflage site and three ready-made sites for the three domains |
 | `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation and maintenance |
-| `vpnpanel` | Prebuilt amd64 binary |
+| `release.pub`, `tools/sign.sh` | Public key for release signatures and the signing script |
 | `CHANGELOG.en.md` | Version history; the *Releases* tab is built from it |
 
 Tests:
@@ -197,6 +197,6 @@ Tests:
 cd src && go test ./...
 ```
 
-GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`): changes go to a `release/version` branch, the build is added there after the tests, then the branch is moved to `main`.
+GitHub builds the `vpnpanel` binary (`.github/workflows/build.yml`) and the owner signs it: it lives in the `builds` branch with its signature, not in `main`. The installer and the "Update panel" button verify the signature with the public key `release.pub`, so a foreign or altered build is rejected.
 
 Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, nginx and certbot from Ubuntu.
