@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.81
+- A user can get a last day of access and a monthly traffic quota. The panel switches the user off when a limit is passed and back on when it holds again (a new month, a new date). Users switched off by hand are left alone.
+- If the server has no swap, Settings → System can create it (1, 2 or 4 GB). The button needs the helper updated: run the panel update.
 ## 0.80
 - Sign-in is locked per address: five wrong passwords close it for that address only. A flood from everywhere makes strangers wait a minute.
 - The panel saves a copy of the settings daily and keeps seven; the newest can be downloaded in Settings → System.

@@ -47,6 +47,7 @@ func toggleUser(p *post) error {
 			if d.Devices[i].ID == p.id {
 				v := p.field("on")
 				d.Devices[i].Disabled = v == "0" || v == "" && !d.Devices[i].Disabled
+				d.Devices[i].Cut = ""
 			}
 		}
 	})

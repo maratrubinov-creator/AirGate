@@ -235,6 +235,22 @@ do_panel() {
   rm -rf "$SRC"
 }
 
+# Файл подкачки: создаётся только если подкачки нет и хватает места.
+do_swap() {
+  local gb="${1:-}" free
+  [[ "$gb" =~ ^(1|2|4)$ ]] || { echo "размер подкачки: 1, 2 или 4 ГБ" >&2; return 2; }
+  if [ -n "$(swapon --show --noheadings 2>/dev/null)" ]; then echo "подкачка уже есть"; return 0; fi
+  if [ -e /swapfile ]; then echo "/swapfile уже существует, не трогаю" >&2; return 1; fi
+  free="$(df -BG --output=avail / | tail -n 1 | tr -dc 0-9)"
+  [ "${free:-0}" -ge $((gb + 2)) ] || { echo "мало места на диске: нужно ${gb} ГБ и запас 2 ГБ" >&2; return 1; }
+  fallocate -l "${gb}G" /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=$((gb * 1024)) status=none
+  chmod 0600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -qs '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+  echo "подкачка ${gb} ГБ включена"
+}
+
 do_restart() {
   local u failed=0
   for u in vpnpanel-xray vpnpanel-hy2 vpnpanel-awg vpnpanel-telemt nginx vpnpanel; do
@@ -251,6 +267,7 @@ do_restart() {
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     check | key | modules | system | panel | restart) "do_$1" ;;
+    swap) do_swap "${2:-}" ;;
     *) echo "использование: maintain.sh check|key|modules|system|panel|restart" >&2; exit 2 ;;
   esac
   exit
