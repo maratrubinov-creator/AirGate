@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.90
+- AmneziaWG: the connection is now named "subdomain_user name" (for example bkcor_phone), so the app shows which server it belongs to. Both the vpn:// key and the .conf file use it.
 ## 0.89
 - User page: buttons sit beside each QR code, the two AmneziaWG QR codes are side by side.
 ## 0.88

@@ -116,7 +116,7 @@ func TestAWGKeyAndName(t *testing.T) {
 		} `json:"containers"`
 		Description string `json:"description"`
 	}
-	if err := json.Unmarshal(body, &env); err != nil || len(env.Containers) != 1 || env.Containers[0].Container != "amnezia-awg" || env.Description != "Анна phone" {
+	if err := json.Unmarshal(body, &env); err != nil || len(env.Containers) != 1 || env.Containers[0].Container != "amnezia-awg" || env.Description != "vpn_Анна phone" {
 		t.Fatalf("%v %+v", err, env)
 	}
 	if _, ok := env.Containers[0].AWG["last_config"]; !ok {
@@ -125,7 +125,7 @@ func TestAWGKeyAndName(t *testing.T) {
 	if strings.Contains(string(body), "$PRIMARY_DNS") == false {
 		t.Fatal("the DNS placeholders are expected in the config text")
 	}
-	if got := awgFileName(x); !strings.Contains(got, `filename="phone.conf"`) || !strings.Contains(got, "UTF-8''") {
+	if got := awgFileName(d, x); !strings.Contains(got, `filename="vpn_phone.conf"`) || !strings.Contains(got, "UTF-8''") {
 		t.Fatal(got)
 	}
 }
