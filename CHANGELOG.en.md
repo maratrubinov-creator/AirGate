@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.83
+- Fixed a bug of 0.78: the version check did not see the new panel version ("—") and the panel update button got no files. If you run 0.78–0.82, update on the server: `git pull && sudo bash update.sh`.
 ## 0.82
 - A page for the user: the subscription link with `?page` opens a page with a QR code, the link, a short guide, the expiry and the quota. It can be sent to a person instead of the bare subscription. Apps still get the plain subscription.
 ## 0.81

@@ -146,14 +146,18 @@ packages() { echo nginx; echo certbot; }
 
 repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | awk 'NR==1'; }
 
+# fetch_panel light: только журнал изменений (для проверки версий), без файлов и
+# без огромной сборки; без слова light скачивается всё, как нужно для обновления.
 fetch_panel() {
+  local opts=()
   [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
   command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
   echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
   rm -rf "$SRC"
-  # Без файлов: журнал изменений подтянется сам, огромная сборка не качается.
-  GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20" \
-    git clone -q --depth 1 --filter=blob:none --no-checkout --branch main "$REPO" "$SRC"
+  if [ "${1:-}" = light ]; then opts=(--filter=blob:none --no-checkout); fi
+  # Задаётся на всё время работы: докачка журнала тоже идёт по ключу.
+  export GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20"
+  git clone -q --depth 1 "${opts[@]}" --branch main "$REPO" "$SRC"
 }
 
 publish() { # файл имя: кладёт файл туда, где его читает панель
@@ -174,7 +178,7 @@ do_check() {
   done
   (v=-
     if [ -f "$KEYDIR/key" ]; then
-      if timeout 90 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel && repo_release" >"$w/p" 2>/dev/null; then
+      if timeout 90 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
         v="$(cat "$w/p")"
       else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
       rm -rf "$SRC"
