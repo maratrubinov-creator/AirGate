@@ -43,6 +43,7 @@ type view struct {
 	Certs                                   []certView
 	AWGReady                                bool
 	AWGConf                                 string
+	AWGKey                                  string // vpn:// key for AmneziaVPN
 	AWGQR                                   template.HTML
 	Users                                   map[string]userView
 	Online                                  int
@@ -270,7 +271,7 @@ func (s *server) awgFile(w http.ResponseWriter, id string) {
 	for _, x := range s.data.Devices {
 		if x.ID == id && x.Num != 0 && s.data.AWG != nil && x.Allows("awg") {
 			h.Set("Content-Type", "application/octet-stream")
-			h.Set("Content-Disposition", `attachment; filename="awg-`+x.ID+`.conf"`)
+			h.Set("Content-Disposition", awgFileName(x))
 			io.WriteString(w, awgClientConfig(s.data, x))
 			return
 		}
@@ -308,6 +309,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 			if a := s.data.AWG; a != nil && awgReady() && s.data.Offers(x, "awg") && x.Num != 0 {
 				v.AWGConf = awgClientConfig(s.data, x)
 				v.AWGQR = qr(v.AWGConf)
+				v.AWGKey = awgVPNKey(s.data, x)
 			}
 			s.show(w, r, v)
 			return
