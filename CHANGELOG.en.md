@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.85
+- The settings copies block in Settings → System is one card now: the checkbox, the number of copies on one line, the buttons Save, Make now and Download latest side by side, deletion on its own line.
 ## 0.84
 - Settings copies are configurable: turn the daily copy on or off, choose how many to keep (3, 7, 14, 30), make one at once and delete all copies from the server (Settings → System).
 ## 0.83
