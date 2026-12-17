@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.80
+- Sign-in is locked per address: five wrong passwords close it for that address only. A flood from everywhere makes strangers wait a minute.
+- The panel saves a copy of the settings daily and keeps seven; the newest can be downloaded in Settings → System.
 ## 0.79
 - Hysteria from a file next to the script is checked against its sum and downloaded again on a mismatch.
 - The file of known browsers is guarded against simultaneous writes: two sign-ins at once no longer lose a mark.

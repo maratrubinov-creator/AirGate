@@ -467,7 +467,8 @@ body.app{display:flex}
 {{else}}
 <div class="two"><div>
 <h2 class="first">Резервная копия</h2>
-<form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
+<form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи. Раз в сутки панель сама делает копию и хранит неделю.</div><button>Скачать настройки</button></form>
+{{if .Backups}}<form class="card stack" method="post" action="{{.Base}}exportlast"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Копий на сервере: {{.Backups}}.</div><button>Скачать последнюю копию</button></form>{{end}}
 </div><div>
 <h2>Часовой пояс</h2>
 <form class="card stack" method="post" action="{{.Base}}timezone"><input type="hidden" name="csrf" value="{{.CSRF}}">

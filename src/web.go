@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"html/template"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -60,8 +61,9 @@ type server struct {
 	dir      string
 	data     *Data
 	sessions map[string]session
-	fails    int
-	blocked  time.Time
+	fails    int       // wrong passwords from everywhere, the backstop
+	blocked  time.Time // the backstop is closed until then
+	guesses  map[string]guess
 	mon      *monitor
 	problems []string // what the last look at the sites found
 	traffic  *meter
@@ -269,16 +271,90 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.press(w, r, sess, path)
 }
 
-// wrongPassword counts a bad guess; five of them close the door for a minute.
-func (s *server) wrongPassword() {
-	if s.fails++; s.fails >= 5 {
-		s.blocked, s.fails = time.Now().Add(time.Minute), 0
+// guess is what one address has got wrong lately.
+type guess struct {
+	fails int
+	until time.Time
+}
+
+const (
+	ipFails   = 5  // wrong passwords of one address before it waits a minute
+	allFails  = 40 // wrong passwords from anywhere before every stranger waits
+	lockSpan  = time.Minute
+	guessKeep = 1024 // addresses remembered
+)
+
+// clientIP is the address of the visitor. Nginx sits in front of the panel and
+// replaces X-Forwarded-For with the real address, so the header is believed only
+// when the request comes from the same machine.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		if f := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); f != "" {
+			if i := strings.LastIndex(f, ","); i >= 0 {
+				f = strings.TrimSpace(f[i+1:])
+			}
+			if net.ParseIP(f) != nil {
+				return f
+			}
+		}
+	}
+	return host
+}
+
+// locked tells whether strangers from this address must wait.
+func (s *server) locked(ip string) bool {
+	now := time.Now()
+	return now.Before(s.blocked) || now.Before(s.guesses[ip].until)
+}
+
+func (s *server) lockIP(ip string) {
+	if s.guesses == nil {
+		s.guesses = map[string]guess{}
+	}
+	s.guesses[ip] = guess{until: time.Now().Add(lockSpan)}
+}
+
+func (s *server) unlockAll() {
+	s.guesses, s.blocked, s.fails = nil, time.Time{}, 0
+}
+
+// wrongPassword counts a bad guess: five from one address close the door for
+// that address for a minute, and many from everywhere close it for strangers.
+func (s *server) wrongPassword(ip string) {
+	now := time.Now()
+	if s.guesses == nil {
+		s.guesses = map[string]guess{}
+	}
+	if len(s.guesses) >= guessKeep {
+		for k, g := range s.guesses {
+			if now.After(g.until) {
+				delete(s.guesses, k)
+			}
+		}
+		if len(s.guesses) >= guessKeep { // all busy: the backstop holds
+			s.guesses = map[string]guess{}
+		}
+	}
+	g := s.guesses[ip]
+	if now.After(g.until) && !g.until.IsZero() {
+		g = guess{}
+	}
+	if g.fails++; g.fails >= ipFails {
+		g = guess{until: now.Add(lockSpan)}
+	}
+	s.guesses[ip] = g
+	if s.fails++; s.fails >= allFails {
+		s.blocked, s.fails = now.Add(lockSpan), 0
 	}
 }
 
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	known := s.knownBrowser(r)
-	if known == "" && time.Now().Before(s.blocked) {
+	if known == "" && s.locked(clientIP(r)) {
 		s.show(w, r, view{Login: true, Error: "Слишком много попыток. Подождите минуту."})
 		return
 	}
@@ -286,12 +362,12 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		if known != "" {
 			s.badFrom(known)
 		} else {
-			s.wrongPassword()
+			s.wrongPassword(clientIP(r))
 		}
 		s.show(w, r, view{Login: true, Error: "Неверный пароль"})
 		return
 	}
-	s.fails = 0
+	delete(s.guesses, clientIP(r))
 	id := randHex(32)
 	s.sessions[sid(id)] = session{randHex(32), time.Now().Add(sessionLife)}
 	s.keepSessions()

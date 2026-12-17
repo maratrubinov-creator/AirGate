@@ -5,7 +5,6 @@ package main
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 )
 
 func maintenance(p *post) error {
@@ -43,7 +42,7 @@ func changePassword(p *post) error {
 		s.main(p.w, p.r, p.sess, "settings", why)
 		return nil
 	}
-	if s.knownBrowser(p.r) == "" && time.Now().Before(s.blocked) {
+	if s.knownBrowser(p.r) == "" && s.locked(clientIP(p.r)) {
 		return refuse("Слишком много попыток. Подождите минуту.")
 	}
 	password := p.field("new")
@@ -52,7 +51,7 @@ func changePassword(p *post) error {
 		if known := s.knownBrowser(p.r); known != "" {
 			s.badFrom(known)
 		} else {
-			s.wrongPassword()
+			s.wrongPassword(clientIP(p.r))
 		}
 		return refuse("Текущий пароль неверный")
 	case len([]rune(password)) < 10 || len(password) > 200:
@@ -60,7 +59,7 @@ func changePassword(p *post) error {
 	case password != p.field("again"):
 		return refuse("Новые пароли не совпадают")
 	}
-	s.fails = 0
+	delete(s.guesses, clientIP(p.r))
 	next := *s.data
 	next.SetPassword(password)
 	if err := save(s.dir, &next); err != nil {

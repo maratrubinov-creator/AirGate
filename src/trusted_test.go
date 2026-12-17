@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -41,7 +43,7 @@ func TestKnownBrowserSignsInDuringALock(t *testing.T) {
 	for range 5 {
 		login("wrong", nil)
 	}
-	if time.Now().After(s.blocked) {
+	if !s.locked("192.0.2.1") {
 		t.Fatal("five guesses must lock")
 	}
 	if cookie(login("right-password", nil), "s") != nil {
@@ -53,7 +55,7 @@ func TestKnownBrowserSignsInDuringALock(t *testing.T) {
 	if cookie(login("right-password", mark), "s") == nil {
 		t.Fatal("the known browser is locked out")
 	}
-	s.blocked = time.Now().Add(time.Minute)
+	s.lockIP("192.0.2.1")
 	for range trustFails {
 		login("wrong", mark)
 	}
@@ -61,10 +63,10 @@ func TestKnownBrowserSignsInDuringALock(t *testing.T) {
 		t.Fatal("a mark that guesses must be forgotten")
 	}
 	// A new password forgets every browser.
-	s.blocked = time.Time{}
+	s.unlockAll()
 	mark = cookie(login("right-password", nil), "d")
 	s.data.SetPassword("another-password")
-	s.blocked = time.Now().Add(time.Minute)
+	s.lockIP("192.0.2.1")
 	if cookie(login("another-password", mark), "s") != nil {
 		t.Fatal("the mark outlived the password")
 	}
@@ -84,5 +86,64 @@ func TestTrustedParallel(t *testing.T) {
 	wg.Wait()
 	if n := len(s.trusted().Browsers); n != 8 {
 		t.Fatalf("remembered %d browsers of 8", n)
+	}
+}
+
+func TestLockIsPerAddress(t *testing.T) {
+	s := &server{dir: t.TempDir(), data: NewData("vpn.example.com", "pw"), sessions: map[string]session{}}
+	for range ipFails {
+		s.wrongPassword("198.51.100.7")
+	}
+	if !s.locked("198.51.100.7") {
+		t.Fatal("five guesses must lock their address")
+	}
+	if s.locked("198.51.100.8") {
+		t.Fatal("another address must not wait")
+	}
+	for i := range allFails {
+		s.wrongPassword("203.0.113." + string(rune('a'+i%20)))
+	}
+	if !s.locked("198.51.100.8") {
+		t.Fatal("a flood from everywhere must close the door for strangers")
+	}
+}
+
+func TestClientAddress(t *testing.T) {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "127.0.0.1:5000"
+	r.Header.Set("X-Forwarded-For", "198.51.100.9")
+	if got := clientIP(r); got != "198.51.100.9" {
+		t.Fatalf("behind nginx got %q", got)
+	}
+	r.RemoteAddr = "203.0.113.5:5000"
+	if got := clientIP(r); got != "203.0.113.5" {
+		t.Fatalf("a header from outside must be ignored, got %q", got)
+	}
+}
+
+func TestBackupsAreKeptAWeek(t *testing.T) {
+	s := &server{dir: t.TempDir(), data: NewData("vpn.example.com", "pw"), sessions: map[string]session{}}
+	if !s.backupDue(time.Now()) {
+		t.Fatal("no copy yet, one is due")
+	}
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for i := range 10 {
+		if err := s.backupNow(now.AddDate(0, 0, i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(s.backupFiles()); n != backupKeep {
+		t.Fatalf("%d copies kept, want %d", n, backupKeep)
+	}
+	last := now.AddDate(0, 0, 9)
+	if s.backupDue(last.Add(time.Hour)) || !s.backupDue(last.Add(25*time.Hour)) {
+		t.Fatal("a copy is due after a day, not before")
+	}
+	if s.backupInfo() == "" {
+		t.Fatal("the page must say what is kept")
+	}
+	fi, _ := os.Stat(filepath.Join(s.backupDir(), s.backupFiles()[0]))
+	if fi.Mode().Perm() != 0o600 {
+		t.Fatalf("copy mode %v", fi.Mode().Perm())
 	}
 }

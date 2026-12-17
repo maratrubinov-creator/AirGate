@@ -128,6 +128,7 @@ func main() {
 			go s.watchAWG()
 			go s.watchOnline()
 			go s.watchHealth()
+			go s.watchBackups()
 			addr := "127.0.0.1:2096"
 			hs := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 5 * time.Second,
 				ReadTimeout: 2 * time.Minute, WriteTimeout: 3 * time.Minute}

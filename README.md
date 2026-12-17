@@ -147,6 +147,7 @@ sudo bash ~/vpnpanel/telegram.sh off        # выключить
 | --- | --- |
 | Адрес панели | `sudo -u vpnpanel vpnpanel info` |
 | Сброс забытого пароля | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
+| Копии настроек | панель сама делает копию раз в сутки и хранит неделю; скачать: «Настройки» → «Система» |
 | Перенос на новый сервер | `sudo bash install.sh vpnpanel-backup.json` |
 | Удалить всё: панель, все компоненты, настройки и копии | `sudo airgate-uninstall` |
 
