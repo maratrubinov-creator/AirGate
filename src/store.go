@@ -28,6 +28,11 @@ type Device struct {
 	Num      int    `json:"num,omitempty"` // address in the AmneziaWG tunnel
 	// Protocols switched off for this user only.
 	Off []string `json:"off_protocols,omitempty"`
+	// Limits: the last day of access (YYYY-MM-DD) and the traffic of a month in GiB.
+	Expires string `json:"expires,omitempty"`
+	QuotaGB int    `json:"quota_gb,omitempty"`
+	// Cut is why the panel switched the user off itself: "expired" or "quota".
+	Cut string `json:"cut,omitempty"`
 }
 
 // Protocols that can be switched per user. Both Telegram proxies use one secret,

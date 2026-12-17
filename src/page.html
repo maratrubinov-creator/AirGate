@@ -242,6 +242,9 @@ body.app{display:flex}
 <div class="card stat small"><b>{{len .Clients}}</b><span>устройства, получавшие подписку</span></div>
 {{with index .Use .Device.ID}}<div class="card stat small wide"><b>{{.Month}}</b><span>за месяц · отдано {{.MonthUp}}, получено {{.MonthDown}} · всего {{.All}} · активность: {{.Seen}}</span></div>{{end}}
 </div>
+<form class="card stack" method="post" action="{{.Base}}limits"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
+<div class="inline wrap"><label>Доступ до <input type="date" name="expires" value="{{.Device.Expires}}"></label><label>Квота в месяц, ГБ <input type="number" name="quota" min="0" max="100000" value="{{if .Device.QuotaGB}}{{.Device.QuotaGB}}{{end}}" placeholder="без лимита"></label><button>Сохранить</button></div>
+<div class="muted">{{if eq .Device.Cut "expired"}}Отключён: срок вышел.{{else if eq .Device.Cut "quota"}}Отключён: квота месяца исчерпана, включится в новом месяце.{{else}}Пока пользователь не вышел за лимиты, он работает. Пусто значит без ограничения.{{end}}</div></form>
 </div>
 <div class="p-conn">
 <h2>Подключение</h2>
@@ -470,7 +473,9 @@ body.app{display:flex}
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи. Раз в сутки панель сама делает копию и хранит неделю.</div><button>Скачать настройки</button></form>
 {{if .Backups}}<form class="card stack" method="post" action="{{.Base}}exportlast"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Копий на сервере: {{.Backups}}.</div><button>Скачать последнюю копию</button></form>{{end}}
 </div><div>
-<h2>Часовой пояс</h2>
+{{if .NoSwap}}<h2 class="first">Подкачка</h2>
+<form class="card stack" method="post" action="{{.Base}}swap"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Подкачки нет: при нехватке памяти службы могут быть остановлены. Файл создаётся на диске. Результат покажет карточка «Подкачка» на странице «Сервер».</div><div class="inline wrap"><select name="gb" aria-label="Размер подкачки"><option value="1">1 ГБ</option><option value="2" selected>2 ГБ</option><option value="4">4 ГБ</option></select><label class="check"><input type="checkbox" name="sure" value="yes" required> Создать</label><button>Включить подкачку</button></div></form>
+<h2>Часовой пояс</h2>{{else}}<h2 class="first">Часовой пояс</h2>{{end}}
 <form class="card stack" method="post" action="{{.Base}}timezone"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="inline wrap"><select name="zone" aria-label="Часовой пояс">{{range .Zones}}<option value="{{.ID}}"{{if .On}} selected{{end}}>{{.Title}}</option>{{end}}</select><button>Сохранить</button></div>
 <div class="muted">Сейчас в панели {{.Clock}}. Меняется только то, как панель показывает время: сервер и VPN не затрагиваются.</div></form>

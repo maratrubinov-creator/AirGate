@@ -35,6 +35,7 @@ func (s *server) switchChange(path string, r *http.Request) (change func(*Data),
 			for i := range d.Devices {
 				if d.Devices[i].ID == id {
 					d.Devices[i].Disabled = !on
+					d.Devices[i].Cut = ""
 				}
 			}
 		}, false

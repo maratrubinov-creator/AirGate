@@ -41,6 +41,8 @@ var actions = map[string]action{
 	"newlink":   {"users", newLink},
 	"userproto": {"users", userProtocol},
 	"forget":    {"users", forgetClient},
+	"limits":    {"users", setLimits},
+	"swap":      {"settings", makeSwap},
 
 	"protocol":    {"protocols", switchProtocol},
 	"hyinstall":   {"protocols", installHysteria},

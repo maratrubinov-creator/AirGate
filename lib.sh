@@ -816,6 +816,10 @@ case "$cmd" in
     if [[ "$a" =~ ^(check|key|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/maintain.sh "$a")
     fi ;;
+  swap)
+    if [[ "$a" =~ ^(1|2|4)$ ]] && [ -z "$b" ]; then
+      run=(bash /usr/local/lib/vpnpanel/maintain.sh swap "$a")
+    fi ;;
   telegram)
     if [ "$a" = off ] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/telegram.sh off)

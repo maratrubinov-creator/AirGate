@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 )
 
@@ -89,4 +90,16 @@ func logout(p *post) error {
 		p.s.keepSessions()
 	}
 	return nil
+}
+
+// makeSwap asks the helper for a swap file of 1, 2 or 4 GiB.
+func makeSwap(p *post) error {
+	gb := p.field("gb")
+	if !p.confirmed() || gb != "1" && gb != "2" && gb != "4" {
+		return nil
+	}
+	if _, _, _, total := memory("/proc"); total > 0 {
+		return errors.New("подкачка уже есть")
+	}
+	return request(p.s.dir, "swap", gb)
 }
