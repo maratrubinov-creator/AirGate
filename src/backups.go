@@ -85,9 +85,9 @@ func (s *server) watchBackups() {
 	for {
 		time.Sleep(time.Minute)
 		s.mu.Lock()
-		off := s.data.BackupOff
+		on := s.data.BackupOn
 		s.mu.Unlock()
-		if now := time.Now(); !off && s.backupDue(now) {
+		if now := time.Now(); on && s.backupDue(now) {
 			if err := s.backupNow(now); err != nil {
 				log.Printf("backup: %v", err)
 			}
@@ -136,7 +136,7 @@ func setBackups(p *post) error {
 		return errors.New("число копий: 3, 7, 14 или 30")
 	}
 	on := p.field("on") == "yes"
-	if err := p.s.apply(func(d *Data) { d.BackupOff, d.BackupKeep = !on, keep }); err != nil {
+	if err := p.s.apply(func(d *Data) { d.BackupOn, d.BackupKeep = on, keep }); err != nil {
 		return err
 	}
 	names := p.s.backupFiles()

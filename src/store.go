@@ -79,7 +79,7 @@ type Data struct {
 	TgIP        string   `json:"telegram_ip,omitempty"`
 	Off         []string `json:"off_protocols,omitempty"`
 	Paused      bool     `json:"paused,omitempty"`      // the whole VPN is switched off in the settings
-	BackupOff   bool     `json:"backup_off,omitempty"`  // no daily copies of the settings
+	BackupOn    bool     `json:"backup_on,omitempty"`   // daily copies of the settings, off by default
 	BackupKeep  int      `json:"backup_keep,omitempty"` // how many copies to keep, 0: seven
 	TimeZone    string   `json:"time_zone,omitempty"`   // of the dates in the panel, empty: as on the server
 	// Protocol settings; the zero value of each is the default.

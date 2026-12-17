@@ -72,6 +72,9 @@ if [ "$WITH_TG" = yes ] && [ -t 0 ]; then
   echo "$(t "Домен прокси должен указывать на этот же сервер. Enter: не ставить прокси." "The proxy domain must point to this server. Enter: do not install the proxy.")"
   ask_domain WEB "$(t "Домен web-прокси Telegram" "Domain of the Telegram web proxy")" "$RESOLVED" optional "$DOMAIN"
 fi
+if [ -z "$BACKUP" ]; then
+  ask_yes WITH_BACKUP "$(t "Раз в сутки копировать настройки на сервере (в копиях секретные ключи)" "Copy the settings on the server daily (the copies hold secret keys)")" no
+fi
 
 trap 'echo; echo "$(t "Установка прервана. Пришлите вывод выше. Очистка" "Installation stopped. Send the output above. Clean up with"): sudo airgate-uninstall"' ERR
 INIT=""
@@ -113,6 +116,7 @@ if [ -n "$BACKUP" ]; then
   fi
 else
   INIT="$(panel init "$DOMAIN")" # показывается в самом конце, на чистом экране
+  if [ "${WITH_BACKUP:-no}" = yes ]; then panel backups on; fi
 fi
 PANEL_PATH="$(panel info | sed -E 's#.*https://[^/]+/([0-9a-f]+)/.*#\1#')"
 

@@ -166,13 +166,13 @@ func TestBackupSettings(t *testing.T) {
 	if err := press("keep=3"); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(s.backupFiles()); n != 3 || !s.data.BackupOff || s.data.BackupKeep != 3 {
-		t.Fatalf("%d copies, off=%v keep=%d", n, s.data.BackupOff, s.data.BackupKeep)
+	if n := len(s.backupFiles()); n != 3 || s.data.BackupOn || s.data.BackupKeep != 3 {
+		t.Fatalf("%d copies, on=%v keep=%d", n, s.data.BackupOn, s.data.BackupKeep)
 	}
 	if press("keep=5") == nil {
 		t.Fatal("only listed numbers are allowed")
 	}
-	if err := press("on=yes&keep=14"); err != nil || s.data.BackupOff || s.data.backupKeep() != 14 {
+	if err := press("on=yes&keep=14"); err != nil || !s.data.BackupOn || s.data.backupKeep() != 14 {
 		t.Fatal("copies must come back on")
 	}
 	r := httptest.NewRequest("POST", "/", strings.NewReader("sure=yes"))

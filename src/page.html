@@ -473,7 +473,7 @@ body.app{display:flex}
 <form class="card stack" method="post" action="{{.Base}}export"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">В файле лежат секретные ключи.</div><button>Скачать настройки</button></form>
 <div class="card stack"><b>Автоматические копии</b>
 <form class="stack" method="post" action="{{.Base}}backupset"><input type="hidden" name="csrf" value="{{.CSRF}}"><div class="muted">Лежат на сервере рядом с настройками, в них те же секреты.{{if .Backups}} Сейчас: {{.Backups}}.{{else}} Пока копий нет.{{end}}</div>
-<label class="check"><input type="checkbox" name="on" value="yes"{{if not .BackupOff}} checked{{end}}> Делать копию раз в сутки</label>
+<label class="check"><input type="checkbox" name="on" value="yes"{{if .BackupOn}} checked{{end}}> Делать копию раз в сутки</label>
 <label class="inline">Хранить <select name="keep">{{range .BackupKeeps}}<option value="{{.}}"{{if eq . $.BackupKeep}} selected{{end}}>{{.}}</option>{{end}}</select> шт.</label>
 <div class="inline wrap"><button>Сохранить</button><button formaction="{{.Base}}backupnow" formnovalidate>Сделать сейчас</button>{{if .Backups}}<button formaction="{{.Base}}exportlast" formnovalidate>Скачать последнюю</button>{{end}}</div></form>
 {{if .Backups}}<form class="inline wrap" method="post" action="{{.Base}}backupdel"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" name="sure" value="yes" required> Удалить все копии на сервере</label><button>Удалить</button></form>{{end}}</div>
