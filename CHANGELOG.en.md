@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.84
+- Settings copies are configurable: turn the daily copy on or off, choose how many to keep (3, 7, 14, 30), make one at once and delete all copies from the server (Settings → System).
 ## 0.83
 - Fixed a bug of 0.78: the version check did not see the new panel version ("—") and the panel update button got no files. If you run 0.78–0.82, update on the server: `git pull && sudo bash update.sh`.
 ## 0.82

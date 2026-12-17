@@ -147,3 +147,37 @@ func TestBackupsAreKeptAWeek(t *testing.T) {
 		t.Fatalf("copy mode %v", fi.Mode().Perm())
 	}
 }
+
+func TestBackupSettings(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(dir+"/xray", []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	t.Setenv("XRAY_BIN", dir+"/xray")
+	certDir = dir
+	s := &server{dir: dir, data: NewData("vpn.example.com", "pw"), sessions: map[string]session{}}
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for i := range 6 {
+		s.backupNow(now.AddDate(0, 0, i))
+	}
+	press := func(form string) error {
+		r := httptest.NewRequest("POST", "/", strings.NewReader(form))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return setBackups(&post{s: s, w: httptest.NewRecorder(), r: r})
+	}
+	if err := press("keep=3"); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(s.backupFiles()); n != 3 || !s.data.BackupOff || s.data.BackupKeep != 3 {
+		t.Fatalf("%d copies, off=%v keep=%d", n, s.data.BackupOff, s.data.BackupKeep)
+	}
+	if press("keep=5") == nil {
+		t.Fatal("only listed numbers are allowed")
+	}
+	if err := press("on=yes&keep=14"); err != nil || s.data.BackupOff || s.data.backupKeep() != 14 {
+		t.Fatal("copies must come back on")
+	}
+	r := httptest.NewRequest("POST", "/", strings.NewReader("sure=yes"))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if err := deleteBackups(&post{s: s, w: httptest.NewRecorder(), r: r}); err != nil || len(s.backupFiles()) != 0 {
+		t.Fatal("the copies must be gone")
+	}
+}

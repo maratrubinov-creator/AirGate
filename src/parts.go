@@ -25,7 +25,7 @@ func partOfAction(action string, r *http.Request) string {
 		return "services"
 	case action == "expert" || action == "password":
 		return action
-	case action == "timezone" || action == "swap" || action == "export" || action == "exportlast":
+	case action == "timezone" || action == "swap" || action == "export" || action == "exportlast" || action == "backupset" || action == "backupnow" || action == "backupdel":
 		return "system"
 	case action == "maintain":
 		return "updates"

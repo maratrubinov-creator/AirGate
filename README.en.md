@@ -153,7 +153,7 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 | User limits | on the user page: the last day of access and a monthly traffic quota; the panel switches the user off and back on |
 | User page | the subscription link with `?page`: QR code, link, a short guide, expiry and quota; no scripts |
 | Swap | if there is none, Settings → System creates a 1, 2 or 4 GB swap file |
-| Settings copies | the panel saves one daily and keeps a week; download: Settings → System |
+| Settings copies | the panel saves one daily (can be turned off, keeps 3–30); download: Settings → System |
 | Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |
 
