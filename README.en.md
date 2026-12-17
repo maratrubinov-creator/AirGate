@@ -30,7 +30,8 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
 - **Traffic:** per user, this month and total.
 
-| List | User page |
+| List | AmneziaVPN key | for a user with AmneziaWG: a `vpn://` key carrying the user name; the `.conf` file is named after the user too |
+| User page |
 | --- | --- |
 | <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
 

@@ -1,6 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"compress/zlib"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"io"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -80,5 +86,46 @@ func TestSubscriberPage(t *testing.T) {
 	s.ServeHTTP(w, r)
 	if strings.Contains(w.Body.String(), "<html") {
 		t.Fatal("apps must still get the plain subscription")
+	}
+}
+
+func TestAWGKeyAndName(t *testing.T) {
+	d := NewData("vpn.example.com", "pw")
+	d.enableAWG("2.0")
+	x := Device{ID: "u1", Name: "Анна phone", UUID: "00000000-0000-4000-8000-000000000001", Token: "t", Num: 2}
+	key := awgVPNKey(d, x)
+	if !strings.HasPrefix(key, "vpn://") {
+		t.Fatal(key)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(key, "vpn://"))
+	if err != nil || len(raw) < 6 {
+		t.Fatal(err)
+	}
+	zr, err := zlib.NewReader(bytes.NewReader(raw[4:]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(zr)
+	if int(binary.BigEndian.Uint32(raw[:4])) != len(body) {
+		t.Fatal("the length header must be the size of the JSON")
+	}
+	var env struct {
+		Containers []struct {
+			Container string                     `json:"container"`
+			AWG       map[string]json.RawMessage `json:"awg"`
+		} `json:"containers"`
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil || len(env.Containers) != 1 || env.Containers[0].Container != "amnezia-awg" || env.Description != "Анна phone" {
+		t.Fatalf("%v %+v", err, env)
+	}
+	if _, ok := env.Containers[0].AWG["last_config"]; !ok {
+		t.Fatal("last_config is what the application reads")
+	}
+	if strings.Contains(string(body), "$PRIMARY_DNS") == false {
+		t.Fatal("the DNS placeholders are expected in the config text")
+	}
+	if got := awgFileName(x); !strings.Contains(got, `filename="phone.conf"`) || !strings.Contains(got, "UTF-8''") {
+		t.Fatal(got)
 	}
 }

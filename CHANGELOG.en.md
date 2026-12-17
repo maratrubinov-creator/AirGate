@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.87
+- AmneziaWG: a user gets a `vpn://` text key for the AmneziaVPN application. The connection name in it is the user name. The `.conf` file is now named after the user, which is the name the application shows. The key follows descriptions of the format and has not been tried in the application: if it does not fit, use the file or the QR code.
 ## 0.86
 - Daily copies of the settings are off by default now. The installer asks whether to turn them on (default: no). They can be turned on later in Settings → System. If you relied on the old default, turn them on again.
 ## 0.85
