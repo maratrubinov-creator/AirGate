@@ -236,6 +236,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, x := range s.data.Devices {
 			if !x.Disabled && subtle.ConstantTimeCompare([]byte(token), []byte(x.Token)) == 1 {
+				if r.URL.Query().Has("page") {
+					h.Set("Content-Type", "text/html; charset=utf-8")
+					h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'")
+					io.WriteString(w, s.subscriberPage(x, time.Now()))
+					return
+				}
 				s.clients.seen(x.ID, r.Header, time.Now())
 				h.Set("Content-Type", "text/plain; charset=utf-8")
 				io.WriteString(w, subscription(s.data, x))

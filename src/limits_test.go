@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -50,5 +52,33 @@ func TestLimitsSwitchAndRestore(t *testing.T) {
 	}
 	if s.data.Devices[0].Disabled || s.data.Devices[0].Cut != "" || !s.data.Devices[1].Disabled {
 		t.Fatalf("%+v", s.data.Devices)
+	}
+}
+
+func TestSubscriberPage(t *testing.T) {
+	dir := t.TempDir()
+	d := NewData("vpn.example.com", "pw")
+	d.Devices = []Device{{ID: "u1", Name: "Anna", UUID: "00000000-0000-4000-8000-000000000001", Token: "00112233445566778899aabbccddeeff", Expires: "2027-01-31", QuotaGB: 50}}
+	s := &server{dir: dir, data: d, sessions: map[string]session{}, traffic: newTraffic(dir), clients: newRegistry(dir), mon: newMonitor()}
+	page := s.subscriberPage(d.Devices[0], time.Now())
+	for _, want := range []string{"Anna", "2027-01-31", "из 50 ГБ", "/s/00112233445566778899aabbccddeeff"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, "<script") {
+		t.Fatal("the page must run no scripts")
+	}
+	r := httptest.NewRequest("GET", "/s/00112233445566778899aabbccddeeff?page", nil)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/html") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "default-src 'none'") {
+		t.Fatalf("%d %s", w.Code, w.Header().Get("Content-Type"))
+	}
+	r = httptest.NewRequest("GET", "/s/00112233445566778899aabbccddeeff", nil)
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if strings.Contains(w.Body.String(), "<html") {
+		t.Fatal("apps must still get the plain subscription")
 	}
 }
