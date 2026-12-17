@@ -272,7 +272,7 @@ func (s *server) awgFile(w http.ResponseWriter, id string) {
 	for _, x := range s.data.Devices {
 		if x.ID == id && x.Num != 0 && s.data.AWG != nil && x.Allows("awg") {
 			h.Set("Content-Type", "application/octet-stream")
-			h.Set("Content-Disposition", awgFileName(x))
+			h.Set("Content-Disposition", awgFileName(s.data, x))
 			io.WriteString(w, awgClientConfig(s.data, x))
 			return
 		}

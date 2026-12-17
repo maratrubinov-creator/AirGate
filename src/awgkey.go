@@ -69,7 +69,7 @@ func awgVPNKey(d *Data, x Device) string {
 	env, _ := json.Marshal(map[string]any{
 		"containers":       []any{map[string]any{"container": "amnezia-awg", "awg": awg}},
 		"defaultContainer": "amnezia-awg",
-		"description":      x.Name, // the name the application shows
+		"description":      awgLabel(d, x), // the name the application shows
 		"dns1":             strings.TrimSpace(dns[0]),
 		"dns2":             strings.TrimSpace(dns[1]),
 		"hostName":         d.Domain,
@@ -84,12 +84,22 @@ func awgVPNKey(d *Data, x Device) string {
 	return "vpn://" + base64.RawURLEncoding.EncodeToString(z.Bytes())
 }
 
+// awgLabel is the connection name: first label of the domain, an underscore
+// and the user's name (bkcor_phone), so connections of several servers differ.
+func awgLabel(d *Data, x Device) string {
+	sub, _, _ := strings.Cut(d.Domain, ".")
+	if sub == "" {
+		return x.Name
+	}
+	return sub + "_" + x.Name
+}
+
 // awgFileName is the Content-Disposition of the configuration. WireGuard-like
 // applications name the connection after the file, so the user's name is used:
 // plain ASCII for old clients and the real name in filename*.
-func awgFileName(x Device) string {
+func awgFileName(d *Data, x Device) string {
 	var ascii, full strings.Builder
-	for _, r := range x.Name {
+	for _, r := range awgLabel(d, x) {
 		switch {
 		case r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_':
 			ascii.WriteRune(r)
@@ -101,7 +111,13 @@ func awgFileName(x Device) string {
 			full.WriteRune(r)
 		}
 	}
-	a, f := strings.Trim(ascii.String(), "_"), strings.Trim(full.String(), "_")
+	squeeze := func(v string) string {
+		for strings.Contains(v, "__") {
+			v = strings.ReplaceAll(v, "__", "_")
+		}
+		return strings.Trim(v, "_")
+	}
+	a, f := squeeze(ascii.String()), squeeze(full.String())
 	if a == "" {
 		a = "awg-" + x.ID
 	}
