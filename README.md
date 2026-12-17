@@ -106,6 +106,7 @@ cat ~/.ssh/vpnpanel.pub
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
 GIT_SSH_COMMAND="ssh -i ~/.ssh/vpnpanel" git clone git@github.com:maratrubinov-creator/vpnpanel.git
+git -C vpnpanel config core.sshCommand "ssh -i ~/.ssh/vpnpanel -o IdentitiesOnly=yes"
 sudo bash vpnpanel/install.sh
 ```
 

@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.92
+- The installer finds the repository access key (`~/.ssh/vpnpanel`) itself when it fetches the signed build; before, a fresh install stopped at this step. The clone instructions now set the key for the repository.
 ## 0.91
 - Updates are signed: the "Update panel" button and the installer check the release signature and the file checksum, and a foreign or altered build is rejected. The built panel file is no longer kept in the main branch (it lives in the builds branch), so the repository stops growing.
 - On a new server the installer takes the signed build from the builds branch of the same repository.
