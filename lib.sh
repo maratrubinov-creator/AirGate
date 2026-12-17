@@ -588,9 +588,12 @@ install_hysteria_binary() { # папка репозитория
   have="$(unpriv /usr/local/bin/hysteria version 2>/dev/null | awk '$1=="Version:" {print $2}')" || true
   if [ -n "$have" ] && at_least "$have" "$HY2_VERSION"; then return 0; fi
   if [ -f "$1/hysteria-linux-amd64" ]; then
-    echo "$(t "Ставлю Hysteria из файла рядом со скриптом" "Installing Hysteria from the file next to the script")"
-    install -m 0755 "$1/hysteria-linux-amd64" /usr/local/bin/hysteria
-    return 0
+    if echo "$HY2_SHA256  $1/hysteria-linux-amd64" | sha256sum --quiet -c - 2>/dev/null; then
+      echo "$(t "Ставлю Hysteria из файла рядом со скриптом" "Installing Hysteria from the file next to the script")"
+      install -m 0755 "$1/hysteria-linux-amd64" /usr/local/bin/hysteria
+      return 0
+    fi
+    echo "$(t "Файл Hysteria рядом со скриптом не совпал с ожидаемой суммой, скачиваю заново" "The Hysteria file next to the script does not match the expected sum, downloading it again")"
   fi
   local tmp url want
   tmp="$(mktemp -d)"

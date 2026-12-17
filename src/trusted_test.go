@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -66,5 +67,22 @@ func TestKnownBrowserSignsInDuringALock(t *testing.T) {
 	s.blocked = time.Now().Add(time.Minute)
 	if cookie(login("another-password", mark), "s") != nil {
 		t.Fatal("the mark outlived the password")
+	}
+}
+
+func TestTrustedParallel(t *testing.T) {
+	dir := t.TempDir()
+	s := &server{dir: dir, data: NewData("vpn.example.com", "pw"), sessions: map[string]session{}}
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			s.trust(httptest.NewRecorder(), httptest.NewRequest("POST", "/", nil))
+		}()
+	}
+	wg.Wait()
+	if n := len(s.trusted().Browsers); n != 8 {
+		t.Fatalf("remembered %d browsers of 8", n)
 	}
 }
