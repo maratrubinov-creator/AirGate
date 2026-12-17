@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.79
+- Hysteria from a file next to the script is checked against its sum and downloaded again on a mismatch.
+- The file of known browsers is guarded against simultaneous writes: two sign-ins at once no longer lose a mark.
 ## 0.78
 - "Check versions" is faster: the requests run at the same time, each has a time limit, and the panel repository is no longer downloaded whole with the built binary.
 

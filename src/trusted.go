@@ -10,8 +10,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
+
+// trustMu makes reading and rewriting the file one step.
+var trustMu sync.Mutex
 
 const (
 	trustLife  = 365 * 24 * time.Hour
@@ -60,6 +64,8 @@ func (s *server) knownBrowser(r *http.Request) string {
 
 // badFrom counts a wrong password of a known browser.
 func (s *server) badFrom(id string) {
+	trustMu.Lock()
+	defer trustMu.Unlock()
 	f := s.trusted()
 	x := f.Browsers[id]
 	if x.Fails++; x.Fails >= trustFails {
@@ -72,6 +78,8 @@ func (s *server) badFrom(id string) {
 
 // trust remembers the browser that has just given the right password.
 func (s *server) trust(w http.ResponseWriter, r *http.Request) {
+	trustMu.Lock()
+	defer trustMu.Unlock()
 	f := s.trusted()
 	value := ""
 	if c, err := r.Cookie("d"); err == nil {
