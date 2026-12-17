@@ -44,6 +44,7 @@ type view struct {
 	AWGReady                                bool
 	AWGConf                                 string
 	AWGKey                                  string // vpn:// key for AmneziaVPN
+	AWGKeyQR                                template.HTML
 	AWGQR                                   template.HTML
 	Users                                   map[string]userView
 	Online                                  int
@@ -310,6 +311,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 				v.AWGConf = awgClientConfig(s.data, x)
 				v.AWGQR = qr(v.AWGConf)
 				v.AWGKey = awgVPNKey(s.data, x)
+				v.AWGKeyQR = qr(v.AWGKey)
 			}
 			s.show(w, r, v)
 			return
