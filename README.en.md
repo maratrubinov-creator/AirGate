@@ -156,6 +156,7 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 | User page | the subscription link with `?page`: QR code, link, a short guide, expiry and quota; no scripts |
 | Swap | if there is none, Settings → System creates a 1, 2 or 4 GB swap file |
 | Settings copies | one a day, off by default (turn on at install or in Settings → System, keeps 3–30); download: Settings → System |
+| Appearance | Fluent 2 styling: light and dark theme (follows the system setting), high contrast |
 | Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |
 

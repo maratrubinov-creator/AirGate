@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.93
+- Fluent 2 styling: dark theme (follows the system setting), high-contrast mode, reduced-motion support, a pressed state for buttons, a double focus ring.
+- The online, warning and accent colours are darkened to readable contrast (at least 4.5:1).
 ## 0.92
 - The installer finds the repository access key (`~/.ssh/vpnpanel`) itself when it fetches the signed build; before, a fresh install stopped at this step. The clone instructions now set the key for the repository.
 ## 0.91

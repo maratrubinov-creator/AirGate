@@ -27,13 +27,13 @@
 </div>{{end}}<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>{{if .Login}}Панель{{else}}AirGate{{end}}</title>
 {{if not .Login}}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f66e8'/%3E%3Cpath transform='translate(4 4)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' d='M4 21V11a8 8 0 0116 0v10M8.5 12.5h7c2 0 2-3 0-3M8.5 17h5'/%3E%3C/svg%3E">{{end}}
 <style>
-:root{color-scheme:light;--bg:#e3e7ef;--card:#fff;--text:#0a1120;--muted:#404b63;--line:#dde2ec;--outline:#8993aa;--accent:#2f66e8;--on:#fff;--tone:#e8effd;--on-tone:#2f66e8;--soft:#e8effd;--on-soft:#0a1120;--ok:#0f8a5a;--bad:#c9374c;--third:#b26a00;--side:#fff;--high:#eef1f7;--stroke:#cfd5e2;--stroke-low:#6b748c;--hover:#f0f2f7;--shadow:0 0 2px #1720331f,0 2px 4px #17203318;--shadow-high:0 0 8px #1720331f,0 14px 28px #1720333d}
+:root{color-scheme:light dark;--pressed:#e1e6f0;--bg:#e3e7ef;--card:#fff;--text:#0a1120;--muted:#404b63;--line:#dde2ec;--outline:#8993aa;--accent:#2a5bd7;--on:#fff;--tone:#e8effd;--on-tone:#2a5bd7;--soft:#e8effd;--on-soft:#0a1120;--ok:#0a7048;--bad:#c9374c;--third:#9a5b00;--side:#fff;--high:#eef1f7;--stroke:#cfd5e2;--stroke-low:#6b748c;--hover:#f0f2f7;--shadow:0 0 2px #1720331f,0 2px 4px #17203318;--shadow-high:0 0 8px #1720331f,0 14px 28px #1720333d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 main{width:100%;min-width:0;max-width:110rem;margin:0 auto;padding:1.25rem 1rem 3rem}a{color:inherit;text-decoration:none}
 h1{font-size:1.5rem;font-weight:600;margin:0;line-height:1.3}h2{font-size:1rem;font-weight:600;margin:1.5rem .1rem .5rem}
@@ -51,10 +51,10 @@ h1{font-size:1.5rem;font-weight:600;margin:0;line-height:1.3}h2{font-size:1rem;f
 form{margin:0}input,select,button,textarea{font:inherit;color:inherit}
 input[type=text],input[type=password],input[type=number],input[type=file],select,.stack textarea{width:100%;min-height:2.25rem;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.4rem .75rem}
 select option{background:var(--card);color:var(--text)}input,select,textarea{accent-color:var(--accent)}
-input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent)}input[type=checkbox]:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent)}input[type=checkbox]:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--text);outline-offset:1px;box-shadow:0 0 0 4px var(--card)}
 button,.chip{min-height:2.25rem;border:1px solid var(--stroke);background:var(--card);color:var(--text);font-weight:600;border-radius:4px;padding:.3rem .9rem;cursor:pointer;white-space:nowrap}
-button:hover,.chip:hover{background:var(--hover)}button:disabled{cursor:default;color:color-mix(in srgb,var(--text) 35%,transparent);background:var(--hover);border-color:var(--line)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}button.primary:hover{background:color-mix(in srgb,#000 12%,var(--accent))}button.danger{color:var(--bad)}button.danger:hover{background:color-mix(in srgb,var(--bad) 8%,var(--card));border-color:var(--bad)}button.quiet{border:0;background:none;color:var(--muted);min-height:2rem;padding:.3rem .6rem}
+button:hover,.chip:hover{background:var(--hover)}button:active:not(:disabled),.chip:active{background:var(--pressed)}button:disabled{cursor:default;color:color-mix(in srgb,var(--text) 35%,transparent);background:var(--hover);border-color:var(--line)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}button.primary:hover{background:color-mix(in srgb,#000 12%,var(--accent))}button.primary:active:not(:disabled){background:color-mix(in srgb,#000 22%,var(--accent))}button.danger{color:var(--bad)}button.danger:hover{background:color-mix(in srgb,var(--bad) 8%,var(--card));border-color:var(--bad)}button.quiet{border:0;background:none;color:var(--muted);min-height:2rem;padding:.3rem .6rem}
 button.switch{position:relative;flex:none;width:40px;height:20px;min-height:0;padding:0;border:1px solid var(--stroke-low);border-radius:2rem;background:transparent}
 button.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--stroke-low);transition:left .15s}
 button.switch:hover{background:var(--hover)}button.switch[aria-checked=true],button.switch[aria-checked=true]:hover{background:var(--accent);border-color:var(--accent)}button.switch[aria-checked=true]::after{left:22px;background:var(--on)}
@@ -201,6 +201,9 @@ body.app{display:flex}
 #load .marks{margin:.3rem 0 0}#load .mon .big{margin:.15rem 0 0;font-size:1.6rem}#load .legend{margin:.3rem 0 .4rem}#load .facts{margin-top:.5rem}
 #load .table{margin-top:.2rem}
 }
+@media(prefers-color-scheme:dark){:root{--pressed:#454545;--bg:#1f1f1f;--card:#292929;--text:#fff;--muted:#c8c8c8;--line:#3d3d3d;--outline:#8a8a8a;--accent:#6b93f5;--on:#0a1120;--tone:#27324f;--on-tone:#a9c0ff;--soft:#2b3550;--on-soft:#fff;--ok:#3fcf8e;--bad:#ff7a8a;--third:#f0a040;--side:#292929;--high:#333;--stroke:#5c5c5c;--stroke-low:#9a9a9a;--hover:#363636;--shadow:0 0 2px #0006,0 2px 4px #00000080;--shadow-high:0 0 8px #0008,0 14px 28px #000a}.k-tg{color:#4fc3d8}.preview{background:#fff}}
+@media(forced-colors:active){:root{--bg:Canvas;--card:Canvas;--text:CanvasText;--muted:CanvasText;--line:CanvasText;--stroke:ButtonBorder;--stroke-low:ButtonBorder;--accent:Highlight;--on:HighlightText;--soft:Canvas;--on-soft:CanvasText;--hover:Canvas;--pressed:Canvas}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid Highlight}button.switch::after{background:CanvasText}button.switch[aria-checked=true]::after{background:HighlightText}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body{{if not .Login}} class="app"{{end}}><svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="pi-xhttp" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="pi-vision" viewBox="0 0 24 24"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/></symbol><symbol id="pi-tls" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></symbol><symbol id="pi-hy" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="pi-awg" viewBox="0 0 24 24"><path d="M3 20v-6a9 9 0 0118 0v6M8 20v-5a4 4 0 018 0v5"/></symbol><symbol id="pi-tg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></symbol><symbol id="pi-xray" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 9v6M9 12h6"/></symbol><symbol id="pi-nginx" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM7.500 7h.01M7.500 17h.01"/></symbol><symbol id="pi-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M7 13h5"/></symbol></svg>
