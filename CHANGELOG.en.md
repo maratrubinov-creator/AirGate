@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.98
+- The panel animations and transitions no longer depend on the system "reduce motion" setting.
 ## 0.97
 - Version check: the log now records the time of each request (system packages, modules, panel repository) so a slow step is visible; the waiting limits are shorter (packages 30 s, repository 60 s).
 ## 0.96
