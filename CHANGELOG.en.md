@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.95
+- The "users enabled" card on the Server tab: "2 of 2" no longer wraps onto two lines.
 ## 0.94
 - Font sizes follow the Fluent 2 type ramp (12, 14, 16, 20, 24 and 32 px) instead of 23 different ones; the smallest captions are a little larger.
 ## 0.93
