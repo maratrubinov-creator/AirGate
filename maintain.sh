@@ -171,21 +171,21 @@ do_check() {
   local m p v have cand tmp w
   w="$(mktemp -d)"
   tmp="$(mktemp "$OUT/.versions.XXXXXX")"
-  (timeout 60 apt-get update -qq -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=0 ||
-    echo "список пакетов системы обновить не удалось") >"$w/apt" 2>&1 &
+  (SECONDS=0; timeout 30 apt-get update -qq -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=0 ||
+    echo "список пакетов системы обновить не удалось"; echo "время: пакеты системы $SECONDS с") >"$w/apt" 2>&1 &
   for m in $MODULES; do
     [ -x "$BIN/$m" ] || continue
-    (v="$(latest "$m")" || { v=-; echo "$m: не удалось узнать свежую версию"; }
-      echo "$m $v" >"$w/m-$m") >"$w/log-$m" 2>&1 &
+    (SECONDS=0; v="$(latest "$m")" || { v=-; echo "$m: не удалось узнать свежую версию"; }
+      echo "$m $v" >"$w/m-$m"; echo "время: $m $SECONDS с") >"$w/log-$m" 2>&1 &
   done
-  (v=-
+  (v=-; SECONDS=0
     if [ -f "$KEYDIR/key" ]; then
-      if timeout 90 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
+      if timeout 60 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
         v="$(cat "$w/p")"
       else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
       rm -rf "$SRC"
     fi
-    echo "panel ${v:--}" >"$w/panel") >"$w/log-panel" 2>&1 &
+    echo "panel ${v:--}" >"$w/panel"; echo "время: репозиторий панели $SECONDS с") >"$w/log-panel" 2>&1 &
   wait
   echo "checked $(date +%s)" >>"$tmp"
   for m in $MODULES; do

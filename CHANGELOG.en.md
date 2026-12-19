@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.97
+- Version check: the log now records the time of each request (system packages, modules, panel repository) so a slow step is visible; the waiting limits are shorter (packages 30 s, repository 60 s).
 ## 0.96
 - The "Checking versions" spinner and the progress bar move again when Windows animations are turned off: the reduced-motion setting now turns off only transitions, not the activity indicators.
 ## 0.95
