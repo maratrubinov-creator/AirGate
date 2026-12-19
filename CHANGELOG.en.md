@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.94
+- Font sizes follow the Fluent 2 type ramp (12, 14, 16, 20, 24 and 32 px) instead of 23 different ones; the smallest captions are a little larger.
 ## 0.93
 - Fluent 2 styling: dark theme (follows the system setting), high-contrast mode, reduced-motion support, a pressed state for buttons, a double focus ring.
 - The online, warning and accent colours are darkened to readable contrast (at least 4.5:1).
