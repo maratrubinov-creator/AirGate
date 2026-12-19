@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.96
+- The "Checking versions" spinner and the progress bar move again when Windows animations are turned off: the reduced-motion setting now turns off only transitions, not the activity indicators.
 ## 0.95
 - The "users enabled" card on the Server tab: "2 of 2" no longer wraps onto two lines.
 ## 0.94
