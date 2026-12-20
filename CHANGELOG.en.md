@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.102
+- The "Repository access" block is gone: the repository is public, so no key is needed for updates. Checking versions and "Update panel" work on a clean server without setup.
 ## 0.101
 - The project is now open source: the code and releases live in the public AirGate repository (AGPL-3.0 licence). The "Update panel" button takes updates from there by itself, so the repository access key is no longer needed.
 ## 0.100

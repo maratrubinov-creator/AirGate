@@ -175,7 +175,7 @@ func (t task) Maintaining() bool { return t.Running() && strings.HasPrefix(t.Nam
 // maintain asks the helper for a task. Everything but looking needs a confirmation.
 func (s *server) maintain(do, sure string) error {
 	switch {
-	case do == "check" || do == "key":
+	case do == "check":
 	case slices.Contains([]string{"modules", "system", "panel", "restart"}, do) && sure == "yes":
 	default:
 		return errors.New("действие не подтверждено")

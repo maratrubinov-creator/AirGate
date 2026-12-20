@@ -12,12 +12,10 @@ DATA=${DATA:-/var/lib/vpnpanel}
 OUT=${OUT:-/var/lib/vpnpanel-task}
 BIN=${BIN:-/usr/local/bin}
 ASSET=${ASSET:-/usr/local/share/xray}
-KEYDIR=${KEYDIR:-/etc/vpnpanel-deploy}
 SRC=${SRC:-/var/lib/vpnpanel-src}
 GITHUB=${GITHUB:-https://github.com}
 REPO=${REPO:-https://github.com/maratrubinov-creator/AirGate.git}
 # Ключ сервера GitHub из их документации: подмена сервера не пройдёт.
-GITHUB_HOSTKEY="github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
 MODULES="xray hysteria telemt"
 
 . "${LIBSH:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh}"
@@ -152,13 +150,9 @@ repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEA
 # без огромной сборки; без слова light скачивается всё, как нужно для обновления.
 fetch_panel() {
   local opts=()
-  [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
   command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
-  echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
   rm -rf "$SRC"
   if [ "${1:-}" = light ]; then opts=(--filter=blob:none --no-checkout); fi
-  # Задаётся на всё время работы: докачка журнала тоже идёт по ключу.
-  export GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20"
   git clone -q --depth 1 "${opts[@]}" --branch main "$REPO" "$SRC"
 }
 
@@ -179,12 +173,10 @@ do_check() {
       echo "$m $v" >"$w/m-$m"; echo "время: $m $SECONDS с") >"$w/log-$m" 2>&1 &
   done
   (v=-; SECONDS=0
-    if [ -f "$KEYDIR/key" ]; then
-      if timeout 60 bash -c "$(declare -f fetch_panel repo_release); KEYDIR='$KEYDIR' SRC='$SRC' REPO='$REPO' GITHUB_HOSTKEY='$GITHUB_HOSTKEY'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
-        v="$(cat "$w/p")"
-      else echo "репозиторий панели недоступен: добавлен ли ключ на GitHub?"; fi
-      rm -rf "$SRC"
-    fi
+    if timeout 60 bash -c "$(declare -f fetch_panel repo_release); SRC='$SRC' REPO='$REPO'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
+      v="$(cat "$w/p")"
+    else echo "репозиторий панели недоступен"; fi
+    rm -rf "$SRC"
     echo "panel ${v:--}" >"$w/panel"; echo "время: репозиторий панели $SECONDS с") >"$w/log-panel" 2>&1 &
   wait
   echo "checked $(date +%s)" >>"$tmp"
@@ -201,16 +193,6 @@ do_check() {
   rm -rf "$w"
   publish "$tmp" versions
   echo "Версии проверены"
-}
-
-do_key() {
-  local tmp
-  install -d -m 0700 "$KEYDIR"
-  [ -f "$KEYDIR/key" ] || ssh-keygen -q -t ed25519 -N '' -C vpnpanel-readonly -f "$KEYDIR/key"
-  tmp="$(mktemp "$OUT/.key.XXXXXX")"
-  cat "$KEYDIR/key.pub" >"$tmp"
-  publish "$tmp" deploy.pub
-  echo "Ключ готов. Добавьте его на GitHub как Deploy key без права записи."
 }
 
 do_system() {
@@ -230,11 +212,8 @@ do_system() {
 # builds, потом ровно тот коммит исходников, который указан в манифесте.
 fetch_signed() {
   local w pub commit
-  [ -f "$KEYDIR/key" ] || { echo "ключ репозитория не создан"; return 1; }
   command -v git >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null || return 1
   pub="${RELEASE_PUB:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/release.pub}"
-  echo "$GITHUB_HOSTKEY" >"$KEYDIR/known_hosts"
-  export GIT_SSH_COMMAND="ssh -i $KEYDIR/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEYDIR/known_hosts -o ConnectTimeout=20"
   rm -rf "$SRC"; git init -q "$SRC"; git -C "$SRC" remote add origin "$REPO"
   w="$(mktemp -d)"
   git -C "$SRC" fetch -q --depth 1 origin builds && git -C "$SRC" archive FETCH_HEAD | tar -x -C "$w" || { rm -rf "$w"; echo "ветка builds недоступна"; return 1; }
@@ -295,7 +274,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     check | key | modules | system | panel | restart) "do_$1" ;;
     swap) do_swap "${2:-}" ;;
-    *) echo "использование: maintain.sh check|key|modules|system|panel|restart" >&2; exit 2 ;;
+    *) echo "использование: maintain.sh check|modules|system|panel|restart" >&2; exit 2 ;;
   esac
   exit
 fi

@@ -50,7 +50,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 - **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
 - **Panel:** password change, time zone choice, hidden behind a random address. Settings and the site section are split into tabs; there is a phone layout.
-- **From Settings:** version check, separate updates of the modules, the system packages and the panel itself (with a read-only repository key), restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
+- **From Settings:** version check, separate updates of the modules, the system packages and the panel itself, restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
 - **Installing modules from the panel:** the stage, download percentage and installer output show in the protocol row.
 - **Full removal:** one command, `sudo airgate-uninstall`.
 - **In-place update:** keys, users and the password are kept; on failure the previous version is restored.

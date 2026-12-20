@@ -813,7 +813,7 @@ case "$cmd" in
         run=(bash -c 'set -euo pipefail; . /usr/local/lib/vpnpanel/lib.sh; add_hysteria "$1" /usr/local/lib/vpnpanel' _ "$domain")
     fi ;;
   maintain)
-    if [[ "$a" =~ ^(check|key|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
+    if [[ "$a" =~ ^(check|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
       run=(bash /usr/local/lib/vpnpanel/maintain.sh "$a")
     fi ;;
   swap)
@@ -1091,15 +1091,8 @@ fetch_release() {
   if [ -f "$here/release.manifest.sig" ] && [ -f "$here/vpnpanel" ]; then
     cp "$here/release.manifest" "$here/release.manifest.sig" "$here/vpnpanel" "$tmp/"
   else
-    # Ключ доступа, которым владелец клонировал (~/.ssh/vpnpanel), под sudo и root подхватываем сами.
-    if [ -z "${GIT_SSH_COMMAND:-}" ]; then
-      local k
-      for k in "${SUDO_USER:+$(getent passwd "$SUDO_USER" | cut -d: -f6)/.ssh/vpnpanel}" "$HOME/.ssh/vpnpanel" /root/.ssh/vpnpanel; do
-        [ -n "$k" ] && [ -f "$k" ] && { export GIT_SSH_COMMAND="ssh -i $k -o IdentitiesOnly=yes"; break; }
-      done
-    fi
     git -C "$here" fetch -q --depth 1 origin builds \
-      || { rm -rf "$tmp"; echo "не удалось получить ветку builds из репозитория (нужен тот же ключ доступа, что при клонировании)" >&2; return 1; }
+      || { rm -rf "$tmp"; echo "не удалось получить ветку builds из репозитория (проверьте доступ к GitHub)" >&2; return 1; }
     git -C "$here" archive FETCH_HEAD | tar -x -C "$tmp"
   fi
   if ! release_verify "$pub" "$tmp"; then

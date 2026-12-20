@@ -440,12 +440,6 @@ body.app{display:flex}
 {{range .Versions.List}}<div><span>{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span></div>{{end}}</div>
 <form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button><span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
 <div class="inline wrap"><button type="button" popovertarget="up-modules"{{if not .Versions.Modules}} disabled{{end}}>Обновить модули</button><button type="button" popovertarget="up-system"{{if not .Versions.System}} disabled{{end}}>Обновить пакеты</button><button type="button" popovertarget="up-panel"{{if not .Versions.Panel}} disabled{{end}}>Обновить панель</button></div>
-<details><summary>Доступ к репозиторию панели</summary><div class="stack">
-{{if .Versions.Key}}<div class="muted">Добавьте этот открытый ключ на GitHub: репозиторий панели → Settings → Deploy keys → Add deploy key. Галочку «Allow write access» не ставьте.</div>
-<textarea readonly id="deploy-key" aria-label="Открытый ключ">{{.Versions.Key}}</textarea><button type="button" data-copy="deploy-key">Скопировать ключ</button>
-{{else}}<div class="muted">Чтобы панель обновлялась кнопкой, серверу нужен ключ только для чтения репозитория.</div>
-<form method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="key"><button>Создать ключ</button></form>{{end}}
-</div></details>
 </div>
 {{else if eq .Part "services"}}
 <div class="card acts">
