@@ -26,7 +26,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 - **New user:** a window takes the name and the protocols, with all on or all off at once.
 - **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
 - **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
-- **Clash / Mihomo:** a separate `?clash` link (and the normal subscription for Clash clients) returns a YAML profile with VLESS Vision and Hysteria 2.
+- **Clash / Mihomo:** a separate `?clash` link (and the normal subscription for Clash clients) returns a YAML profile with VLESS Vision and Hysteria 2 (DNS, auto choice, Russian sites direct, traffic left).
 - **New subscription link:** one button, optionally with new keys.
 - **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
 - **Traffic:** per user, this month and total.

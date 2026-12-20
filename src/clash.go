@@ -1,8 +1,13 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
 	"strings"
+	"time"
 )
 
 // clashConfig is a profile for Clash Meta / Mihomo clients. It carries what these
@@ -45,22 +50,53 @@ func clashConfig(d *Data, x Device) (string, bool) {
 	for _, p := range proxies {
 		b.WriteString("  - " + one(p) + "\n")
 	}
-	group := m{"name": "AirGate", "type": "select", "proxies": names}
-	b.WriteString("proxy-groups:\n  - " + one(group) + "\nrules:\n")
+	// DNS: servers are resolved by plain DNS, everything else over DoH, so a spoofed
+	// system resolver does not break sites.
+	b.WriteString(`dns: {"enable":true,"ipv6":false,"default-nameserver":["1.1.1.1","8.8.8.8"],` +
+		`"nameserver":["https://1.1.1.1/dns-query","https://dns.google/dns-query"],` +
+		`"proxy-server-nameserver":["1.1.1.1","8.8.8.8"]}` + "\n")
+	choice := names
+	b.WriteString("proxy-groups:\n")
+	if len(names) > 1 {
+		auto := m{"name": "Авто", "type": "url-test", "proxies": names, "url": "https://www.gstatic.com/generate_204", "interval": 300, "tolerance": 50}
+		b.WriteString("  - " + one(auto) + "\n")
+		choice = append([]string{"Авто"}, names...)
+	}
+	b.WriteString("  - " + one(m{"name": "AirGate", "type": "select", "proxies": choice}) + "\nrules:\n")
 	for _, c := range []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16"} {
 		b.WriteString("  - IP-CIDR," + c + ",DIRECT,no-resolve\n")
 	}
-	b.WriteString("  - MATCH,AirGate\n")
+	for _, z := range []string{"ru", "su", "xn--p1ai", "local"} {
+		b.WriteString("  - DOMAIN-SUFFIX," + z + ",DIRECT\n")
+	}
+	b.WriteString("  - GEOIP,RU,DIRECT,no-resolve\n  - MATCH,AirGate\n")
 	return b.String(), true
 }
 
 // wantsClash: the plain subscription link also works in Clash clients.
 func wantsClash(userAgent string) bool {
 	ua := strings.ToLower(userAgent)
-	for _, k := range []string{"clash", "mihomo", "stash", "verge"} {
+	for _, k := range []string{"clash", "mihomo", "stash", "verge", "sparkle", "flclash"} {
 		if strings.Contains(ua, k) {
 			return true
 		}
 	}
 	return false
+}
+
+// clashHeaders are the profile headers Clash clients read: the name, the update
+// interval and the traffic and expiry of the user.
+func clashHeaders(h http.Header, d *Data, x Device, u use) {
+	h.Set("Content-Type", "text/yaml; charset=utf-8")
+	h.Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(awgLabel(d, x)))
+	h.Set("Profile-Update-Interval", "12")
+	h.Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte("AirGate "+x.Name)))
+	info := fmt.Sprintf("upload=%d; download=%d", u.MonthUp, u.MonthDown)
+	if x.QuotaGB > 0 {
+		info += fmt.Sprintf("; total=%d", uint64(x.QuotaGB)*gib)
+	}
+	if t, err := time.ParseInLocation("2006-01-02", x.Expires, d.zone()); err == nil {
+		info += fmt.Sprintf("; expire=%d", t.Add(24*time.Hour).Unix())
+	}
+	h.Set("Subscription-Userinfo", info)
 }

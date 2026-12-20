@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.100
+- Clash / Mihomo profile improved: its own DNS (DoH), Russian sites direct, automatic choice of the fastest protocol, profile name, update interval, traffic left and expiry shown in the app. A hint about "?clash" on the user page; Sparkle and FlClash are detected automatically.
 ## 0.99
 - Clash / Mihomo support: the user page has a link with a QR code that returns a YAML profile (VLESS Vision and Hysteria 2). Clash, Mihomo, Stash and Verge clients get it from the normal subscription link too.
 ## 0.98
