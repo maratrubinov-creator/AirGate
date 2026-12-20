@@ -1,0 +1,24 @@
+# Раздел «Releases» повторяет историю версий: по выпуску на каждую версию.
+# Недостающие выпуски создаются, изменённые описания переписываются.
+name: releases
+on:
+  push:
+    branches: [main]
+    paths: ['CHANGELOG.md', 'CHANGELOG.en.md', 'tools/releases.py', '.github/workflows/releases.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: releases
+jobs:
+  releases:
+    if: github.repository == 'maratrubinov-creator/AirGate' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Выпуски по CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" repo
+          cd repo
+          python3 tools/releases.py

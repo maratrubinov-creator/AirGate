@@ -1,0 +1,35 @@
+# Сборка панели на поддерживаемой версии Go.
+# Файл собирает и подписывает автор (tools/release.sh).
+#   ветка main: тесты, проверка подписи ветки builds и пересборка из исходников:
+#   сумма пересобранного файла должна совпасть с подписанной.
+# Новую версию Go достаточно указать в GO.
+name: build
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  GO: go1.27.5
+jobs:
+  check:
+    if: github.repository == 'maratrubinov-creator/AirGate' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Тесты, подпись и сверка сборки с исходниками
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q repo && cd repo
+          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" builds
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP"
+          openssl pkeyutl -verify -pubin -inkey release.pub -rawin -in "$RUNNER_TEMP/release.manifest" -sigfile "$RUNNER_TEMP/release.manifest.sig"
+          export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+          (cd src && go version && go vet ./... && go test -count=1 ./... &&
+            go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUNNER_TEMP/built")
+          want="$(awk '$1=="sha256" {print $2}' "$RUNNER_TEMP/release.manifest")"
+          got="$(sha256sum "$RUNNER_TEMP/built" | cut -d' ' -f1)"
+          [ "$want" = "$got" ] || { echo "подписанный файл не соответствует исходникам"; exit 1; }
