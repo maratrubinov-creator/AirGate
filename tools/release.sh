@@ -1,6 +1,8 @@
 #!/bin/bash
 # usage: release.sh VERSION "subject" "body": test, build locally, commit to main, sign, put into builds
 set -eu
+# Go 1.27.5 из /home/claude/gotool (если распакован), иначе системный.
+[ -x /home/claude/gotool/go/bin/go ] && export PATH="/home/claude/gotool/go/bin:$PATH" GOTOOLCHAIN=local
 # SESSION_LINK: ссылка сессии для подписи коммита. Новые файлы сначала добавить через git add.
 : "${SESSION_LINK:?нужна ссылка сессии}"
 cd "$(git rev-parse --show-toplevel)"
