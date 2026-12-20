@@ -1,4 +1,6 @@
-# AirGate (репозиторий vpnpanel)
+# AirGate (рабочий репозиторий — публичный AirGate; здесь, в закрытом vpnpanel, только заметки и архив)
+
+С 20.12.2026 код и выпуски живут в ПУБЛИЧНОМ `maratrubinov-creator/AirGate` (AGPL-3.0), рабочая копия `/home/claude/airgate`. Этот закрытый репозиторий заморожен на 0.101 и хранит полную историю, NOTES.md и CLAUDE.md. В публичный репозиторий NOTES.md и CLAUDE.md не класть, личные данные владельца и домен (даже его часть) туда не писать.
 
 Лёгкая веб-панель VPN на Go (только стандартная библиотека). Подробности, архитектура и список проверенного: @NOTES.md
 
@@ -11,7 +13,7 @@
 - Если в скриншоте или логе пользователя попался секрет, не повторять его и напомнить сменить пароль.
 - Ничего не чинить без согласия пользователя: сначала сообщить находку, ждать «да».
 - Не запускать `uninstall.sh` и `airgate-uninstall`, кроме временного сервера, который назвал пользователь.
-- Проект закрытый: зеркало тоже закрытое. В публичный репозиторий `sturdy-umbrella` не пушить.
+- Проект открытый (с 0.101): репозиторий `AirGate` публичный. В `sturdy-umbrella` не пушить. Зеркало не используется.
 - Бинарник `vpnpanel` не коммитить в main. С 0.99 (решение владельца 20.12.2026, GitHub Actions недоступны из-за оплаты) `tools/release.sh` собирает его локально, подписывает и кладёт в ветку `builds`. Закрытый ключ подписи `/home/claude/.airgate/release.key` не выводить.
 
 ## Выпуск версии
@@ -23,7 +25,7 @@
 3. Добавить раздел `## X.Y` выше прежних в `CHANGELOG.md` и `CHANGELOG.en.md` (после заголовка пустой строки нет). Скрытый комментарий `## Бета 30` в `CHANGELOG.md` оставить.
 4. `cd src && gofmt -w . && go vet ./... && go test -count=1 -race .`
 5. Новые файлы добавить `git add`, затем `SESSION_LINK=<ссылка сессии> bash tools/release.sh X.Y "тема RU / subject EN" "тело RU\nbody EN"` (через `bash`, бита исполнения нет).
-6. Через ~100 с проверить сборки: `gh api "repos/maratrubinov-creator/vpnpanel/actions/runs?branch=main&per_page=2" --jq '.workflow_runs[] | .name+" "+.status+" "+(.conclusion//"-")+" "+.head_sha[0:7]'`.
+6. Через ~100 с проверить сборки: `gh api "repos/maratrubinov-creator/AirGate/actions/runs?branch=main&per_page=2" --jq '.workflow_runs[] | .name+" "+.status+" "+(.conclusion//"-")+" "+.head_sha[0:7]'`.
 
 ## Страница проекта и Releases
 
