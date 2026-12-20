@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.101
+- The project is now open source: the code and releases live in the public AirGate repository (AGPL-3.0 licence). The "Update panel" button takes updates from there by itself, so the repository access key is no longer needed.
 ## 0.100
 - Clash / Mihomo profile improved: its own DNS (DoH), Russian sites direct, automatic choice of the fastest protocol, profile name, update interval, traffic left and expiry shown in the app. A hint about "?clash" on the user page; Sparkle and FlClash are detected automatically.
 ## 0.99
@@ -27,7 +29,7 @@ Changes since 7 December 2026.
 - Updates are signed: the "Update panel" button and the installer check the release signature and the file checksum, and a foreign or altered build is rejected. The built panel file is no longer kept in the main branch (it lives in the builds branch), so the repository stops growing.
 - On a new server the installer takes the signed build from the builds branch of the same repository.
 ## 0.90
-- AmneziaWG: the connection is now named "subdomain_user name" (for example bkcor_phone), so the app shows which server it belongs to. Both the vpn:// key and the .conf file use it.
+- AmneziaWG: the connection is now named "subdomain_user name" (for example vpn_phone), so the app shows which server it belongs to. Both the vpn:// key and the .conf file use it.
 ## 0.89
 - User page: buttons sit beside each QR code, the two AmneziaWG QR codes are side by side.
 ## 0.88

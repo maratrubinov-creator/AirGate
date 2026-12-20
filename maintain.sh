@@ -15,7 +15,7 @@ ASSET=${ASSET:-/usr/local/share/xray}
 KEYDIR=${KEYDIR:-/etc/vpnpanel-deploy}
 SRC=${SRC:-/var/lib/vpnpanel-src}
 GITHUB=${GITHUB:-https://github.com}
-REPO=${REPO:-git@github.com:maratrubinov-creator/vpnpanel.git}
+REPO=${REPO:-https://github.com/maratrubinov-creator/AirGate.git}
 # Ключ сервера GitHub из их документации: подмена сервера не пройдёт.
 GITHUB_HOSTKEY="github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
 MODULES="xray hysteria telemt"

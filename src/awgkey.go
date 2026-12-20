@@ -85,7 +85,7 @@ func awgVPNKey(d *Data, x Device) string {
 }
 
 // awgLabel is the connection name: first label of the domain, an underscore
-// and the user's name (bkcor_phone), so connections of several servers differ.
+// and the user's name (vpn_phone), so connections of several servers differ.
 func awgLabel(d *Data, x Device) string {
 	sub, _, _ := strings.Cut(d.Domain, ".")
 	if sub == "" {
