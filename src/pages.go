@@ -25,6 +25,8 @@ type view struct {
 	Fingerprints                            []string
 	Device                                  *Device
 	Sub                                     string
+	Clash                                   string
+	ClashQR                                 template.HTML
 	SubQR                                   template.HTML
 	Nonce                                   string
 	Tabs                                    []tabInfo
@@ -286,6 +288,10 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 		if x.ID == id {
 			v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
 			v.SubQR = qr(v.Sub)
+			if _, ok := clashConfig(s.data, x); ok {
+				v.Clash = v.Sub + "?clash"
+				v.ClashQR = qr(v.Clash)
+			}
 			v.Tab = "users"
 			v.Switches = switches(s.data, x)
 			v.Clients = clientViews(s.clients.of(x.ID), s.data.zone())

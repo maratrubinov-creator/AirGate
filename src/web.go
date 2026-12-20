@@ -244,6 +244,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				s.clients.seen(x.ID, r.Header, time.Now())
 				h.Set("Content-Type", "text/plain; charset=utf-8")
+				if y, ok := clashConfig(s.data, x); ok && (r.URL.Query().Has("clash") || wantsClash(r.UserAgent())) {
+					io.WriteString(w, y)
+					return
+				}
 				io.WriteString(w, subscription(s.data, x))
 				return
 			}
