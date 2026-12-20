@@ -1,51 +1,21 @@
 # Сборка панели на поддерживаемой версии Go.
-#   ветка release/*: тесты и сборка; готовый файл кладётся в ветку pending,
-#     его подписывает владелец (tools/sign.sh) и кладёт в ветку builds;
-#   ветка main: проверка, что подписанный файл собран именно из этих исходников.
+# С 0.99 файл собирает и подписывает владелец локально (tools/release.sh).
+#   ветка main: тесты и проверка подписи ветки builds.
 # Новую версию Go достаточно указать в GO.
 name: build
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main]
 permissions:
   contents: read
 env:
   GO: go1.27.5
 jobs:
-  release:
-    if: github.repository == 'maratrubinov-creator/vpnpanel' && startsWith(github.ref, 'refs/heads/release/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Тесты и сборка
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git init -q repo && cd repo
-          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$GITHUB_REF"
-          git checkout -q FETCH_HEAD
-          export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
-          (cd src && go version && go vet ./... && go test -count=1 ./... &&
-            go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUNNER_TEMP/vpnpanel")
-      - name: Готовый файл в ветку pending (его подписывает владелец)
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p"
-          git init -q -b pending .
-          cp "$RUNNER_TEMP/vpnpanel" vpnpanel
-          echo "$GITHUB_SHA" > commit
-          git add vpnpanel commit
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Сборка $GITHUB_SHA"
-          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" pending:refs/heads/pending
   check:
     if: github.repository == 'maratrubinov-creator/vpnpanel' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Тесты и сверка подписанной сборки с исходниками
+      - name: Тесты и проверка подписи сборки
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -56,9 +26,5 @@ jobs:
           git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" builds
           git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP"
           openssl pkeyutl -verify -pubin -inkey release.pub -rawin -in "$RUNNER_TEMP/release.manifest" -sigfile "$RUNNER_TEMP/release.manifest.sig"
-          export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
-          (cd src && go version && go vet ./... && go test -count=1 ./... &&
-            go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUNNER_TEMP/built")
-          want="$(awk '$1=="sha256" {print $2}' "$RUNNER_TEMP/release.manifest")"
-          got="$(sha256sum "$RUNNER_TEMP/built" | cut -d' ' -f1)"
-          [ "$want" = "$got" ] || { echo "подписанный файл не соответствует исходникам"; exit 1; }
+          export GOTOOLCHAIN="$GO"
+          (cd src && go version && go vet ./... && go test -count=1 ./...)

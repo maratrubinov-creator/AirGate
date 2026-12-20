@@ -4,6 +4,8 @@
 
 Changes since 7 December 2026.
 
+## 0.99
+- Clash / Mihomo support: the user page has a link with a QR code that returns a YAML profile (VLESS Vision and Hysteria 2). Clash, Mihomo, Stash and Verge clients get it from the normal subscription link too.
 ## 0.98
 - The panel animations and transitions no longer depend on the system "reduce motion" setting.
 ## 0.97
