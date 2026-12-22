@@ -1,7 +1,0 @@
-*.tar.gz
-*backup*.json
-data.json
-Xray-linux-64.zip
-install-release.sh
-hysteria-linux-amd64
-/vpnpanel
