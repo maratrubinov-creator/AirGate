@@ -1,0 +1,55 @@
+name: Public migration backup
+on:
+  push:
+    branches: [maintenance/backup-20261222]
+    paths: [.github/workflows/migration-backup.yml]
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Verify public Git histories and published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir snapshots
+          for pair in vpnpanel:24258a6770a3e0db60595d24d5d2c6c7ac5648f5 vpnpanel-mirror:9959394008abaa2c10d799cd2eb7aa22cf42ff2a splitbill:51d50726ed739a82d5a8e2e8b64678f74d197617 splitbill-releases:de77a946a4799bb725d2ad9bc3e8e40168531317 velaroute:3a29f90265756fbdd6184247a0502fbd9dbba3eb velaroute-android:6d360df19584f86a0cfce2ae84a6c5c39f87e82f velaroute-windows:4697baeeeff3bb5df0d7e27227fa6b99405c515a AirGate:281c45c4c50227de5daae280ebe29123ad011d3f Hysteria-2-GUI-Web-panel:4ec48bc9c666c9af5e07712c5fe191f61cc45896 Hysteria-2-GUI-Web-panel_development:d4cfac0fe3620c3057f83d693f5d087aa9ac3ce6; do
+            name=${pair%:*}
+            repo=maratrubinov-creator/$name
+            test "$(gh api repos/$repo --jq .visibility)" = public
+            dir="$PWD/snapshots/$name"
+            mkdir "$dir"
+            git init -q --bare "$name.git"
+            git -C "$name.git" fetch -q "https://github.com/$repo.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+            git -C "$name.git" symbolic-ref HEAD refs/heads/main
+            test "$(git -C "$name.git" rev-parse refs/heads/main)" = "${pair#*:}"
+            git -C "$name.git" fsck --full
+            git -C "$name.git" bundle create "$dir/history.bundle" --branches --tags
+            git clone -q --mirror "$dir/history.bundle" "$name.restore"
+            git -C "$name.restore" fsck --full
+            git -C "$name.git" show-ref > "$dir/refs.txt"
+            git -C "$name.restore" show-ref | diff "$dir/refs.txt" -
+            gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[] | select(.draft==false)' | jq -s . > "$dir/releases.json"
+            jq -r '.[].assets[] | [.id,.size,.browser_download_url,.digest] | @tsv' "$dir/releases.json" > "$dir/assets.tsv"
+            while IFS=$'\t' read -r id size url digest; do
+              file="$dir/$id"
+              curl -fsSL --retry 4 --proto '=https' "$url" -o "$file"
+              test "$(stat -c%s "$file")" = "$size"
+              if [[ "$digest" == sha256:* ]]; then echo "${digest#*:}  $file" | sha256sum --check --quiet; fi
+            done < "$dir/assets.tsv"
+            echo "$name refs=$(wc -l < "$dir/refs.txt") releases=$(jq length "$dir/releases.json") assets=$(wc -l < "$dir/assets.tsv")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          cd snapshots
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c --quiet SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-history-and-releases
+          path: snapshots/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
