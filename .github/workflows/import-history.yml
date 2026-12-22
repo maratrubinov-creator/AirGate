@@ -1,0 +1,38 @@
+name: Preserve upstream history
+on:
+  push:
+    branches: [maintenance/import-20261222]
+    paths: [.github/workflows/import-history.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'maratrubinov-creator/AirGate'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Join verified histories without replacing current files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags origin refs/heads/main
+          base=$(git rev-parse FETCH_HEAD)
+          test "$base" = 281c45c4c50227de5daae280ebe29123ad011d3f
+          git switch -q --detach "$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parents=(-p "$base")
+          git fetch -q --no-tags https://github.com/maratrubinov-creator/vpnpanel.git refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = 24258a6770a3e0db60595d24d5d2c6c7ac5648f5
+          parents+=(-p 24258a6770a3e0db60595d24d5d2c6c7ac5648f5)
+          git merge-base --is-ancestor 9959394008abaa2c10d799cd2eb7aa22cf42ff2a FETCH_HEAD
+          result=$(git commit-tree "$base^{tree}" "${parents[@]}" -m "Preserve vpnpanel history without changing the current tree")
+          git diff --exit-code "$base" "$result"
+          git fsck --full --no-dangling
+          ref=refs/heads/integration/history-20261222
+          gh auth setup-git
+          git push origin "$result:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$result"
