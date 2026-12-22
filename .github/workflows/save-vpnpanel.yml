@@ -1,0 +1,47 @@
+name: Preserve legacy vpnpanel refs
+on:
+  push:
+    branches: [maintenance/save-vpnpanel-20261222]
+    paths: [.github/workflows/save-vpnpanel.yml]
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record refs and retain all source commits in an isolated archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = maratrubinov-creator/AirGate
+          test "$(gh api repos/maratrubinov-creator/vpnpanel --jq .visibility)" = public
+          git init -q
+          git remote add origin https://github.com/maratrubinov-creator/AirGate.git
+          git fetch -q --no-tags origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = 23e839da047c8cdc181a914159856111db9c4e42
+          git fetch -q --no-tags https://github.com/maratrubinov-creator/vpnpanel.git '+refs/heads/*:refs/remotes/old/*' '+refs/tags/*:refs/tags/*'
+          test "$(git rev-parse refs/remotes/old/main)" = 24258a6770a3e0db60595d24d5d2c6c7ac5648f5
+          test "$(git for-each-ref refs/remotes/old | wc -l)" = 72
+          test "$(git for-each-ref refs/tags | wc -l)" = 98
+          git for-each-ref --format='%(objectname) %(refname)' refs/remotes/old refs/tags | sed 's@refs/remotes/old/@refs/heads/@' > refs.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add refs.txt
+          tree=$(git write-tree)
+          parent=$(git rev-parse refs/remotes/old/main)
+          while read -r sha ref; do
+            commit=$(git rev-parse "$sha^{commit}")
+            if ! git merge-base --is-ancestor "$commit" "$parent"; then
+              parent=$(git commit-tree "$tree" -p "$parent" -p "$commit" -m "Preserve $ref")
+            fi
+          done < refs.txt
+          archive=$(git commit-tree "$tree" -p "$parent" -m "vpnpanel before consolidation: 72 branches and 98 tags")
+          ref=refs/heads/archive/vpnpanel-20261222
+          gh auth setup-git
+          git push origin "$archive:$ref"
+          git init -q --bare check.git
+          git -C check.git fetch -q --no-tags https://github.com/maratrubinov-creator/AirGate.git "$ref"
+          git -C check.git show FETCH_HEAD:refs.txt | cmp refs.txt -
+          while read -r sha ref; do git -C check.git merge-base --is-ancestor "$sha" FETCH_HEAD; done < refs.txt
