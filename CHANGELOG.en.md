@@ -8,9 +8,11 @@ Changes since 7 December 2026.
 - The updates table and the "Update packages" button now display and track `certbot` alongside `nginx` (and the confirmation dialog no longer mentions Caddy).
 - Installing and updating `telemt` now uses the static `musl` build (independent of system `glibc`), and `telemt` updates now verify port `18080` and the `nginx` response with automatic rollback on failure.
 - System package updates now refresh the cached version list even if self-test fails.
-## 0.103- Fixed updating Xray from the panel (Settings → Update modules, including upgrading to Xray 26.12.22): the new Xray binary is now tested without opening the live error log, and real config errors are printed to the task log.
+## 0.103
+- Fixed updating Xray from the panel (Settings → Update modules, including upgrading to Xray 26.12.22): the new Xray binary is now tested without opening the live error log, and real config errors are printed to the task log.
 - Rotated the release signing key (`release.pub`) and moved building and signing of the `builds` branch to GitHub Actions. Servers already running 0.102 or older need a one-time update of `/usr/local/lib/vpnpanel/release.pub` before updating from the panel.
-## 0.102- The "Repository access" block is gone: the repository is public, so no key is needed for updates. Checking versions and "Update panel" work on a clean server without setup.
+## 0.102
+- The "Repository access" block is gone: the repository is public, so no key is needed for updates. Checking versions and "Update panel" work on a clean server without setup.
 ## 0.101
 - The project is now open source: the code and releases live in the public AirGate repository (AGPL-3.0 licence). The "Update panel" button takes updates from there by itself, so the repository access key is no longer needed.
 ## 0.100
