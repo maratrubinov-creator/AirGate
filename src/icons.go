@@ -14,7 +14,7 @@ func iconKind(name string) string {
 	// The order matters: "tgtls" is Telegram, "VLESS + XHTTP + TLS" is TLS.
 	for _, k := range []struct{ part, kind string }{
 		{"tg", "tg"}, {"telegram", "tg"}, {"telemt", "tg"},
-		{"tls", "tls"}, {"vision", "vision"}, {"xhttp", "xhttp"},
+		{"tls", "tls"}, {"certbot", "tls"}, {"vision", "vision"}, {"xhttp", "xhttp"},
 		{"hy2", "hy"}, {"hysteria", "hy"}, {"awg", "awg"}, {"amnezia", "awg"},
 		{"xray", "xray"}, {"nginx", "nginx"},
 		{"веб", "nginx"}, {"панель", "panel"},
