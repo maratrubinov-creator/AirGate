@@ -1,14 +1,18 @@
-# Сборка панели на поддерживаемой версии Go.
-# Файл собирает и подписывает автор (tools/release.sh).
-#   ветка main: тесты, проверка подписи ветки builds и пересборка из исходников:
-#   сумма пересобранного файла должна совпасть с подписанной.
+# Сборка и подпись панели на поддерживаемой версии Go.
+# При смене версии в src/updates.go (или смене ключа / ручном запуске)
+# GitHub Actions собирает vpnpanel, подписывает манифест секретом AIRGATE_SIGN_KEY
+# и обновляет ветку builds; затем всегда сверяет подпись и SHA-256 пересборки.
 # Новую версию Go достаточно указать в GO.
 name: build
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: build-main
+  cancel-in-progress: false
 env:
   GO: go1.27.5
 jobs:
@@ -16,23 +20,83 @@ jobs:
     if: github.repository == 'maratrubinov-creator/AirGate' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Тесты, подпись и сверка сборки с исходниками
+      - name: Тесты, сборка, подпись ветки builds и сверка SHA-256
         env:
           TOKEN: ${{ github.token }}
+          AIRGATE_SIGN_KEY: ${{ secrets.AIRGATE_SIGN_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           git init -q repo && cd repo
-          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 "$remote" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-          git fetch -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" builds
-          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP"
-          openssl pkeyutl -verify -pubin -inkey release.pub -rawin -in "$RUNNER_TEMP/release.manifest" -sigfile "$RUNNER_TEMP/release.manifest.sig"
+
           export GOTOOLCHAIN="$GO" CGO_ENABLED=0 GOOS=linux GOARCH=amd64
-          (cd src && go version && go vet ./... && go test -count=1 ./... &&
+          version="$(awk -F'"' '/^const release = / {print $2; exit}' src/updates.go)"
+          test -n "$version"
+          (cd src && test -z "$(gofmt -l .)" && go version && go vet ./... && go test -count=1 -race ./... &&
             go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUNNER_TEMP/built")
-          want="$(awk '$1=="sha256" {print $2}' "$RUNNER_TEMP/release.manifest")"
-          got="$(sha256sum "$RUNNER_TEMP/built" | cut -d' ' -f1)"
-          [ "$want" = "$got" ] || { echo "подписанный файл не соответствует исходникам"; exit 1; }
+          got_version="$("$RUNNER_TEMP/built" version)"
+          [ "$got_version" = "$version" ] || { echo "версия бинарника ($got_version) не совпадает с src/updates.go ($version)"; exit 1; }
+          built_sha="$(sha256sum "$RUNNER_TEMP/built" | cut -d' ' -f1)"
+
+          need_publish=0
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            need_publish=1
+          else
+            rm -rf "$RUNNER_TEMP/cur_builds"
+            mkdir -p "$RUNNER_TEMP/cur_builds"
+            if git fetch -q --depth 1 "$remote" builds &&
+              git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/cur_builds" &&
+              openssl pkeyutl -verify -pubin -inkey release.pub -rawin \
+                -in "$RUNNER_TEMP/cur_builds/release.manifest" \
+                -sigfile "$RUNNER_TEMP/cur_builds/release.manifest.sig" >/dev/null 2>&1; then
+              cur_ver="$(awk '$1=="version" {print $2}' "$RUNNER_TEMP/cur_builds/release.manifest")"
+              if [ "$cur_ver" != "$version" ]; then
+                need_publish=1
+              fi
+            else
+              need_publish=1
+            fi
+          fi
+
+          if [ "$need_publish" = 1 ]; then
+            echo "Публикую подписанную сборку $version в ветку builds"
+            [ -n "${AIRGATE_SIGN_KEY:-}" ] || { echo "Не задан секрет AIRGATE_SIGN_KEY"; exit 1; }
+            (
+              umask 077
+              keyfile="$(mktemp)"
+              pubdir="$(mktemp -d)"
+              trap 'rm -rf "$keyfile" "$pubdir"' EXIT
+              printf '%s\n' "$AIRGATE_SIGN_KEY" | tr -d '\r' >"$keyfile"
+              unset AIRGATE_SIGN_KEY
+              install -m 0755 "$RUNNER_TEMP/built" "$pubdir/vpnpanel"
+              printf 'airgate-release 1\nversion %s\ncommit %s\nsha256 %s\n' "$version" "$GITHUB_SHA" "$built_sha" >"$pubdir/release.manifest"
+              openssl pkeyutl -sign -inkey "$keyfile" -rawin -in "$pubdir/release.manifest" -out "$pubdir/release.manifest.sig"
+              openssl pkeyutl -verify -pubin -inkey "$PWD/release.pub" -rawin \
+                -in "$pubdir/release.manifest" -sigfile "$pubdir/release.manifest.sig" >/dev/null
+              cd "$pubdir"
+              git init -q -b builds .
+              git add vpnpanel release.manifest release.manifest.sig
+              git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -qm "Выпуск $version / Release $version"
+              git push -q --force "$remote" builds:refs/heads/builds
+            )
+          fi
+
+          rm -rf "$RUNNER_TEMP/verify_builds"
+          mkdir -p "$RUNNER_TEMP/verify_builds"
+          git fetch -q --depth 1 "$remote" builds
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/verify_builds"
+          openssl pkeyutl -verify -pubin -inkey release.pub -rawin \
+            -in "$RUNNER_TEMP/verify_builds/release.manifest" \
+            -sigfile "$RUNNER_TEMP/verify_builds/release.manifest.sig"
+          want_ver="$(awk '$1=="version" {print $2}' "$RUNNER_TEMP/verify_builds/release.manifest")"
+          want_sha="$(awk '$1=="sha256" {print $2}' "$RUNNER_TEMP/verify_builds/release.manifest")"
+          [ "$want_ver" = "$version" ] || { echo "версия в builds ($want_ver) не совпадает с исходниками ($version)"; exit 1; }
+          [ "$want_sha" = "$built_sha" ] || { echo "подписанный файл не соответствует исходникам"; exit 1; }
+          echo "builds: $version проверен ($built_sha)"
       - name: Проверка выпуска в локальном Git без публикации
         working-directory: repo
         run: |
