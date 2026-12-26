@@ -59,6 +59,10 @@ func TestPanelTimings(t *testing.T) {
        return w.Body.Len()
     })
     measure("detail",func()int{return get("user/"+d.Devices[0].ID)})
+    if n==10 {
+      measure("profile_blocks",func()int{return get("user/"+d.Devices[0].ID+"?profiles=1")})
+      measure("sub_qr",func()int{return get("user/"+d.Devices[0].ID+"?qr=sub")})
+    }
     measure("online_cached",func()int{return get("online")})
     measure("settings_density",func()int{return get("settings?part=density")})
     measure("settings_minimal_render",func()int{

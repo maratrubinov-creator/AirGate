@@ -33,4 +33,4 @@ jobs:
         run: |
           go version
           gofmt -w panel_timings_test.go
-          go test -v -count=1 -run '^TestPanelTimings$' .
+          go test -v -count=1 -run '^(TestPanelTimings|TestProfileFragments)$' .

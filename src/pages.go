@@ -97,7 +97,9 @@ type linkView struct {
 }
 
 func qr(s string) template.HTML {
-	cmd := exec.Command("qrencode", "-t", "SVG", "-m", "2", "-o", "-")
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "qrencode", "-t", "SVG", "-m", "2", "-o", "-")
 	cmd.Stdin = strings.NewReader(s)
 	out, err := cmd.Output()
 	if err != nil {
@@ -297,19 +299,26 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 	for _, x := range s.data.Devices {
 		if x.ID == id {
 			v := view{CSRF: sess.csrf, Data: s.data, Device: &x, Sub: "https://" + s.data.Domain + "/s/" + x.Token}
-			v.SubQR = qr(v.Sub)
+			query := r.URL.Query()
+			full := query.Has("codes") && !query.Has("qr") && !query.Has("profiles")
+			image := func(value string) template.HTML {
+				if full {
+					return qr(value)
+				}
+				return ""
+			}
+			v.SubQR = image(v.Sub)
 			if _, ok := clashConfig(s.data, x); ok {
 				v.Clash = v.Sub + "?clash"
-				v.ClashQR = qr(v.Clash)
+				v.ClashQR = image(v.Clash)
 			}
 			v.Tab = "users"
 			v.Switches = switches(s.data, x)
-			v.Clients = clientViews(s.clients.of(x.ID), s.data.zone())
 			// Each profile is shown under the switch of its protocol.
 			add := func(protocol string, l link) {
 				for i := range v.Switches {
 					if v.Switches[i].ID == protocol {
-						v.Switches[i].Links = append(v.Switches[i].Links, linkView{l.Title, l.URL, qr(l.URL)})
+						v.Switches[i].Links = append(v.Switches[i].Links, linkView{l.Title, l.URL, image(l.URL)})
 					}
 				}
 			}
@@ -325,10 +334,34 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 			}
 			if a := s.data.AWG; a != nil && awgReady() && s.data.Offers(x, "awg") && x.Num != 0 {
 				v.AWGConf = awgClientConfig(s.data, x)
-				v.AWGQR = qr(v.AWGConf)
+				v.AWGQR = image(v.AWGConf)
 				v.AWGKey = awgVPNKey(s.data, x)
-				v.AWGKeyQR = qr(v.AWGKey)
+				v.AWGKeyQR = image(v.AWGKey)
 			}
+			if query.Has("qr") {
+				value := v.qrValue(query.Get("qr"))
+				if value == "" {
+					notFound(w)
+					return
+				}
+				svg := qr(value)
+				if !strings.HasPrefix(string(svg), "<svg") {
+					http.Error(w, "QR недоступен", http.StatusServiceUnavailable)
+					return
+				}
+				w.Header().Set("Content-Type", "image/svg+xml")
+				io.WriteString(w, string(svg))
+				return
+			}
+			if query.Has("profiles") {
+				v.Base = s.base()
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				if err := page.ExecuteTemplate(w, "profiles", v); err != nil {
+					log.Print(err)
+				}
+				return
+			}
+			v.Clients = clientViews(s.clients.of(x.ID), s.data.zone())
 			s.show(w, r, v)
 			return
 		}
@@ -462,4 +495,27 @@ func tail(path string) string {
 	b, _ := io.ReadAll(f)
 	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
 	return strings.Join(lines[max(0, len(lines)-15):], "\n")
+}
+
+// Only encode links derived from this user's current configuration.
+// No client-supplied payload or connection string goes into the request URL.
+func (v view) qrValue(id string) string {
+	switch id {
+	case "sub":
+		return v.Sub
+	case "clash":
+		return v.Clash
+	case "awg":
+		return v.AWGConf
+	case "awgkey":
+		return v.AWGKey
+	}
+	for _, protocol := range v.Switches {
+		for i, l := range protocol.Links {
+			if id == protocol.ID+"-"+strconv.Itoa(i) {
+				return l.URL
+			}
+		}
+	}
+	return ""
 }

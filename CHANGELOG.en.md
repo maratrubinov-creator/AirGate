@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.107
+- User cards load QR codes when visible. Failed requests can be retried, and a full page with codes is available without JavaScript.
+- Switching profiles fetches only the connection sections and preserves expanded panels.
+
 ## 0.106
 - Rendering pages and checking installed versions no longer hold the shared panel lock throughout the response.
 - Tabs load only the data they need. Service state comes from background monitoring and can lag by about 10 seconds.
