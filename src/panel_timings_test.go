@@ -83,7 +83,7 @@ func TestPanelTimings(t *testing.T) {
         return ""
       }
       wait:=started
-      go func(){defer close(done);get("settings?part=density")}()
+      go func(){defer close(done);get("settings?part=updates")}()
       select{case <-wait: case <-done:t.Fatal("version lookup absent");case <-time.After(5*time.Second):t.Fatal("lookup timeout")}
       begin:=time.Now()
       get(query(120))

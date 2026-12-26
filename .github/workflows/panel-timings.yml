@@ -12,6 +12,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - working-directory: src
+        env:
+          GOTOOLCHAIN: go1.27.5
+        run: |
+          go version
+          gofmt -w panel_timings_test.go
+          gofmt -d .
+          go vet ./...
+          go test -count=1 -skip '^TestPanelTimings QR renderer on the ephemeral runner
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qrencode
+      - working-directory: src
+        env:
+          GOTOOLCHAIN: go1.27.5
+        run: |
+          go version
+          gofmt -w panel_timings_test.go
+          go test -v -count=1 -run '^TestPanelTimings$' .
+ ./...
+          go build -o "$RUNNER_TEMP/panel" .
+          test -z "$(gofmt -l .)"
       - name: Install QR renderer on the ephemeral runner
         run: |
           sudo apt-get -qq update
