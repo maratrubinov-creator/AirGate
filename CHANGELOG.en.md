@@ -4,6 +4,11 @@
 
 Changes since 7 December 2026.
 
+## 0.106
+- Rendering pages and checking installed versions no longer hold the shared panel lock throughout the response.
+- Tabs load only the data they need. Service state comes from background monitoring and can lag by about 10 seconds.
+- Counting devices in the user list no longer sorts them.
+
 ## 0.105
 - The panel now uses Fluent 2 styling. The user list shows the number of users, current connections and monthly traffic.
 - Settings → Interface now offers compact mode. Standard spacing remains the default, including after an upgrade. The server saves the preference for all devices. Refresh open pages to see the change. No VPN restart is needed.

@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -168,49 +169,65 @@ func clientViews(l []client, zone *time.Location) []clientView {
 
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	v.Tabs = tabs
-	if v.Data != nil {
+	if v.Data != nil && (v.Tab == "" || v.Tab == "users") {
 		now, month := time.Now(), uint64(0)
-		v.Use = map[string]useView{}
-		for _, x := range v.Data.Devices {
-			u := s.traffic.get(x.ID, now)
-			seen := "ещё не подключалось"
-			if !u.Seen.IsZero() {
-				seen = u.Seen.In(v.Data.zone()).Format("02.01 15:04")
-				if now.Sub(u.Seen) < 2*trafficInt {
-					seen = "сейчас"
+		list := v.Tab == "users" && v.Device == nil
+		var tags []string
+		if list {
+			for _, name := range userProtocols {
+				if v.Data.serverHas(name) {
+					tags = append(tags, name)
 				}
 			}
-			v.Use[x.ID] = useView{size(u.MonthUp + u.MonthDown), size(u.MonthUp), size(u.MonthDown), size(u.Up + u.Down), seen}
+		}
+		v.Use, v.Users = map[string]useView{}, map[string]userView{}
+		devices := v.Data.Devices
+		if v.Device != nil {
+			devices = []Device{*v.Device}
+		}
+		for _, x := range devices {
+			u := s.traffic.get(x.ID, now)
 			month += u.MonthUp + u.MonthDown
+			var info userView
+			if !x.Disabled {
+				v.Active++
+				o := s.online[x.ID]
+				v.Online += o.Total()
+				if v.Tab == "users" && o.Total() > 0 {
+					info.Now = connectedText(o)
+				}
+			}
+			if v.Tab != "users" {
+				continue
+			}
+			usage := useView{Month: size(u.MonthUp + u.MonthDown)}
+			if list {
+				info.Devices = s.clients.count(x.ID)
+				for _, name := range tags {
+					if x.Allows(name) {
+						info.Protocol = append(info.Protocol, protocolTags[name])
+					}
+				}
+			} else {
+				info.Devices = len(v.Clients)
+				seen := "ещё не подключалось"
+				if !u.Seen.IsZero() {
+					seen = u.Seen.In(v.Data.zone()).Format("02.01 15:04")
+					if now.Sub(u.Seen) < 2*trafficInt {
+						seen = "сейчас"
+					}
+				}
+				usage = useView{usage.Month, size(u.MonthUp), size(u.MonthDown), size(u.Up + u.Down), seen}
+			}
+			v.Use[x.ID], v.Users[x.ID] = usage, info
 		}
 		v.Total = size(month)
-		v.Users = map[string]userView{}
-		for _, x := range v.Data.Devices {
-			u := userView{Devices: len(s.clients.of(x.ID))}
-			if o := s.online[x.ID]; !x.Disabled && o.Total() > 0 {
-				u.Now = connectedText(o)
-				v.Online += o.Total()
-			}
-			for _, p := range userProtocols {
-				if x.Allows(p) && v.Data.serverHas(p) {
-					u.Protocol = append(u.Protocol, protocolTags[p])
-				}
-			}
-			v.Users[x.ID] = u
-		}
 	}
 	v.Base = s.base()
 	if !v.Login {
 		v.Task = s.taskNow(time.Now()) // shown in the side panel of every page
 	}
 	v.Nonce = randHex(16)
-	if v.Data != nil {
-		for _, x := range v.Data.Devices {
-			if !x.Disabled {
-				v.Active++
-			}
-		}
-	}
 	w.Header().Set("Content-Security-Policy", csp+"; script-src 'nonce-"+v.Nonce+"'")
 	if err := page.Execute(w, v); err != nil {
 		log.Print(err)
@@ -220,13 +237,6 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 // get answers everything a signed-in owner asks for without changing anything.
 func (s *server) get(w http.ResponseWriter, r *http.Request, sess session, path string) {
 	h := w.Header()
-	// A page opened right after a switch already shows the new position.
-	if len(s.queue.changes) > 0 && path != "online" {
-		current := s.data
-		s.data = s.planned()
-		defer func() { s.data = current }()
-	}
-
 	if path == "online" {
 		users, total := map[string]string{}, 0
 		for _, x := range s.data.Devices {
@@ -328,16 +338,39 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 }
 
 func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab, errText string) {
-	active := func(unit string) bool { return exec.Command("systemctl", "is-active", "--quiet", unit).Run() == nil }
-	status := "не работает"
-	switch xray, hy := active("vpnpanel-xray"), !hy2Ready() || !s.data.On("hy2") || active("vpnpanel-hy2"); {
-	case xray && hy:
-		status = "работает"
-	case xray:
-		status = "без Hysteria"
+	part := partOf(tab, r)
+	var status, logText string
+	var units map[string]unit
+	if (tab == "" || tab == "protocols") && s.mon != nil {
+		s.mon.mu.Lock()
+		units = s.mon.units
+		s.mon.mu.Unlock()
 	}
-	if s.data.Paused {
-		status = "выключен"
+	checked := make(map[string]bool)
+	active := func(name string) bool {
+		if u, ok := units[name]; ok {
+			return u.Active
+		}
+		if on, ok := checked[name]; ok {
+			return on
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		checked[name] = exec.CommandContext(ctx, "systemctl", "is-active", "--quiet", name).Run() == nil
+		return checked[name]
+	}
+	if tab == "" {
+		logText = hideIPs(tail("/var/log/vpnpanel/xray-error.log"))
+		switch {
+		case s.data.Paused:
+			status = "выключен"
+		case !active("vpnpanel-xray"):
+			status = "не работает"
+		case hy2Ready() && s.data.On("hy2") && !active("vpnpanel-hy2"):
+			status = "без Hysteria"
+		default:
+			status = "работает"
+		}
 	}
 	var services []service
 	if tab == "protocols" {
@@ -387,29 +420,34 @@ func (s *server) main(w http.ResponseWriter, r *http.Request, sess session, tab,
 	}
 	var content siteContent
 	var certs []certView
-	if tab == "site" {
+	if tab == "site" && part == "generator" {
 		content = loadContent(s.dir, r.URL.Query().Get("template"))
+	}
+	if tab == "site" && part == "certs" {
 		for _, name := range []string{s.data.Domain, s.data.TgWeb, s.data.TgTLS} {
 			if name != "" {
 				certs = append(certs, certificate(name))
 			}
 		}
-		if r.Method == http.MethodGet && r.URL.Query().Has("done") {
-			notice = "Готово."
-		}
+	}
+	if tab == "site" && r.Method == http.MethodGet && r.URL.Query().Has("done") {
+		notice = "Готово."
 	}
 	var found versions
 	var zoneList []zoneChoice
 	clock, kept, noSwap := "", "", false
-	if tab == "settings" {
+	if tab == "settings" && part == "updates" {
+		found = s.data.versions()
+	}
+	if tab == "settings" && part == "system" {
 		now := time.Now()
-		found, zoneList, clock = s.data.versions(), s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
+		zoneList, clock = s.data.zoneChoices(now), now.In(s.data.zone()).Format("02.01.2006 15:04")
 		kept = s.backupInfo()
 		_, _, _, swapTotal := memory("/proc")
 		noSwap = swapTotal == 0
 	}
-	s.show(w, r, view{Switches: picks, Parts: partsOf(tab), Part: partOf(tab, r), Versions: found, Zones: zoneList, Clock: clock, Backups: kept, BackupOn: s.data.BackupOn, BackupKeep: s.data.backupKeep(), BackupKeeps: backupKeeps, NoSwap: noSwap, AWGReady: awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
-		Log: hideIPs(tail("/var/log/vpnpanel/xray-error.log")), Fingerprints: fingerprints})
+	s.show(w, r, view{Switches: picks, Parts: partsOf(tab), Part: part, Versions: found, Zones: zoneList, Clock: clock, Backups: kept, BackupOn: s.data.BackupOn, BackupKeep: s.data.backupKeep(), BackupKeeps: backupKeeps, NoSwap: noSwap, AWGReady: tab == "protocols" && awgReady(), Site: content, Templates: siteTemplates, Layouts: siteLayouts, Motifs: siteMotifs, Certs: certs, Notice: notice, Modes: xhttpModes, Services: services, Problems: s.problems, CSRF: sess.csrf, Data: s.data, Error: errText, Status: status, Tab: tab,
+		Log: logText, Fingerprints: fingerprints})
 }
 
 func tail(path string) string {

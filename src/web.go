@@ -75,6 +75,7 @@ type server struct {
 	queue    queue
 	wanted   task      // the maintenance task last requested
 	wantedAt time.Time // and when; zero once the helper has answered
+	readTask *task     // captured for a single read-only page request
 }
 
 // count adds up traffic while the panel runs.
@@ -226,7 +227,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	locked := true
+	defer func() {
+		if locked {
+			s.mu.Unlock()
+		}
+	}()
 
 	if token, ok := strings.CutPrefix(r.URL.Path, "/s/"); ok {
 		// While the VPN is paused apps keep the profiles they have.
@@ -277,7 +283,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		s.get(w, r, sess, path)
+		// Writers publish new Data and online maps rather than mutating them.
+		// Keep authentication, pending switches and one-shot notices atomic.
+		reader := s.readView(path)
+		locked = false
+		s.mu.Unlock()
+		reader.get(w, r, sess, path)
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(r.PostFormValue("csrf")), []byte(sess.csrf)) != 1 {
@@ -391,4 +402,25 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	s.trust(w, r) // after the session, which stays the first cookie
 	http.Redirect(w, r, s.base(), http.StatusSeeOther)
 	return
+}
+
+// readView is called with s.mu held. Never copy a live mutex or a session map.
+// The monitor, traffic meter and client registry have their own locks.
+func (s *server) readView(path string) *server {
+	v := &server{
+		dir: s.dir, data: s.data, mon: s.mon, online: s.online,
+		traffic: s.traffic, clients: s.clients, problems: slices.Clone(s.problems),
+	}
+	if path == "online" {
+		v.queue.failed, s.queue.failed = s.queue.failed, ""
+		return v
+	}
+	if len(s.queue.changes) != 0 && path != "stats" && path != "task" {
+		v.data = s.planned()
+	}
+	if path != "stats" && !strings.HasPrefix(path, "awgconf/") {
+		current := s.taskNow(time.Now())
+		v.readTask = &current
+	}
+	return v
 }
