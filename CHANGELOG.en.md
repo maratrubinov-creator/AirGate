@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.105
+- The panel now uses Fluent 2 styling. The user list shows the number of users, current connections and monthly traffic.
+- Settings → Interface now offers compact mode. Standard spacing remains the default, including after an upgrade. The server saves the preference for all devices. Refresh open pages to see the change. No VPN restart is needed.
+
 ## 0.104
 - The updates table and the "Update packages" button now display and track `certbot` alongside `nginx` (and the confirmation dialog no longer mentions Caddy).
 - Installing and updating `telemt` now uses the static `musl` build (independent of system `glibc`), and `telemt` updates now verify port `18080` and the `nginx` response with automatic rollback on failure.

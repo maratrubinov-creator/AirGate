@@ -4,6 +4,7 @@ package main
 // it belongs to is written only there.
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"slices"
@@ -73,6 +74,7 @@ var actions = map[string]action{
 	"backupset":  {"settings", setBackups},
 	"backupnow":  {"settings", backupNowPress},
 	"backupdel":  {"settings", deleteBackups},
+	"density":    {"settings", setDensity},
 	"timezone":   {"settings", setTimeZone},
 	"expert":     {"settings", expertMode},
 
@@ -123,4 +125,22 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 		}
 		http.Redirect(w, r, s.base()+to, http.StatusSeeOther)
 	}
+}
+
+func setDensity(p *post) error {
+	on := p.field("on")
+	if on != "0" && on != "1" {
+		return errors.New("неверное значение плотности")
+	}
+	next := *p.s.data
+	next.Compact = on == "1"
+	if next.Compact == p.s.data.Compact {
+		return nil
+	}
+	// A display preference needs no VPN reconfiguration.
+	if err := save(p.s.dir, &next); err != nil {
+		return err
+	}
+	p.s.data = &next
+	return nil
 }

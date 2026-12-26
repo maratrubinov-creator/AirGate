@@ -9,7 +9,7 @@ import (
 )
 
 // The first one is shown when none is asked for.
-var settingsParts = []tabInfo{{"updates", "Обновления"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}}
+var settingsParts = []tabInfo{{"updates", "Обновления"}, {"density", "Интерфейс"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}}
 
 var siteParts = []tabInfo{{"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
 
@@ -23,7 +23,7 @@ func partOfAction(action string, r *http.Request) string {
 	switch {
 	case action == "vpn" || action == "maintain" && r.PostFormValue("do") == "restart":
 		return "services"
-	case action == "expert" || action == "password":
+	case action == "density" || action == "expert" || action == "password":
 		return action
 	case action == "timezone" || action == "swap" || action == "export" || action == "exportlast" || action == "backupset" || action == "backupnow" || action == "backupdel":
 		return "system"
