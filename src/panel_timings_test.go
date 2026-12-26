@@ -12,6 +12,7 @@ import (
 
 // Synthetic data only. No live server, network listener or real subscriptions.
 func TestPanelTimings(t *testing.T) {
+  if !strings.Contains(string(qr("demo")), "<svg") {t.Fatal("QR renderer missing")}
   dir:=t.TempDir()
   oldTask,oldSite,oldCert,original:=taskDir,siteDir,certDir,asked
   defer func(){taskDir,siteDir,certDir,asked=oldTask,oldSite,oldCert,original}()
@@ -60,6 +61,11 @@ func TestPanelTimings(t *testing.T) {
     measure("detail",func()int{return get("user/"+d.Devices[0].ID)})
     measure("online_cached",func()int{return get("online")})
     measure("settings_density",func()int{return get("settings?part=density")})
+    measure("settings_minimal_render",func()int{
+       w:=httptest.NewRecorder()
+       s.show(w,req("settings?part=density"),view{Data:d,Tab:"settings",Part:"density",Parts:partsOf("settings"),CSRF:"demo"})
+       return w.Body.Len()
+    })
     measure("save",func()int{d.Compact=!d.Compact;if err:=save(dir,d);err!=nil{t.Fatal(err)};return 0})
     if n==10 {
       measure("server",func()int{return get("")})

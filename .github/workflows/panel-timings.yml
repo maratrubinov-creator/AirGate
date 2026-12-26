@@ -12,6 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Install QR renderer on the ephemeral runner
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qrencode
       - working-directory: src
         env:
           GOTOOLCHAIN: go1.27.5
