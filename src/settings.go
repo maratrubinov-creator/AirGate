@@ -191,6 +191,9 @@ func (s *server) maintain(do, sure string) error {
 // taskNow is the helper's last report. Until it speaks of the task just
 // requested, that task counts as running: the old report is not its result.
 func (s *server) taskNow(now time.Time) task {
+	if s.readTask != nil {
+		return *s.readTask
+	}
 	t := readTask()
 	if s.wantedAt.IsZero() {
 		return t

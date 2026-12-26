@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"math"
 	"net"
 	"os"
@@ -135,7 +136,9 @@ func (mon *monitor) look() {
 // services asks systemd about all of them at once.
 func services() map[string]unit {
 	args := []string{"show", "-p", "Id", "-p", "ActiveState", "-p", "ActiveEnterTimestampMonotonic", "-p", "MemoryCurrent"}
-	out, err := exec.Command("systemctl", append(args, unitNames...)...).Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "systemctl", append(args, unitNames...)...).Output()
 	if err != nil {
 		return nil
 	}

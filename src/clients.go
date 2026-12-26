@@ -150,3 +150,12 @@ func (g *registry) forget(user, key string) {
 	}
 	g.save()
 }
+
+func (g *registry) count(user string) int {
+	if g == nil {
+		return 0
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return len(g.list[user])
+}

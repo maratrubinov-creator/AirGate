@@ -4,6 +4,7 @@ package main
 // is asked here; what is newest is found out by maintain.sh, run by the helper.
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,7 +15,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.105"
+const release = "0.106"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -87,7 +88,9 @@ func versionIn(out string) string {
 
 // asked runs a program and returns its version, empty when it is not there.
 var asked = func(name string, arg string) string {
-	out, err := exec.Command(name, arg).CombinedOutput()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, arg).CombinedOutput()
 	if err != nil {
 		return ""
 	}
