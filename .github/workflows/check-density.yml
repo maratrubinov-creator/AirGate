@@ -19,4 +19,6 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           go build -o "$RUNNER_TEMP/vpnpanel" .
-          gofmt -l .
+          gofmt -d .
+          test -z "$(gofmt -l .)"
+          go test -count=1 -race .

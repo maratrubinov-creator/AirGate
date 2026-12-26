@@ -163,7 +163,7 @@ func TestPanelDensity(t *testing.T) {
 	if err := save(dir, d); err != nil {
 		t.Fatal(err)
 	}
-	s := &server{dir: dir, data: d}
+	s := &server{dir: dir, data: d, mon: newMonitor(), sessions: map[string]session{sid("c"): {"token", time.Now().Add(time.Hour)}}}
 	change := func(value string) error {
 		r := httptest.NewRequest("POST", "/density", strings.NewReader("on="+value))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -174,6 +174,17 @@ func TestPanelDensity(t *testing.T) {
 		got, err := load(dir)
 		if err != nil || got.Compact != want || s.data.Compact != want || got.PanelPath != d.PanelPath {
 			t.Fatalf("density: want %v on disk and in memory, unchanged panel path, err=%v", want, err)
+		}
+		// A fresh page request uses the saved mode, without browser storage.
+		r := httptest.NewRequest("GET", s.base()+"settings?part=density", nil)
+		r.AddCookie(&http.Cookie{Name: "s", Value: "c"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		page := w.Body.String()
+		if w.Code != 200 || !strings.Contains(page, `id="density-label"`) ||
+			strings.Contains(page, `<body class="app compact">`) != want ||
+			strings.Contains(page, `aria-describedby="density-info" aria-checked="true"`) != want {
+			t.Fatalf("unexpected density on settings page, want %v", want)
 		}
 	}
 	check(false)
