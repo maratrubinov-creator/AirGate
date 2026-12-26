@@ -97,6 +97,7 @@ type monitor struct {
 	proc      string
 	started   time.Time
 	prev      counters
+	cache     map[[2]int]series // limited to standard periods, valid for one sample
 	history   []sample
 	taken     int // samples ever, so that chart buckets do not shift
 	st        stats
@@ -431,6 +432,7 @@ func (mon *monitor) take(now time.Time) {
 	}
 	mon.history = append(mon.history, s)
 	mon.taken++
+	clear(mon.cache)
 	if n := len(mon.history); n > samplesKept {
 		mon.history = mon.history[n-samplesKept:]
 	}
@@ -441,13 +443,14 @@ func (mon *monitor) over(metric, seconds int) series {
 	step := int(sampleEvery / time.Second)
 	window := max(seconds/step, 1)
 	size := max((window+maxPoints-1)/maxPoints, 1)
-	out := series{P: []float64{}, Every: size * step}
+	out := series{P: make([]float64, 0, maxPoints+1), Every: size * step}
 	n := min(window, len(mon.history))
 	first := mon.taken - n // number of the oldest sample in the window
 	var sum, bucket float64
 	count := 0
-	for i, s := range mon.history[len(mon.history)-n:] {
-		v := s[metric]
+	windowData := mon.history[len(mon.history)-n:]
+	for i := range windowData {
+		v := windowData[i][metric]
 		sum += v
 		out.Max = max(out.Max, v)
 		bucket += v
@@ -462,6 +465,26 @@ func (mon *monitor) over(metric, seconds int) series {
 	}
 	out.Max = round(out.Max)
 	return out
+}
+
+// cachedSeries runs under mon.mu. Results are immutable while responses
+// are encoded. Keep arbitrary custom periods out of the shared cache.
+func (mon *monitor) cachedSeries(metric, seconds int) series {
+	switch seconds {
+	case 120, 300, 1800, 3600, 21600, 43200:
+	default:
+		return mon.over(metric, seconds)
+	}
+	key := [2]int{metric, seconds}
+	if hit, ok := mon.cache[key]; ok {
+		return hit
+	}
+	if mon.cache == nil {
+		mon.cache = make(map[[2]int]series)
+	}
+	result := mon.over(metric, seconds)
+	mon.cache[key] = result
+	return result
 }
 
 // snapshot answers with the current values and the requested "value:seconds".
@@ -483,7 +506,7 @@ func (mon *monitor) snapshot(want []string) stats {
 		seconds, err := strconv.Atoi(period)
 		for i, known := range metricNames {
 			if err == nil && name == known && seconds > 0 && seconds <= 12*60*60 {
-				s.Series[q] = mon.over(i, seconds)
+				s.Series[q] = mon.cachedSeries(i, seconds)
 			}
 		}
 	}

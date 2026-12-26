@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.108
+- The user list shares rename and delete dialogs across rows and updates only changed connection states.
+- Charts reuse calculations until the next sample. The panel skips rendering unchanged data and cancels outdated requests when selecting a different period.
+
 ## 0.107
 - User cards load QR codes when visible. Failed requests can be retried, and a full page with codes is available without JavaScript.
 - Switching profiles fetches only the connection sections and preserves expanded panels.

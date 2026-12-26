@@ -75,6 +75,7 @@ func TestPanelTimings(t *testing.T) {
       measure("server",func()int{return get("")})
       measure("protocols",func()int{return get("protocols")})
       measure("stats2m",func()int{return get(query(120))})
+      measure("stats12h_uncached",func()int{clear(s.mon.cache);return get(query(43200))})
       measure("stats12h",func()int{return get(query(43200))})
       measure("qr",func()int{qr(strings.Repeat("x",230));return 0})
       calls:=0

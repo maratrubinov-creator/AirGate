@@ -576,7 +576,7 @@ body.app{display:flex}
 <div class="card stat"><span>Подключения</span><b data-total>{{.Online}}</b></div>
 <div class="card stat"><span>За месяц</span><b>{{.Total}}</b></div>
 </div>
-{{if .Data.Devices}}<div class="card list users">
+{{if .Data.Devices}}<div class="card list users"><noscript><style>.users .menu{display:none}</style>Чтобы изменить имя или удалить пользователя, откройте его карточку.</noscript>
 {{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
 <a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}</a>
@@ -584,12 +584,12 @@ body.app{display:flex}
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{(index $.Use .ID).Month}}<small>за месяц</small></a>
 <form method="post" action="{{$.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
 <details class="menu"><summary aria-label="Действия: {{.Name}}" title="Действия">⋮</summary><div>
-<button type="button" popovertarget="ren-{{.ID}}">{{template "pen"}}Переименовать</button>
-<button type="button" class="danger" popovertarget="del-{{.ID}}">{{template "bin"}}Удалить</button></div></details>
+<button type="button" popovertarget="ren-list" data-edit>{{template "pen"}}Переименовать</button>
+<button type="button" class="danger" popovertarget="del-list" data-edit>{{template "bin"}}Удалить</button></div></details>
 <span class="tags">{{range (index $.Users .ID).Protocol}}<span class="tag">{{icon .}}{{.}}</span>{{end}}</span>
 </div>{{end}}
 </div>
-{{range .Data.Devices}}{{template "userpops" (who $.Base $.CSRF .ID .Name "list")}}{{end}}{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
+{{template "userpops" (who .Base .CSRF "list" "" "list")}}{{else}}<div class="card muted">Пользователей пока нет. Добавьте первого.</div>{{end}}
 {{end}}
 {{end}}
 </main>{{if not .Login}}{{template "overlay" .}}{{end}}
@@ -597,20 +597,24 @@ body.app{display:flex}
 (function(){
 var base={{.Base}},total=document.querySelector('[data-total]'),card=document.querySelector('[data-card]'),fail=document.getElementById('fail'),timer;
 function each(sel,fn){document.querySelectorAll(sel).forEach(fn)}
-function rows(){return document.querySelectorAll('[data-row]')}
+var userRows=document.querySelectorAll('[data-row]'),pendingOnline;
 function say(text){fail.textContent=text;fail.hidden=false;setTimeout(function(){location.reload()},4000)}
-function status(el,n){var i=document.createElement('i');i.className='dot '+(n?'ok':'idle');el.textContent=n||'не в сети';el.prepend(i)}
+function status(el,n){if(el.textContent===(n||'не в сети'))return;var i=document.createElement('i');i.className='dot '+(n?'ok':'idle');el.textContent=n||'не в сети';el.prepend(i)}
 function update(){
-if(document.hidden)return;
-fetch(base+'online',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+if(document.hidden||pendingOnline)return;
+pendingOnline=new AbortController();
+var timeout=setTimeout(function(){pendingOnline.abort()},9000);
+fetch(base+'online',{credentials:'same-origin',cache:'no-store',signal:pendingOnline.signal}).then(function(r){return r.json()}).then(function(d){
 if(d.error)say(d.error);
-if(total)total.textContent=d.total;
+if(total&&total.textContent!==String(d.total))total.textContent=d.total;
 if(card)status(card,d.users[card.dataset.card]);
-rows().forEach(function(row){if(row.classList.contains('off'))return;
+userRows.forEach(function(row){if(row.classList.contains('off'))return;
 var n=d.users[row.dataset.row],s=row.querySelector('.name small');
-row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=n?'в сети: '+n:'не в сети'});
-}).catch(function(){})}
-if(total||card||rows().length){update();setInterval(update,5000);document.addEventListener('visibilitychange',update)}
+var text=n?'в сети: '+n:'не в сети';
+if(s.textContent===text)return;
+row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=text});
+}).catch(function(){}).finally(function(){clearTimeout(timeout);pendingOnline=null})}
+if(total||card||userRows.length){update();setInterval(update,5000);document.addEventListener('visibilitychange',update)}
 
 // The switch moves at once; the server applies the change right after answering.
 function paint(form,on){
@@ -682,6 +686,15 @@ send(form,body,true).then(function(){clearTimeout(timer);timer=setTimeout(functi
 each('[data-all]',function(b){b.addEventListener('click',function(){
 b.form.querySelectorAll('input[name=p]').forEach(function(c){c.checked=!!b.dataset.all})})});
 
+// Fill the shared popover before its native click action opens it.
+document.addEventListener('click',function(e){
+var trigger=e.target.closest('[data-edit]');if(!trigger)return;
+var row=trigger.closest('[data-row]'),pop=document.getElementById(trigger.getAttribute('popovertarget'));
+var name=row.querySelector('.name b').textContent;
+pop.querySelector('input[name=id]').value=row.dataset.row;
+var field=pop.querySelector('input[name=name]');
+if(field)field.value=name;else pop.querySelector('p b').textContent=name
+},true);
 // A row menu closes when something else is clicked or one of its items chosen.
 document.addEventListener('click',function(e){each('.menu[open]',function(m){if(!m.contains(e.target)||e.target.closest('button'))m.open=false})});
 // Other tasks are followed in the side panel. The pages they change are
@@ -789,7 +802,7 @@ document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revo
 (function(){
 var box=document.getElementById('load');if(!box)return;
 function el(id){return document.getElementById(id)}
-function put(id,text){el(id).textContent=text}
+function put(id,text){var target=el(id);if(target.textContent!==String(text))target.textContent=text}
 function ru(n,d){return n.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d})}
 function size(n){var u=['Б','КБ','МБ','ГБ','ТБ'],i=0;while(n>=1024&&i<4){n/=1024;i++}return ru(n,i&&n<100?(n<10?2:1):0)+' '+u[i]}
 function speed(n){n*=8;return n>=1e9?ru(n/1e9,2)+' Гбит/с':n>=1e6?ru(n/1e6,1)+' Мбит/с':ru(n/1e3,0)+' Кбит/с'}
@@ -799,7 +812,7 @@ function span(s){if(s<60)return s+' с';var d=Math.floor(s/86400),h=Math.floor(s
 return d?d+' д '+h+' ч':h?h+' ч '+m+' мин':m+' мин'}
 function plural(n,one,few,many){var t=n%10,u=n%100;return n+' '+(t==1&&u!=11?one:t>1&&t<5&&(u<12||u>14)?few:many)}
 function remember(key,value){try{if(value===undefined)return localStorage.getItem(key);localStorage.setItem(key,value)}catch(e){return null}}
-var cards={cpu:['cpu'],ram:['ram'],swap:['swap'],disk:['disk'],net:['rx','tx'],conn:['vless','hy2','awg']},ranges={},last;
+var cards={cpu:['cpu'],ram:['ram'],swap:['swap'],disk:['disk'],net:['rx','tx'],conn:['vless','hy2','awg']},ranges={};
 document.querySelectorAll('[data-range]').forEach(function(s){var key=s.dataset.range,kept=remember('range-'+key);
 if(kept&&s.querySelector('option[value="'+Number(kept)+'"]'))s.value=kept;ranges[key]=+s.value;
 s.onchange=function(){ranges[key]=+s.value;remember('range-'+key,s.value);update(true)}});
@@ -807,6 +820,9 @@ function shape(tag,cls,d){var p=document.createElementNS('http://www.w3.org/2000
 // A chart spans the whole period: shorter history stays at the right edge.
 function draw(id,range,list,top,format,grid,average){
 var box=el('g-'+id),svg=box.querySelector('svg');
+var signature=JSON.stringify([range,list,top,average]);
+if(svg&&box.signature===signature)return;
+box.signature=signature;
 if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');box.appendChild(svg);hover(box)}
 svg.textContent='';
 if(grid)[8,31,54,77].forEach(function(y){svg.appendChild(shape('path','grid-line','M0 '+y+'H100'))});
@@ -861,19 +877,23 @@ function sign(k){var ns='http://www.w3.org/2000/svg',s=document.createElementNS(
 s.setAttribute('class','pi k-'+k);s.setAttribute('aria-hidden','true');u.setAttribute('href','#pi-'+k);s.appendChild(u);return s}
 var states={bad:'не работает',off:'выключен',absent:'не установлен'};
 function modules(list){
-var t=el('modules');t.textContent='';
+var t=el('modules'),signature=JSON.stringify(list);
+if(t.signature===signature)return;
+t.signature=signature;t.textContent='';
 list.forEach(function(m){
 var who=node('span','who'),text=node('span');var b=node('b');if(m.icon)b.append(sign(m.icon));b.append(m.name);
 text.append(b,node('small','',states[m.state]||m.note));
 who.append(node('i','dot'+(m.state==='ok'?' ok':m.state==='bad'?'':' idle')),text);
 t.appendChild(row('',who,m.up?span(m.up):'—',m.mem?size(m.mem):'—'))})}
-var busy=false;
+var pendingStats;
 function update(force){
-if(document.hidden||(busy&&force!==true))return;
+if(document.hidden||(pendingStats&&force!==true))return;
+if(pendingStats)pendingStats.abort();
 var q=[];Object.keys(cards).forEach(function(key){cards[key].forEach(function(m){q.push('q='+m+':'+ranges[key])})});
-busy=true;var mine=last=q.join('&');
-fetch(box.dataset.url+'?'+mine,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(mine===last)show(d)})
-.catch(function(){}).then(function(){busy=false})}
+var current=pendingStats=new AbortController(),timeout=setTimeout(function(){current.abort()},9000);
+fetch(box.dataset.url+'?'+q.join('&'),{credentials:'same-origin',cache:'no-store',signal:current.signal})
+.then(function(r){return r.json()}).then(function(d){if(current===pendingStats)show(d)})
+.catch(function(){}).finally(function(){clearTimeout(timeout);if(current===pendingStats)pendingStats=null})}
 function reveal(on){el('ips').classList.toggle('hide',!on);var b=el('eye'),t=on?'Скрыть адреса':'Показать адреса';b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t)}
 reveal(remember('show-ip')==='1');
 el('eye').onclick=function(){var on=el('ips').classList.contains('hide');reveal(on);remember('show-ip',on?'1':'0')};
