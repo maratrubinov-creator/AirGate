@@ -1,0 +1,22 @@
+name: Check panel density
+on:
+  push:
+    branches: [feature/fluent-density]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: src
+        env:
+          GOTOOLCHAIN: go1.27.5
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+          go build -o "$RUNNER_TEMP/vpnpanel" .
+          gofmt -l .

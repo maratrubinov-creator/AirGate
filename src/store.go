@@ -81,6 +81,7 @@ type Data struct {
 	Paused      bool     `json:"paused,omitempty"`      // the whole VPN is switched off in the settings
 	BackupOn    bool     `json:"backup_on,omitempty"`   // daily copies of the settings, off by default
 	BackupKeep  int      `json:"backup_keep,omitempty"` // how many copies to keep, 0: seven
+	Compact     bool     `json:"compact,omitempty"`
 	TimeZone    string   `json:"time_zone,omitempty"`   // of the dates in the panel, empty: as on the server
 	// Protocol settings; the zero value of each is the default.
 	HyObfs    string   `json:"hy2_obfs,omitempty"` // Salamander password, empty: off

@@ -203,9 +203,65 @@ body.app{display:flex}
 }
 @media(prefers-color-scheme:dark){:root{--pressed:#454545;--bg:#1f1f1f;--card:#292929;--text:#fff;--muted:#c8c8c8;--line:#3d3d3d;--outline:#8a8a8a;--accent:#6b93f5;--on:#0a1120;--tone:#27324f;--on-tone:#a9c0ff;--soft:#2b3550;--on-soft:#fff;--ok:#3fcf8e;--bad:#ff7a8a;--third:#f0a040;--side:#292929;--high:#333;--stroke:#5c5c5c;--stroke-low:#9a9a9a;--hover:#363636;--shadow:0 0 2px #0006,0 2px 4px #00000080;--shadow-high:0 0 8px #0008,0 14px 28px #000a}.k-tg{color:#4fc3d8}.preview{background:#fff}}
 @media(forced-colors:active){:root{--bg:Canvas;--card:Canvas;--text:CanvasText;--muted:CanvasText;--line:CanvasText;--stroke:ButtonBorder;--stroke-low:ButtonBorder;--accent:Highlight;--on:HighlightText;--soft:Canvas;--on-soft:CanvasText;--hover:Canvas;--pressed:Canvas}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid Highlight}button.switch::after{background:CanvasText}button.switch[aria-checked=true]::after{background:HighlightText}}
+/* Fluent 2 surfaces. Density changes spacing, never the base text size. */
+.app{--accent:#0f6cbd;--on-tone:#11579c;--tone:#e0efff;--soft:#edf3fa;--line:#e1e5eb;--text:#242424;--muted:#535967;--shadow:0 1px 3px #14285220,0 0 1px #14285222;background:linear-gradient(125deg,#dceafb,#f6f7fc 50%,#eeeafd) fixed;min-height:100vh}
+.app .card,.app .pop{border-radius:10px}
+.app .side a{border-radius:7px}
+.section-title,.add h1{font-size:1.65rem;letter-spacing:-.02em}
+.section-title,.add{margin-bottom:1.25rem}
+.add{justify-content:space-between}
+.users .tag{border-radius:1rem}
+.user-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.25rem}
+.user-stats .stat{display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere;gap:.25rem}
+.user-stats b{font-weight:600}
+.density{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.density .muted{margin-top:.25rem}
+.density button.switch::before{content:"";position:absolute;inset:-13px -4px}
+.app .parts{flex-wrap:wrap}
+@media(min-width:800px){
+.app .side{background:transparent;padding:1.25rem .75rem;gap:.25rem}
+.app .side a[aria-current]{background:var(--card);box-shadow:var(--shadow)}
+.app:not(.compact) main{padding-block:1.75rem}
+}
+@media(max-width:799px){
+.section-title,.add h1{font-size:1.3rem}
+.section-title,.add,.user-stats{margin-bottom:.85rem}
+.user-stats{gap:.4rem}
+.user-stats .stat{padding:.65rem .45rem}
+.user-stats .stat b{font-size:1.05rem}
+.user-stats .stat span{font-size:.75rem}
+.parts a{padding:.55rem .5rem}
+}
+.compact .section-title,.compact .add,.compact .top,.compact .parts,.compact .user-stats,.compact .stats.brief{margin-bottom:.65rem}
+.compact h2:not(.first){margin-block:1rem .35rem}
+.compact .card:not(.list):not(.mon .card){padding-block:.65rem}
+.compact .row{min-height:2.75rem;padding-block:.28rem}
+.compact .avatar{width:2rem;height:2rem}
+.compact .users .tags{padding-left:2.8rem}
+.compact .stat b{font-size:1.2rem}
+.compact .stat.small b{font-size:1rem}
+.compact .stack>*+*{margin-top:.6rem}
+.compact .stack>input[type=hidden]+*{margin-top:0}
+.compact .table>div{min-height:2rem;padding-block:.2rem}
+.compact #load .mon{gap:.55rem}
+.compact #load .mon .card{padding-block:.6rem}
+.compact #load .chart:not(.tall){height:2.4rem;margin-bottom:-.6rem}
+.compact #load .chart.tall{height:5rem}
+.compact #load .mon .big{font-size:1.4rem;margin-top:.1rem}
+@media(min-width:1100px){.compact .users .tags{padding-left:0}}
+@media(max-width:799px){
+.compact .user-stats .stat{padding-block:.4rem}
+.compact .user-stats b{font-size:1rem}
+.compact .row{min-height:3rem}
+}
+@media(pointer:coarse){.compact .row{min-height:3rem}}
+@media(prefers-color-scheme:dark){
+.app{--accent:#75baff;--on-tone:#acd5ff;--tone:#173c60;--soft:#283749;--line:#39414b;--text:#f5f5f5;--muted:#c0c8d3;--card:#252a32;--side:#20252c;background:linear-gradient(125deg,#172535,#191b20 50%,#232131) fixed}
+}
+@media(forced-colors:active){.app{background:Canvas;--text:CanvasText;--muted:CanvasText;--line:CanvasText;--accent:Highlight;--card:Canvas;--side:Canvas;--soft:Canvas;--on-tone:CanvasText;--tone:Canvas}}
 </style>
 </head>
-<body{{if not .Login}} class="app"{{end}}><svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="pi-xhttp" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="pi-vision" viewBox="0 0 24 24"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/></symbol><symbol id="pi-tls" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></symbol><symbol id="pi-hy" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="pi-awg" viewBox="0 0 24 24"><path d="M3 20v-6a9 9 0 0118 0v6M8 20v-5a4 4 0 018 0v5"/></symbol><symbol id="pi-tg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></symbol><symbol id="pi-xray" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 9v6M9 12h6"/></symbol><symbol id="pi-nginx" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM7.500 7h.01M7.500 17h.01"/></symbol><symbol id="pi-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M7 13h5"/></symbol></svg>
+<body{{if not .Login}} class="app{{if and .Data .Data.Compact}} compact{{end}}"{{end}}><svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="pi-xhttp" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="pi-vision" viewBox="0 0 24 24"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/></symbol><symbol id="pi-tls" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></symbol><symbol id="pi-hy" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="pi-awg" viewBox="0 0 24 24"><path d="M3 20v-6a9 9 0 0118 0v6M8 20v-5a4 4 0 018 0v5"/></symbol><symbol id="pi-tg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></symbol><symbol id="pi-xray" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 9v6M9 12h6"/></symbol><symbol id="pi-nginx" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM7.500 7h.01M7.500 17h.01"/></symbol><symbol id="pi-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M7 13h5"/></symbol></svg>
 {{if not .Login}}<input type="checkbox" id="nav" aria-label="Меню">
 <aside class="side">
 <div class="brand">{{template "logo"}}<div><b>AirGate</b><span>{{.Data.Domain}}</span></div></div>
@@ -277,7 +333,7 @@ body.app{display:flex}
 <button class="primary">Выпустить новую ссылку</button></form>
 </div>
 {{else}}
-<h1 class="hidden-title">{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1>
+{{if ne .Tab "users"}}<h1 class="section-title">{{range .Tabs}}{{if eq .ID $.Tab}}{{.Title}}{{end}}{{end}}</h1>{{end}}
 {{if eq .Tab ""}}
 {{if .Problems}}<div class="card alert" role="alert"><b>Сайт маскировки: нужна проверка</b>{{range .Problems}}<div>{{.}}</div>{{end}}</div>{{end}}
 <div class="stats four brief">
@@ -441,6 +497,14 @@ body.app{display:flex}
 <form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button><span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
 <div class="inline wrap"><button type="button" popovertarget="up-modules"{{if not .Versions.Modules}} disabled{{end}}>Обновить модули</button><button type="button" popovertarget="up-system"{{if not .Versions.System}} disabled{{end}}>Обновить пакеты</button><button type="button" popovertarget="up-panel"{{if not .Versions.Panel}} disabled{{end}}>Обновить панель</button></div>
 </div>
+{{else if eq .Part "density"}}
+<form class="card density" method="post" action="{{.Base}}density">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="on" value="{{if .Data.Compact}}0{{else}}1{{end}}">
+<div><b id="density-label">Компактный режим</b>
+<div class="muted" id="density-info">Уменьшает отступы в карточках и списках. Выбор сохраняется на сервере для всех устройств.</div></div>
+<button type="submit" class="switch" role="switch" aria-labelledby="density-label" aria-describedby="density-info" aria-checked="{{if .Data.Compact}}true{{else}}false{{end}}"></button>
+</form>
 {{else if eq .Part "services"}}
 <div class="card acts">
 <div><button type="button" popovertarget="up-restart">Перезагрузить</button>
@@ -490,7 +554,7 @@ body.app{display:flex}
 {{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
-<div class="inline end add"><button type="button" class="primary" popovertarget="add-user">Добавить</button></div>
+<div class="inline add"><h1>Пользователи</h1><button type="button" class="primary" popovertarget="add-user">Добавить</button></div>
 <div class="pop" id="add-user" popover>
 <div class="pophead"><b>Новый пользователь</b><button type="button" popovertarget="add-user" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
 <form class="stack" method="post" action="{{.Base}}add"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="choose" value="yes">
@@ -498,6 +562,11 @@ body.app{display:flex}
 <div class="inline wrap"><button type="button" data-all="1">Включить все</button><button type="button" data-all="">Отключить все</button></div>
 <div class="picks">{{range .Switches}}<label class="check"><input type="checkbox" name="p" value="{{.ID}}" checked><span>{{icon .ID}}{{.Name}}{{if .Note}}<small>{{.Note}}</small>{{end}}</span></label>{{end}}</div>
 <button class="primary">Добавить</button></form></div>
+<div class="stats user-stats">
+<div class="card stat"><span>Всего</span><b>{{len .Data.Devices}}</b></div>
+<div class="card stat"><span>Подключения</span><b data-total>{{.Online}}</b></div>
+<div class="card stat"><span>За месяц</span><b>{{.Total}}</b></div>
+</div>
 {{if .Data.Devices}}<div class="card list users">
 {{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>

@@ -98,6 +98,7 @@ func TestActions(t *testing.T) {
 		{"restartweb", "", "site?part=certs&done"},
 		{"maintain", "do=check", "settings"},
 		{"vpn", "sure=yes&on=0", "settings?part=services"},
+		{"density", "on=1", "settings?part=density"},
 		{"timezone", "zone=Europe%2FSamara", "settings?part=system"},
 		{"fingerprint", "fp=" + fingerprints[0], "protocols"},
 		{"rotate", "sure=yes", "protocols"},
@@ -119,6 +120,7 @@ func TestActions(t *testing.T) {
 		{"userproto", "id=aa&p=xhttp&on=0", "users"},
 		{"protocol", "p=vision&on=0", "protocols"},
 		{"password", pass, "settings"},
+		{"density", "on=1", "settings"},
 		{"hyinstall", "sure=yes", "protocols"},
 		{"awginstall", "sure=yes", "protocols"},
 		{"awg", "port=31000&mtu=1280&version=3.1&dns=1.1.1.1", "protocols"},
@@ -153,4 +155,43 @@ func TestActions(t *testing.T) {
 			t.Errorf("%s: %d %s", action, w.Code, w.Header().Get("Content-Type"))
 		}
 	}
+}
+
+func TestPanelDensity(t *testing.T) {
+	dir := t.TempDir()
+	d := NewData("example.org", "pw")
+	if err := save(dir, d); err != nil {
+		t.Fatal(err)
+	}
+	s := &server{dir: dir, data: d}
+	change := func(value string) error {
+		r := httptest.NewRequest("POST", "/density", strings.NewReader("on="+value))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return setDensity(&post{s: s, r: r})
+	}
+	check := func(want bool) {
+		t.Helper()
+		got, err := load(dir)
+		if err != nil || got.Compact != want || s.data.Compact != want || got.PanelPath != d.PanelPath {
+			t.Fatalf("density: want %v on disk and in memory, unchanged panel path, err=%v", want, err)
+		}
+	}
+	check(false)
+	if err := change("1"); err != nil {
+		t.Fatal(err)
+	}
+	check(true)
+	if err := change("bad"); err == nil {
+		t.Fatal("invalid density accepted")
+	}
+	s.dir = dir + "/data.json/missing"
+	if err := change("0"); err == nil {
+		t.Fatal("write failure ignored")
+	}
+	check(true)
+	s.dir = dir
+	if err := change("0"); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
 }
