@@ -1,0 +1,21 @@
+name: AirGate synthetic panel timings
+on:
+  push:
+    branches: [audit/panel-performance-0105]
+permissions:
+  contents: read
+jobs:
+  timings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: src
+        env:
+          GOTOOLCHAIN: go1.27.5
+        run: |
+          go version
+          gofmt -w panel_timings_test.go
+          go test -v -count=1 -run '^TestPanelTimings$' .
