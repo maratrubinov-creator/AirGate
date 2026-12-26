@@ -71,3 +71,40 @@ func TestPause(t *testing.T) {
 		t.Fatal(c)
 	}
 }
+
+func TestMaintainTestXray(t *testing.T) {
+	dir := t.TempDir()
+	cfg := `{"log":{"loglevel":"warning","access":"none","error":"/var/log/vpnpanel/xray-error.log"},"inbounds":[]}`
+	if err := os.WriteFile(dir+"/xray.json", []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	okStub := `#!/bin/sh
+set -eu
+[ "$*" = "run -test -c stdin:" ]
+[ "$XRAY_LOCATION_ASSET" = "/test/asset" ]
+python3 -c 'import json, sys; c = json.load(sys.stdin); assert c["log"] == {"loglevel": "warning"}, c["log"]'
+`
+	if err := os.WriteFile(dir+"/xray-ok", []byte(okStub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("bash", "-c", `. ../maintain.sh; DATA="$1"; ASSET="$2"; test_xray "$3"`, "_", dir, "/test/asset", dir+"/xray-ok").CombinedOutput()
+	if err != nil {
+		t.Fatalf("expected ok, got %v: %s", err, out)
+	}
+	badStub := `#!/bin/sh
+echo "Xray 26.12.22 (Xray, Penetrates Everything.)"
+echo "A unified platform for anti-censorship."
+echo "2026/12/26 15:00:00 [Info] Reading config"
+echo "2026/12/26 15:00:00 [Warning] deprecated"
+echo "Failed to start: bad config"
+exit 23
+`
+	if err := os.WriteFile(dir+"/xray-bad", []byte(badStub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err = exec.Command("bash", "-c", `. ../maintain.sh; DATA="$1"; ASSET="$2"; test_xray "$3"`, "_", dir, "/test/asset", dir+"/xray-bad").CombinedOutput()
+	got := string(out)
+	if err == nil || !strings.Contains(got, "Failed to start: bad config") || strings.Contains(got, "[Info]") || strings.Contains(got, "[Warning]") {
+		t.Fatalf("expected filtered error, got %v: %q", err, got)
+	}
+}
