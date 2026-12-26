@@ -14,7 +14,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.103"
+const release = "0.104"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -139,6 +139,7 @@ func (d *Data) versions() versions {
 		add(component{name, have, value(id, 1), "system"})
 	}
 	system("nginx", "nginx", "nginx", "-v")
+	system("certbot", "certbot", "certbot", "--version")
 	// A check made before 0.30 left a plain beta number, which is no version.
 	next := value("panel", 0)
 	if !strings.Contains(next, ".") {

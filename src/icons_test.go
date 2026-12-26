@@ -10,7 +10,7 @@ func TestIcons(t *testing.T) {
 		"xhttp": "xhttp", "vision": "vision", "xhttptls": "tls", "hy2": "hy", "awg": "awg", "tg": "tg", "tgweb": "tg", "tgtls": "tg",
 		"VLESS + XHTTP + REALITY": "xhttp", "VLESS + Vision + REALITY": "vision", "VLESS + XHTTP + TLS": "tls",
 		"Hysteria 2": "hy", "AmneziaWG 2.0": "awg", "Telegram web proxy": "tg", "Прокси Telegram": "tg", "telemt": "tg",
-		"Xray": "xray", "nginx": "nginx", "Веб-сервер": "nginx", "Панель": "panel", "Ядро": "",
+		"Xray": "xray", "nginx": "nginx", "certbot": "tls", "Веб-сервер": "nginx", "Панель": "panel", "Ядро": "",
 	} {
 		if got := iconKind(name); got != want {
 			t.Errorf("%q: %q instead of %q", name, got, want)

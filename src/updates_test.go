@@ -11,7 +11,7 @@ func TestVersions(t *testing.T) {
 	for out, want := range map[string]string{
 		"Xray 26.11.9 (Xray, Penetrates Everything.) 1a2b (go1.26.0 linux/amd64)": "26.11.9",
 		"  ░█▀▀ 1.2\n\nVersion:\tv2.14.0\nBuildDate: 2026.1.1\n":                  "2.14.0",
-		"telemt 3.5.16": "3.5.16", "nginx version: nginx/1.24.0 (Ubuntu)": "1.24.0", "no": "",
+		"telemt 3.5.16": "3.5.16", "nginx version: nginx/1.24.0 (Ubuntu)": "1.24.0", "certbot 2.9.0": "2.9.0", "no": "",
 	} {
 		if got := versionIn(out); got != want {
 			t.Fatal(out, got)
@@ -33,13 +33,17 @@ func TestVersions(t *testing.T) {
 	}
 	taskDir = t.TempDir()
 	d := NewData("vpn.example.com", "pw")
-	if v := d.versions(); v.Modules || v.System || v.Panel || v.Checked != "" || len(v.List) != 4 {
+	if v := d.versions(); v.Modules || v.System || v.Panel || v.Checked != "" || len(v.List) != 5 {
 		t.Fatalf("%+v", v)
 	}
-	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\nnginx 1.28.0-1 1.28.0-1\npanel 999.0\n"), 0o600)
+	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.1.0\nhysteria -\nnginx 1.28.0-1 1.28.0-1\ncertbot 2.9.0-1 2.9.0-1\npanel 999.0\n"), 0o600)
 	v := d.versions()
 	if !v.Modules || v.System || !v.Panel || v.Checked == "" || v.List[1].New() {
 		t.Fatalf("%+v", v)
+	}
+	os.WriteFile(taskDir+"/versions", []byte("checked 1796729000\nxray 2.0.0\nhysteria 2.0.0\nnginx 1.28.0-1 1.28.0-1\ncertbot 2.9.0-1 2.9.0-2\npanel "+release+"\n"), 0o600)
+	if v = d.versions(); v.Modules || !v.System || v.Panel {
+		t.Fatalf("certbot update not detected: %+v", v)
 	}
 }
 
@@ -106,5 +110,26 @@ exit 23
 	got := string(out)
 	if err == nil || !strings.Contains(got, "Failed to start: bad config") || strings.Contains(got, "[Info]") || strings.Contains(got, "[Warning]") {
 		t.Fatalf("expected filtered error, got %v: %q", err, got)
+	}
+}
+
+func TestMaintainCheckTelemt(t *testing.T) {
+	dir := t.TempDir()
+	put := func(name, body string) {
+		if err := os.WriteFile(dir+"/"+name, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("ss", "#!/bin/sh\necho 'LISTEN 127.0.0.1:18080'\n")
+	put("systemctl", "#!/bin/sh\n[ \"$1\" = is-active ]\n")
+	put("curl", "#!/bin/sh\ncase \"$*\" in *https://web.example.com/*) exit 0 ;; *) exit 1 ;; esac\n")
+	out, err := exec.Command("bash", "-c", `PATH="$1:$PATH"; . ../maintain.sh; panel() { echo "web.example.com - 192.0.2.1"; }; check_telemt`, "_", dir).CombinedOutput()
+	if err != nil {
+		t.Fatalf("expected ok, got %v: %s", err, out)
+	}
+	put("ss", "#!/bin/sh\nexit 0\n")
+	put("systemctl", "#!/bin/sh\n[ \"$1\" = is-failed ]\n")
+	if out, err = exec.Command("bash", "-c", `PATH="$1:$PATH"; . ../maintain.sh; check_telemt`, "_", dir).CombinedOutput(); err == nil {
+		t.Fatalf("expected failure when telemt failed: %s", out)
 	}
 }

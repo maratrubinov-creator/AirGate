@@ -73,7 +73,7 @@ download() {
       fetch "$t/$f" "$url/app%2Fv$v/$f" && fetch "$t/hashes.txt" "$url/app%2Fv$v/hashes.txt" || return 1
       want="$(awk '$2 ~ /(^|\/)hysteria-linux-amd64$/ {print $1}' "$t/hashes.txt")" ;;
     telemt)
-      f=telemt-x86_64-linux-gnu.tar.gz
+      f=telemt-x86_64-linux-musl.tar.gz
       fetch "$t/$f" "$url/$v/$f" && fetch "$t/$f.sha256" "$url/$v/$f.sha256" || return 1
       want="$(awk 'NR==1 {print $1}' "$t/$f.sha256")" ;;
   esac
@@ -96,13 +96,37 @@ unit_of() {
 }
 
 # Перезапускает службу модуля и проверяет, что она работает.
+# Проверяет, что telemt открыл рабочий порт и веб-прокси отвечает через nginx.
+check_telemt() {
+  local ok=0 web="" _
+  for _ in $(seq 30); do
+    if [ -n "$(ss -Htln "sport = :18080")" ]; then ok=1; break; fi
+    if systemctl is-failed --quiet vpnpanel-telemt; then return 1; fi
+    sleep 2
+  done
+  [ "$ok" = 1 ] && systemctl is-active --quiet vpnpanel-telemt || return 1
+  read -r web _ <<<"$(panel telegram 2>/dev/null || true)" || true
+  if [ -n "${web:-}" ]; then
+    for _ in $(seq 10); do
+      curl -fsS -m 10 -o /dev/null --resolve "$web:443:127.0.0.1" "https://$web/" 2>/dev/null && return 0
+      sleep 2
+    done
+    return 1
+  fi
+  return 0
+}
+
 apply() {
   local m="$1" unit
   unit="$(unit_of "$m")"
   systemctl restart "$unit" || return 1
+  if [ "$m" = telemt ]; then
+    check_telemt || return 1
+    return 0
+  fi
   sleep 3
   systemctl is-active --quiet "$unit" || return 1
-  if [ "$m" != telemt ]; then panel selftest || return 1; fi
+  panel selftest || return 1
 }
 
 # Проверка нового Xray на текущих настройках без доступа к боевому журналу ошибок
@@ -219,8 +243,10 @@ do_system() {
   nginx -t -q
   systemctl restart nginx
   sleep 3
-  panel selftest
+  local rc=0
+  panel selftest || rc=$?
   do_check
+  return "$rc"
 }
 
 # Обновление только из подписанного выпуска: сначала подпись и сумма файла из ветки
