@@ -47,6 +47,7 @@ latest() {
 
 # Чужую программу даже о версии спрашиваем не от root.
 unpriv() { if [ "$(id -u)" = 0 ]; then runuser -u nobody -- "$@"; else "$@"; fi; }
+as_panel() { if [ "$(id -u)" = 0 ]; then runuser -u vpnpanel -- "$@"; else "$@"; fi; }
 
 installed() {
   case "$1" in
@@ -104,12 +105,26 @@ apply() {
   if [ "$m" != telemt ]; then panel selftest || return 1; fi
 }
 
+# Проверка нового Xray на текущих настройках без доступа к боевому журналу ошибок
+# (у vpnpanel нет прав записи в /var/log/vpnpanel/xray-error.log, см. renderXray).
+test_xray() {
+  local bin="$1" out err
+  out="$(as_panel bash -c '
+    set -euo pipefail
+    python3 -c '\''import json, sys; c = json.load(open(sys.argv[1], encoding="utf-8")); c["log"] = {"loglevel": "warning"}; json.dump(c, sys.stdout)'\'' "$1" |
+      XRAY_LOCATION_ASSET="$2" "$3" run -test -c stdin:
+  ' _ "$DATA/xray.json" "$ASSET" "$bin" 2>&1)" && return 0
+  err="$(printf '%s\n' "$out" | grep -vE '^(Xray |A unified platform|[0-9]{4}/[0-9]{2}/[0-9]{2} .* \[(Info|Warning)\])' | tail -n 5)" || true
+  if [ -n "$err" ]; then printf '%s\n' "$err"; else printf '%s\n' "$out" | tail -n 5; fi
+  return 1
+}
+
 update_module() {
   local m="$1" v="$2" t running=0
   t="$(mktemp -d)"
   download "$m" "$v" "$t" || { echo "$m: не удалось скачать $v"; rm -rf "$t"; return 1; }
   if [ "$m" = xray ]; then
-    runuser -u vpnpanel -- env XRAY_LOCATION_ASSET="$ASSET" "$t/new" run -test -c "$DATA/xray.json" >/dev/null ||
+    test_xray "$t/new" ||
       { echo "xray $v не принимает нынешние настройки, оставляю прежний"; rm -rf "$t"; return 1; }
   fi
   if systemctl is-active --quiet "$(unit_of "$m")"; then running=1; fi
