@@ -33,3 +33,32 @@ jobs:
           want="$(awk '$1=="sha256" {print $2}' "$RUNNER_TEMP/release.manifest")"
           got="$(sha256sum "$RUNNER_TEMP/built" | cut -d' ' -f1)"
           [ "$want" = "$got" ] || { echo "подписанный файл не соответствует исходникам"; exit 1; }
+      - name: Проверка выпуска в локальном Git без публикации
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir "$tmp/work"
+          git archive HEAD | tar -x -C "$tmp/work"
+          cd "$tmp/work"
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+          unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+          git init -q --bare "$tmp/local.git"
+          git init -q -b main
+          git remote add origin "$tmp/local.git"
+          git config user.name "Release Test"
+          git config user.email test@example.com
+          git add .
+          bash -n tools/release.sh
+          bash -n tools/sign.sh
+          export AIRGATE_SIGN_KEY="$tmp/test.key"
+          openssl genpkey -algorithm ED25519 -out "$AIRGATE_SIGN_KEY"
+          openssl pkey -in "$AIRGATE_SIGN_KEY" -pubout -out release.pub
+          version=$(awk -F'"' '/^const release = / {print $2; exit}' src/updates.go)
+          test -n "$version"
+          bash tools/release.sh "$version" "Test release" "Test body"
+          for ref in main builds; do
+            test "$(git --git-dir="$tmp/local.git" log -1 --format='%an <%ae>' "$ref")" = "Release Test <test@example.com>"
+          done
+          test "$(git log -1 --format=%B)" = $'Test release\n\nTest body'
