@@ -64,6 +64,7 @@ with sync_playwright() as pw:
  import base64
  p.goto(base+'user/aaaaaaaa')
  p.locator('.history summary').click()
+ print("days",p.locator('.history .day').count(),flush=True)
  assert p.locator('.history .day').count()==7
  p.locator('.history').evaluate("e=>e.scrollIntoView()")
  p.wait_for_timeout(450)
