@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 base=os.environ['AUDIT_BASE']
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
- p=b.new_page(viewport={"width":390,"height":800})
+ p=b.new_page(locale='ru-RU',viewport={"width":390,"height":800})
  p.set_default_timeout(7000)
  p.context.add_cookies([dict(name='s',value='bench',url=base)])
  p.route("**/*",lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())

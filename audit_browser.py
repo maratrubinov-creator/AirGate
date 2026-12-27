@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 root=pathlib.Path(os.environ['UI_DIR'])
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
- p=b.new_page()
+ p=b.new_page(locale="ru-RU")
  print("AUDIT chrome",b.version)
  errors=[]
  p.on('pageerror',lambda e: errors.append(type(e).__name__))

@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 258621b9c24535b6edee834bdc577164e5798108
+          ref: 9d2a06233102053c199c0275e937bc4de89f3df5
           path: product
           persist-credentials: false
       - working-directory: product/src
@@ -27,6 +27,8 @@ jobs:
           for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
           go version
           go vet ./...
+          go test -count=1 -cover ./... >"$RUNNER_TEMP/results" 2>&1 || { grep -E '^--- FAIL|^    [a-z_]+.go:[0-9]+:' "$RUNNER_TEMP/results" | cut -d: -f1-2 | head -40; exit 1; }
+          tail -1 "$RUNNER_TEMP/results"
           go build -o "$RUNNER_TEMP/panel" .
       - run: |
           sudo apt-get -qq update
