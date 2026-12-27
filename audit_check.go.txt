@@ -20,7 +20,7 @@ func TestAudit(t *testing.T){
  cmd:=exec.Command("python3","../../live_browser.py")
  out,err:=cmd.Output()
  srv.Close()
- if err!=nil{t.Fatalf("browser step %s",out)}
+ if err!=nil{t.Errorf("browser step %s",out)}
  t.Log("AUDIT live",string(out))
  dump("login","");dump("home","");dump("users","users");dump("detail","user/aaaaaaaa");dump("protocols","protocols")
  for _,tab:=range []string{"site","settings"}{for _,part:=range partsOf(tab){dump(part.ID,tab+"?part="+part.ID)}}
@@ -30,7 +30,7 @@ func TestAudit(t *testing.T){
  t.Log("AUDIT reset",req("POST","density","csrf=csrf&on=0",true).Code,s.data.Compact,"blank",req("POST","rename","csrf=csrf&id=aaaaaaaa&name=+++",true).Code)
  for _,x:=range []string{"{","{}",""}{p:=t.TempDir();save(p,d);copyD:=*d;copyD.Compact=!d.Compact;save(p,&copyD);if _,err:=os.Stat(p+"/data.json.prev");err!=nil{t.Fatal(err)};if x==""{os.Remove(p+"/data.json")}else{os.WriteFile(p+"/data.json",[]byte(x),0600)};_,err:=load(p);t.Log("AUDIT recover",len(x),err==nil)}
  t.Log("AUDIT tasks",request(dir,"maintain","check"),request(dir,"maintain","panel"));b,_:=os.ReadFile(dir+"/task");t.Log("AUDIT pending",string(b))
- err:=s.apply(func(n *Data){});t.Log("AUDIT baseline",err)
+ err=s.apply(func(n *Data){});t.Log("AUDIT baseline",err)
  if err==nil{old,_:=os.ReadFile(dir+"/xray.json");os.Mkdir(dir+"/data.json.tmp",0700)
  err=s.apply(func(n *Data){n.Devices[0].Disabled=true});fresh,_:=os.ReadFile(dir+"/xray.json");disk,_=load(dir);t.Log("AUDIT write",err!=nil,len(old),!bytes.Equal(old,fresh),disk.Devices[0].Disabled,s.data.Devices[0].Disabled);os.Remove(dir+"/data.json.tmp")}
  s.queue.failed="fixture";t.Log("AUDIT notice",strings.Contains(req("GET","online","",true).Body.String(),"fixture"),strings.Contains(req("GET","online","",true).Body.String(),"fixture"));done:=make(chan int,1);go func(){done<-req("POST","backupnow","csrf=csrf",true).Code}()

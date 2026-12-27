@@ -9,6 +9,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: errors.append(type(e).__name__))
  p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204,headers={'X-Panel-Batch':'sample'}) if r.request.method=='POST' or 'switch-result' in r.request.url else r.abort())))
  count=0
+ failed=[]
  for file in sorted(root.glob('*.html')):
   if file.stem=='after':continue
   html=file.read_text()
@@ -24,6 +25,7 @@ with sync_playwright() as pw:
      over.append((w,compact,diff))
      if not dark and not compact:print('AUDIT wide',p.evaluate("""[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&el.offsetWidth).map(x=>[x.tagName,x.className,Math.round(x.getBoundingClientRect().right)]).slice(0,5)"""))
     clips.update(cut)
+  if over: failed.append(file.stem)
   print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())
   if file.stem=="password":
    import base64
@@ -49,4 +51,5 @@ with sync_playwright() as pw:
      p.keyboard.press('Escape')
     except Exception as e: print('AUDIT dialog failure',i,type(e).__name__)
  print("AUDIT cases",count,"js errors",errors[:5])
+ assert not failed and count==360 and not errors
  b.close()
