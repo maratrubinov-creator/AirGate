@@ -46,6 +46,8 @@ A single **zero-dependency Go** web panel for managing a personal VPN server: pr
 
 ## Screenshots
 
+[Telegram notifications](docs/alerts.png)
+
 [Diagnostics and event log](docs/diagnostics.png)
 
 [Daily usage](docs/usage-days.png)

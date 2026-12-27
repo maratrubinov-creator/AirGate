@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Уведомления Telegram](docs/alerts.png)
+
 [Диагностика и журнал](docs/diagnostics.png)
 
 [Статистика по дням](docs/usage-days.png)
