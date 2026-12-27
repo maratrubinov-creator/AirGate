@@ -66,7 +66,7 @@ button.switch:hover{background:var(--hover)}button.switch[aria-checked=true],but
 .inline{display:flex;gap:.5rem;align-items:center}.stack>*+*{margin-top:.9rem}.stack>label:not(.check){display:block}label>input[type=text],label>input[type=number],label>select{display:block;margin-top:.25rem}label.check{display:flex;gap:.5rem;align-items:flex-start;color:var(--muted)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}.pair>div{min-width:0}.pair .qrbox{gap:.4rem}.pair .qrbox .qr{flex:1 1 0}.pair .icons .ico{width:2rem;height:2rem}.pair .muted{font-size:.75rem}label.inline>select{display:inline-block;margin:0;width:auto}
 textarea[name]{height:auto;font:inherit;word-break:normal;margin:.25rem 0 0;display:block}.wrap{flex-wrap:wrap}.chip{display:inline-flex;align-items:center;min-height:2.25rem;padding:.2rem .75rem;color:var(--muted)}.chip.on{background:var(--soft);border-color:var(--accent);color:var(--accent)}
 .stack>input[type=hidden]+*{margin-top:0}
-.named{display:flex;align-items:center;gap:.6rem;min-width:0}.named h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.named{display:flex;align-items:center;gap:.6rem;min-width:0}
 .actions{display:flex;align-items:center;gap:1rem;flex:none}.ico.small{width:2.2rem;height:2.2rem;flex:none}.ico.small svg{width:1.1rem;height:1.1rem}
 button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(--bad);border-color:var(--bad);color:var(--card)}.end{justify-content:flex-end}
 .pi{width:1.05em;height:1.05em;margin-right:.4em;vertical-align:-.16em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}.k-xhttp,.k-vision,.k-tls,.k-xray{color:var(--accent)}.k-hy{color:var(--third)}.k-awg{color:var(--ok)}.k-tg{color:#0b7d91}.tag .pi{margin-right:.3em}
@@ -153,7 +153,7 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .side .out{width:100%}
 .job{padding:.6rem .75rem;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:.875rem;min-width:0}.job.bad{outline:1px solid var(--bad)}.job>div{display:flex;align-items:center;gap:.35rem}.job>div span::first-letter{text-transform:uppercase}.job>div span{display:inline-block}.job small{display:block;color:var(--muted)}.job .dot.run{background:var(--accent)}
 .job summary{margin:.3rem 0 0;font-weight:400;color:var(--muted)}.job details[open] summary{margin-bottom:.3rem}.job pre{margin:0;max-height:35vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem}
-.title{display:flex;align-items:center;gap:.75rem;min-width:0}.title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title>div{min-width:0}
+.title{display:flex;align-items:center;gap:.75rem;min-width:0}.named h1{overflow-wrap:anywhere;min-width:0}@media(max-width:480px){.top:has(.named){flex-wrap:wrap}.top .title{flex:1 0 100%}.top:has(.named)>:last-child{margin-left:auto}}.named button{flex-shrink:0}.title>div{min-width:0}
 .grid+.muted{max-width:48rem}.card.alert+.grid,main>.card+.grid{margin-top:.75rem}.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 .grid .row{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
 .add{margin-bottom:.75rem}.picks{display:grid;gap:.15rem}.picks label.check{color:var(--text);padding:.4rem 0;align-items:center}.picks small{display:block;color:var(--muted)}
