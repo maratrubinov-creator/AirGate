@@ -1,4 +1,4 @@
-name: AirGate 0.112.0 isolated QA
+name: AirGate 0.113.0 isolated QA
 on:
   push:
     branches: [audit/panel-performance-0105]
@@ -16,14 +16,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1021cfc22666616f0d38b07b4d8a10854706fbbe
+          ref: 0a45a60871145ae8c20420a6a1115aad8b6fb709
           path: product
           persist-credentials: false
       - working-directory: product/src
         run: |
           gofmt -d . | head -150 || true
           gofmt -w .
-          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.112.0" for lang in ["",".en"])'
+          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.113.0" for lang in ["",".en"])'
           for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
           go version
           go vet ./...

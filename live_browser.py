@@ -62,11 +62,18 @@ with sync_playwright() as pw:
  p.wait_for_timeout(700)
  assert not p.locator("#online-lost").is_visible()
  import base64
- p.goto(base+'settings?part=diagnostics')
- assert p.locator('#checks .record').count()>=5
- assert p.locator('#events .record').count()>=3
+ p.goto(base+'settings?part=alerts')
+ assert not p.locator('#alerts [name=enabled]').is_checked()
+ p.fill('#alerts [name=token]','123456:'+'x'*32)
+ p.fill('#alerts [name=chat]','-101')
+ p.click('#alerts button[value=save]')
+ p.wait_for_selector('#alerts button[value=test]')
+ assert 'x'*32 not in p.content()
+ p.check('#alerts [name=sure]')
+ p.click('#alerts button[value=remove]')
+ p.wait_for_selector('#alerts button[value=test]',state='detached')
  p.wait_for_timeout(400)
- pic=base64.b64encode(p.locator('.part').screenshot(animations='disabled')).decode()
+ pic=base64.b64encode(p.locator('#alerts').screenshot(animations='disabled')).decode()
  for i in range(0,len(pic),1800): print('PIC'+pic[i:i+1800])
  assert not errors
  print("monitor-ok",flush=True)
