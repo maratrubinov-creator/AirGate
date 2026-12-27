@@ -7,7 +7,7 @@ with sync_playwright() as pw:
  print("AUDIT chrome",b.version)
  errors=[]
  p.on('pageerror',lambda e: errors.append(type(e).__name__))
- p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204) if r.request.method=='POST' else r.abort())))
+ p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204,headers={'X-Panel-Batch':'sample'}) if r.request.method=='POST' or 'switch-result' in r.request.url else r.abort())))
  count=0
  for file in sorted(root.glob('*.html')):
   if file.stem=='after':continue
@@ -25,6 +25,13 @@ with sync_playwright() as pw:
      if not dark and not compact:print('AUDIT wide',p.evaluate("""[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&el.offsetWidth).map(x=>[x.tagName,x.className,Math.round(x.getBoundingClientRect().right)]).slice(0,5)"""))
     clips.update(cut)
   print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())
+  if file.stem=="password":
+   import base64
+   p.emulate_media(color_scheme='light')
+   p.set_viewport_size(dict(width=390,height=520))
+   p.evaluate("document.body.classList.remove('compact')")
+   enc=base64.b64encode(p.screenshot()).decode()
+   for i in range(0,len(enc),2000):print("QAPNG"+enc[i:i+2000])
   if file.stem=="detail":
    print("AUDIT clash", "Ссылка для Clash" in html,"Ссылка для Clash" in (root/"after.html").read_text(),p.locator('[data-box]').count())
    btn=p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="vision"]')).locator('button.switch')

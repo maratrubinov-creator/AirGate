@@ -1,4 +1,4 @@
-name: AirGate 0.108 isolated QA
+name: AirGate 0.109.0 isolated QA
 on:
   push:
     branches: [audit/panel-performance-0105]
@@ -16,16 +16,21 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d8651234b5888df79d968c78cd4adbefdcc06917
+          ref: 9c52db3aa4eca65da62cfbb0310b4bf9265d155c
           path: product
           persist-credentials: false
       - working-directory: product/src
         run: |
-          ls *.go | xargs
+          gofmt -d . | head -150 || true
+          gofmt -w .
+          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.109.0" for lang in ["",".en"])'
           for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
           go version
           go vet ./...
-          go test -count=1 -cover ./...
+          go test -count=1 -cover ./... -timeout 120s >"$RUNNER_TEMP/results" 2>&1 || { grep -E '^--- FAIL|^    [a-z_]+.go:[0-9]+:' "$RUNNER_TEMP/results" | cut -d: -f1-2 | head -40; exit 1; }
+          tail -1 "$RUNNER_TEMP/results"
+          go test -count=1 -race ./... >"$RUNNER_TEMP/race" 2>&1 || { grep -E '^--- FAIL|^    [a-z_]+.go:[0-9]+:|WARNING: DATA RACE' "$RUNNER_TEMP/race" | cut -d: -f1-2 | head -40; exit 1; }
+          tail -1 "$RUNNER_TEMP/race"
           go test -list '^Test' . | grep -c '^Test'
           go build -o "$RUNNER_TEMP/panel" .
       - run: |
