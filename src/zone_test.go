@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strings"
 	"testing"
 	"time"
 )
@@ -17,8 +16,8 @@ func TestTimeZone(t *testing.T) {
 	if got := at.In(d.zone()).Format("15:04") + " " + offset(at.In(d.zone())); got != "17:00 UTC+5" {
 		t.Fatal(got)
 	}
-	// The last connection of a user is shown in the chosen zone.
-	if v := clientViews([]client{{Key: "k", Last: at}}, d.zone()); !strings.Contains(v[0].Detail, "09.12 17:00") {
-		t.Fatal(v[0].Detail)
+	events := &eventBook{items: []panelEvent{{At: at}}}
+	if got := events.list(d.zone())[0].At.Format("02.01 15:04"); got != "09.12 17:00" {
+		t.Fatal(got)
 	}
 }
