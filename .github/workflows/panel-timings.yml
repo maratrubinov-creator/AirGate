@@ -34,3 +34,17 @@ jobs:
           go version
           gofmt -w panel_timings_test.go
           go test -v -count=1 -run '^(TestPanelTimings|TestProfileFragments)$' .
+      - uses: actions/checkout@v4
+        with:
+          ref: 80e8e3b8730dc642d3ef5234dbdc3eaf20233535
+          persist-credentials: false
+          path: baseline
+      - name: Compare release 0.105 and candidate on the same runner
+        env:
+          GOTOOLCHAIN: go1.27.5
+        run: |
+          sed '/measure("stats12h_uncached"/d' src/panel_timings_test.go > baseline/src/panel_timings_test.go
+          for directory in baseline/src src; do
+            echo "TIMING_GROUP $directory"
+            (cd "$directory" && go test -count=1 -v -run '^TestPanelTimings$' .)
+          done

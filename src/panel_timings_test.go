@@ -19,6 +19,7 @@ func TestPanelTimings(t *testing.T) {
   taskDir,siteDir,certDir=dir,dir,dir
   d:=NewData("example.org","demo")
   s:=&server{dir:dir,data:d,mon:newMonitor(),sessions:map[string]session{sid("bench"):{"demo",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour)}
+  s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true},"nginx":{Active:true}}
   s.mon.history=make([]sample,samplesKept)
   s.mon.taken=samplesKept
   for i:=range s.mon.history { for j:=range metricNames {s.mon.history[i][j]=float64((i+j)%100)} }
@@ -60,8 +61,8 @@ func TestPanelTimings(t *testing.T) {
     })
     measure("detail",func()int{return get("user/"+d.Devices[0].ID)})
     if n==10 {
-      measure("profile_blocks",func()int{return get("user/"+d.Devices[0].ID+"?profiles=1")})
-      measure("sub_qr",func()int{return get("user/"+d.Devices[0].ID+"?qr=sub")})
+      if release!="0.105" {measure("profile_blocks",func()int{return get("user/"+d.Devices[0].ID+"?profiles=1")})
+      measure("sub_qr",func()int{return get("user/"+d.Devices[0].ID+"?qr=sub")})}
     }
     measure("online_cached",func()int{return get("online")})
     measure("settings_density",func()int{return get("settings?part=density")})
