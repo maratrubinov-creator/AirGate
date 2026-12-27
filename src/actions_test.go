@@ -72,13 +72,11 @@ func TestActions(t *testing.T) {
 	const pass = "old=pw&new=0123456789&again=0123456789"
 	for _, c := range []struct{ action, form, to string }{
 		{"add", "name=y", "users"},
-		{"add", "", "users"},
 		{"toggle", "id=aa", "users"},
 		{"toggle", "id=aa&back=user", "user/aa"},
 		{"delete", "id=aa&sure=yes", "users"},
 		{"rename", "id=aa&name=y", "user/aa"},
 		{"rename", "id=aa&name=y&from=list", "users"},
-		{"rename", "id=aa", "users"},
 		{"newlink", "id=aa&sure=yes", "user/aa"},
 		{"newlink", "id=aa", "users"},
 		{"userproto", "id=aa&p=xhttp&on=0", "user/aa"},
@@ -99,6 +97,7 @@ func TestActions(t *testing.T) {
 		{"maintain", "do=check", "settings"},
 		{"vpn", "sure=yes&on=0", "settings?part=services"},
 		{"density", "on=1", "settings?part=density"},
+		{"backupnow", "", "settings?part=system"},
 		{"timezone", "zone=Europe%2FSamara", "settings?part=system"},
 		{"fingerprint", "fp=" + fingerprints[0], "protocols"},
 		{"rotate", "sure=yes", "protocols"},
@@ -113,6 +112,8 @@ func TestActions(t *testing.T) {
 	current := regexp.MustCompile(`href="[^"]*/([a-z]*)" aria-current="page"`)
 	for _, c := range []struct{ action, form, tab string }{
 		{"add", "name=y", "users"},
+		{"add", "name=++", "users"},
+		{"rename", "id=aa&name=++", "users"},
 		{"toggle", "id=aa", "users"},
 		{"delete", "id=aa&sure=yes", "users"},
 		{"rename", "id=aa&name=y", "users"},

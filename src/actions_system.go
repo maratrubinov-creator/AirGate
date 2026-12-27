@@ -28,11 +28,7 @@ func switchVPN(p *post) error {
 	if !p.confirmed() || on != "1" && on != "0" {
 		return nil
 	}
-	err := p.s.apply(func(d *Data) { d.Paused = on == "0" })
-	if err == nil && p.s.data.AWG != nil && awgReady() {
-		err = request(p.s.dir, "net")
-	}
-	return err
+	return p.s.applyWith(func(d *Data) { d.Paused = on == "0" }, networkJob(p.s.data.AWG != nil && awgReady()))
 }
 
 func changePassword(p *post) error {

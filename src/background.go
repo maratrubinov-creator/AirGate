@@ -14,7 +14,14 @@ import (
 
 var applyDelay = 600 * time.Millisecond
 
+type switchResult struct {
+	id     string
+	failed bool
+}
+
 type queue struct {
+	batch   string
+	results []switchResult
 	changes []func(*Data)
 	net     bool // ports changed, the root helper has to open them
 	timer   *time.Timer
@@ -60,6 +67,9 @@ func (s *server) planned() *Data {
 
 // later queues a change; the panel lock must be held.
 func (s *server) later(change func(*Data), net bool) {
+	if len(s.queue.changes) == 0 {
+		s.queue.batch = randHex(12)
+	}
 	s.queue.changes = append(s.queue.changes, change)
 	s.queue.net = s.queue.net || net
 	if s.queue.timer == nil {
@@ -77,14 +87,16 @@ func (s *server) applyQueued() {
 		return
 	}
 	s.queue.changes, s.queue.net = nil, false
-	err := s.apply(func(d *Data) {
+	err := s.applyWith(func(d *Data) {
 		for _, change := range changes {
 			change(d)
 		}
-	})
-	if err == nil && net {
-		err = request(s.dir, "net")
+	}, networkJob(net))
+	s.queue.results = append(s.queue.results, switchResult{s.queue.batch, err != nil})
+	if len(s.queue.results) > 64 {
+		s.queue.results = s.queue.results[1:]
 	}
+	s.queue.batch = ""
 	if err != nil {
 		log.Print(err)
 		s.queue.failed = "Не применено: " + err.Error()

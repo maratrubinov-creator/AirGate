@@ -3,6 +3,7 @@ package main
 // Buttons about users.
 
 import (
+	"errors"
 	"slices"
 	"strings"
 )
@@ -10,7 +11,7 @@ import (
 func addUser(p *post) error {
 	name := strings.TrimSpace(p.field("name"))
 	if !validName(name) {
-		return nil
+		return errors.New("введите имя от 1 до 40 символов без пробелов по краям")
 	}
 	// The window names the protocols that stay on; without it all of them do.
 	var off []string
@@ -32,7 +33,7 @@ func addUser(p *post) error {
 func renameUser(p *post) error {
 	name := strings.TrimSpace(p.field("name"))
 	if !validName(name) {
-		return nil
+		return errors.New("введите имя от 1 до 40 символов без пробелов по краям")
 	}
 	err := p.s.rename(p.id, name)
 	if err == nil && p.field("from") != "list" && p.knownUser() {

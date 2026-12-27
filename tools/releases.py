@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publishes the changelog as GitHub releases: one per version, tagged vX.Y.
+"""Publishes the changelog as GitHub releases: one per version, tagged vX.Y or vX.Y.Z.
 
 Run by .github/workflows/releases.yml on every change of the changelog on main.
 Missing releases are created, changed notes are rewritten, nothing is deleted.
@@ -7,7 +7,7 @@ Missing releases are created, changed notes are rewritten, nothing is deleted.
 """
 import json, re, subprocess, sys, time
 
-HEAD = re.compile(r'^## (?:Бета |Beta )?([0-9]+(?:\.[0-9]+)?)\s*$', re.M)
+HEAD = re.compile(r'^## (?:Бета |Beta )?([0-9]+(?:\.[0-9]+){0,2})\s*$', re.M)
 
 
 def run(*args, stdin=None):

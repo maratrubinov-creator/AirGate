@@ -4,6 +4,12 @@
 
 Changes since 7 December 2026.
 
+## 0.109.0
+- Manual backups no longer block the panel. Missing or damaged settings fall back to a validated previous copy. Review passwords and user access after recovery.
+- Settings are staged before service configuration changes. Pending helper requests cannot be overwritten.
+- Switches track their own results, Clash links refresh with profiles, and stale monitoring data is flagged.
+- Fixed the summary grid, added persistent password labels and rejected blank names. Updates now support three-part versions.
+
 ## 0.108
 - The user list shares rename and delete dialogs across rows and updates only changed connection states.
 - Charts reuse calculations until the next sample. The panel skips rendering unchanged data and cancels outdated requests when selecting a different period.

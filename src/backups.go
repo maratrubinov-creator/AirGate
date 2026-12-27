@@ -13,8 +13,11 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 )
+
+var backupWrites sync.Mutex
 
 const (
 	backupEvery = 24 * time.Hour
@@ -54,6 +57,8 @@ func (s *server) backupNow(now time.Time) error {
 	b, err := json.Marshal(s.data)
 	keep := s.data.backupKeep()
 	s.mu.Unlock()
+	backupWrites.Lock()
+	defer backupWrites.Unlock()
 	if err != nil {
 		return err
 	}
@@ -139,6 +144,8 @@ func setBackups(p *post) error {
 	if err := p.s.apply(func(d *Data) { d.BackupOn, d.BackupKeep = on, keep }); err != nil {
 		return err
 	}
+	backupWrites.Lock()
+	defer backupWrites.Unlock()
 	names := p.s.backupFiles()
 	for len(names) > keep {
 		os.Remove(filepath.Join(p.s.backupDir(), names[0]))
@@ -148,13 +155,20 @@ func setBackups(p *post) error {
 }
 
 // backupNowPress makes a copy at once, whatever the schedule says.
-func backupNowPress(p *post) error { return p.s.backupNow(time.Now()) }
+func backupNowPress(p *post) error {
+	// POST holds mu. backupNow takes its own snapshot and writes outside mu.
+	p.s.mu.Unlock()
+	defer p.s.mu.Lock()
+	return p.s.backupNow(time.Now())
+}
 
 // deleteBackups removes every saved copy.
 func deleteBackups(p *post) error {
 	if !p.confirmed() {
 		return nil
 	}
+	backupWrites.Lock()
+	defer backupWrites.Unlock()
 	for _, n := range p.s.backupFiles() {
 		if err := os.Remove(filepath.Join(p.s.backupDir(), n)); err != nil {
 			return err

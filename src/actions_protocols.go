@@ -14,21 +14,25 @@ func switchProtocol(p *post) error {
 	if !slices.Contains(protocols, name) || on != "1" && on != "0" {
 		return nil
 	}
-	err := p.s.apply(func(d *Data) { d.SetProtocol(name, on == "1") })
-	if err == nil && name == "awg" && p.s.data.AWG != nil {
-		err = request(p.s.dir, "net")
+	return p.s.applyWith(func(d *Data) { d.SetProtocol(name, on == "1") }, networkJob(name == "awg" && p.s.data.AWG != nil))
+}
+
+func networkJob(needed bool) func(*Data) []string {
+	return func(*Data) []string {
+		if needed {
+			return []string{"net"}
+		}
+		return nil
 	}
-	return err
 }
 
 func installHysteria(p *post) error {
 	if !p.confirmed() {
 		return nil
 	}
-	if err := p.s.apply(func(d *Data) { d.SetProtocol("hy2", true) }); err != nil {
-		return err
-	}
-	return p.s.install("hysteria", "install")
+	return p.s.applyWith(func(d *Data) { d.SetProtocol("hy2", true) }, func(*Data) []string {
+		return []string{"hysteria", "install"}
+	})
 }
 
 func installAWG(p *post) error {
@@ -39,10 +43,9 @@ func installAWG(p *post) error {
 	if version == "" {
 		version = "3.1"
 	}
-	if err := p.s.apply(func(d *Data) { d.enableAWG(version) }); err != nil {
-		return err
-	}
-	return p.s.install("awg", "install")
+	return p.s.applyWith(func(d *Data) { d.enableAWG(version) }, func(*Data) []string {
+		return []string{"awg", "install"}
+	})
 }
 
 func setAWG(p *post) error {
@@ -52,7 +55,7 @@ func setAWG(p *post) error {
 	ports := func(d *Data) string { return fmt.Sprint(d.AWG.Port, d.AWG.MTU) }
 	before := ports(p.s.data)
 	number := func(k string) int { n, _ := strconv.Atoi(strings.TrimSpace(p.field(k))); return n }
-	err := p.s.apply(func(d *Data) {
+	return p.s.applyWith(func(d *Data) {
 		a := *d.AWG
 		version := p.field("version")
 		changed := version != a.Version
@@ -63,11 +66,9 @@ func setAWG(p *post) error {
 			d.Tune.AWGBase = nil
 		}
 		d.AWG = &a
+	}, func(next *Data) []string {
+		return networkJob(ports(next) != before)(next)
 	})
-	if err == nil && ports(p.s.data) != before {
-		err = request(p.s.dir, "net")
-	}
-	return err
 }
 
 func setHysteria(p *post) error {
@@ -84,7 +85,7 @@ func setHysteria(p *post) error {
 	}
 	ports := func(d *Data) string { return fmt.Sprint(d.HyPort(), d.HyHop) }
 	before := ports(p.s.data)
-	err := p.s.apply(func(d *Data) {
+	return p.s.applyWith(func(d *Data) {
 		d.HyUp, d.HyDown = number("up"), number("down")
 		if d.HyPortSet = number("port"); d.HyPortSet == portPublic {
 			d.HyPortSet = 0
@@ -96,12 +97,9 @@ func setHysteria(p *post) error {
 		case d.HyObfs == "":
 			d.HyObfs = randHex(12)
 		}
+	}, func(next *Data) []string {
+		return networkJob(ports(next) != before)(next)
 	})
-	// New ports have to be opened and redirected by the root helper.
-	if err == nil && ports(p.s.data) != before {
-		err = request(p.s.dir, "net")
-	}
-	return err
 }
 
 func setXHTTP(p *post) error {

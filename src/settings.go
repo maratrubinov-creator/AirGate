@@ -211,12 +211,29 @@ func (s *server) taskNow(now time.Time) task {
 }
 
 // request leaves one line for the root helper, which accepts a fixed set of commands.
-func request(dir string, words ...string) error {
+func available(dir string) error {
+	if _, err := os.Lstat(filepath.Join(dir, "task")); !os.IsNotExist(err) {
+		return errors.New("предыдущая задача ожидает выполнения")
+	}
 	if readTask().Running() {
 		return errors.New("предыдущая задача ещё выполняется")
 	}
 	if _, err := os.Stat(taskDir); err != nil {
 		return errors.New("помощник не установлен: запустите на сервере update.sh")
 	}
-	return writeAtomic(filepath.Join(dir, "task"), []byte(strings.Join(words, " ")+"\n"), 0o600)
+	return nil
+}
+
+func request(dir string, words ...string) error {
+	if err := available(dir); err != nil {
+		return err
+	}
+	// Publish only complete requests. Link never replaces a pending job.
+	tmp := filepath.Join(dir, ".request-"+randHex(8))
+	defer os.Remove(tmp)
+	defer os.Remove(tmp + ".tmp")
+	if err := writeAtomic(tmp, []byte(strings.Join(words, " ")+"\n"), 0o600); err != nil {
+		return err
+	}
+	return os.Link(tmp, filepath.Join(dir, "task"))
 }

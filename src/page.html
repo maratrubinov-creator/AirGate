@@ -1,4 +1,4 @@
-{{define "profiles"}}{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+{{define "clashBox"}}<div data-box="clash">{{if .Clash}}<details><summary>Ссылка для Clash / Mihomo</summary>{{template "share" (share "clash" .ClashQR .Clash "")}}<div class="muted">Только VLESS Vision и Hysteria 2: остальные профили эти клиенты не поддерживают. Обычная ссылка подписки в Clash-клиентах тоже отдаёт этот профиль.</div></details>{{end}}</div>{{end}}{{define "fragment"}}{{template "clashBox" .}}{{template "profiles" .}}{{end}}{{define "profiles"}}{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
 <form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
 <div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и ключ</summary><div class="pair"><div><b>Конфигурация</b>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Файл или QR-код для приложений AmneziaWG и AmneziaVPN. Одна конфигурация рассчитана на одно устройство.</div></div><div><b>Ключ</b>{{template "share" (share "awgkey" $.AWGKeyQR $.AWGKey "")}}<div class="muted">Для AmneziaVPN: «Добавить подключение» → «Ключ или файл». Подписка AmneziaWG не включает.</div></div></div></details>{{end}}</div></div>{{end}}{{end}}{{define "logo"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0116 0v10M8.5 12.5h7c2 0 2-3 0-3M8.5 17h5"/></svg></span>{{end}}{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr"{{if not .QR}} data-lazy-qr="{{.ID}}"{{end}}>{{if .QR}}{{.QR}}{{else}}<noscript><a class="link" href="?codes=1">Показать QR-коды</a></noscript>{{end}}</div><div class="icons">
 <button type="button" class="ico" data-copy="{{.ID}}" title="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}" aria-label="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></svg></button>
@@ -8,7 +8,7 @@
 </div></div><textarea readonly hidden id="{{.ID}}">{{.Value}}</textarea>{{end}}{{define "userpops"}}<div class="pop" id="ren-{{.ID}}" popover>
 <div class="pophead"><b>Переименовать</b><button type="button" popovertarget="ren-{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
 <form class="stack" method="post" action="{{.Base}}rename"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="from" value="{{.From}}">
-<input type="text" name="name" value="{{.Name}}" maxlength="40" required autofocus aria-label="Имя пользователя"><button class="primary">Сохранить</button></form>
+<input type="text" name="name" value="{{.Name}}" maxlength="40" pattern=".*\S.*" title="Введите имя пользователя" required autofocus aria-label="Имя пользователя"><button class="primary">Сохранить</button></form>
 </div>
 <div class="pop" id="del-{{.ID}}" popover>
 <div class="pophead"><b>Удалить пользователя?</b><button type="button" popovertarget="del-{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
@@ -171,7 +171,7 @@ body.app{display:flex}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.5rem;align-items:start}
 .cols h2.first{margin-top:0}
 .person{grid-template-rows:auto 1fr}.p-conn{grid-column:1;grid-row:1/span 2}.p-sum{grid-column:2;grid-row:1}.p-dev{grid-column:2;grid-row:2}
-.person .stats.three{grid-template-columns:1fr 1fr}.person .stats .wide{grid-column:1/-1}
+.person .stats.three{grid-template-columns:repeat(2,minmax(0,1fr))}.person .stat{min-width:0;overflow-wrap:anywhere}.person .stats .wide{grid-column:1/-1}
 .spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.25rem;align-items:end}.spread>*+*{margin-top:0}.spread>.full{grid-column:1/-1}.spread>button{justify-self:start}
 .spread.three{grid-template-columns:repeat(3,minmax(0,1fr))}.spread textarea{height:14rem}
 .line{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.25rem}.line>*+*{margin-top:0}.line>.full{flex-basis:100%}.line>input[type=file],.line>select{flex:1;width:auto;min-width:16rem}
@@ -286,7 +286,9 @@ body.app{display:flex}
 <main>
 {{if not .Login}}<div class="appbar"><label class="burger" for="nav">☰</label>{{template "logo"}}<b>AirGate</b></div>{{end}}
 {{if and .Error (not .Login)}}<div class="card alert">{{.Error}}</div>{{end}}
-<div class="card alert" id="fail" hidden></div>
+<div class="card alert" id="fail" role="alert" hidden></div>
+<div class="card alert" id="online-lost" role="status" hidden></div>
+<div class="card alert" id="stats-lost" role="status" hidden></div>
 {{if and (not .Login) .Data.Paused}}<div class="card alert">VPN выключен: подключения и подписки не работают. Включить можно в <a href="{{.Base}}settings"><u>настройках</u></a>.</div>{{end}}
 {{if .Notice}}<div class="card notice">{{.Notice}}</div>{{end}}
 {{if .Login}}
@@ -321,7 +323,7 @@ body.app{display:flex}
 <div class="card list">
 <div class="proto sub"><div class="row"><div class="name"><b>Подписка</b><small>Добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</small></div>
 <button type="button" class="ico small" popovertarget="new-{{.Device.ID}}" title="Новая ссылка-подписка" aria-label="Новая ссылка-подписка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 00-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0014.500 4L20 15M20 20v-5h-5"/></svg></button></div>
-<div class="pad">{{template "share" (share "sub" .SubQR .Sub "")}}<div class="muted"><a href="{{.Sub}}?page" target="_blank" rel="noopener">Страница для пользователя</a>: с QR-кодом и подсказкой. Ссылкой на неё можно поделиться вместо подписки.</div>{{if .Clash}}<details><summary>Ссылка для Clash / Mihomo</summary>{{template "share" (share "clash" .ClashQR .Clash "")}}<div class="muted">Только VLESS Vision и Hysteria 2: остальные профили эти клиенты не поддерживают. Обычная ссылка подписки в Clash-клиентах тоже отдаёт этот профиль.</div></details>{{end}}</div></div>
+<div class="pad">{{template "share" (share "sub" .SubQR .Sub "")}}<div class="muted"><a href="{{.Sub}}?page" target="_blank" rel="noopener">Страница для пользователя</a>: с QR-кодом и подсказкой. Ссылкой на неё можно поделиться вместо подписки.</div>{{template "clashBox" .}}</div></div>
 {{template "profiles" .}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
@@ -533,9 +535,9 @@ body.app{display:flex}
 <form class="stack" method="post" action="{{.Base}}expert"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="on"><button>Включить экспертный режим</button></form>{{end}}
 </div>{{else if eq .Part "password"}}
 <form class="card stack spread three" method="post" action="{{.Base}}password"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<input type="password" name="old" placeholder="Текущий пароль" required autocomplete="current-password">
-<input type="password" name="new" placeholder="Новый пароль, от 10 символов" minlength="10" maxlength="200" required autocomplete="new-password">
-<input type="password" name="again" placeholder="Новый пароль ещё раз" minlength="10" maxlength="200" required autocomplete="new-password">
+<label>Текущий пароль<input type="password" name="old" required autocomplete="current-password"></label>
+<label>Новый пароль, от 10 символов<input type="password" name="new" minlength="10" maxlength="200" required autocomplete="new-password"></label>
+<label>Новый пароль ещё раз<input type="password" name="again" minlength="10" maxlength="200" required autocomplete="new-password"></label>
 <button class="primary">Сменить пароль</button></form>
 {{else}}
 <div class="two"><div>
@@ -567,7 +569,7 @@ body.app{display:flex}
 <div class="pop" id="add-user" popover>
 <div class="pophead"><b>Новый пользователь</b><button type="button" popovertarget="add-user" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
 <form class="stack" method="post" action="{{.Base}}add"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="choose" value="yes">
-<input type="text" name="name" placeholder="Имя пользователя" aria-label="Имя пользователя" maxlength="40" required autofocus>
+<input type="text" name="name" placeholder="Имя пользователя" aria-label="Имя пользователя" maxlength="40" pattern=".*\S.*" title="Введите имя пользователя" required autofocus>
 <div class="inline wrap"><button type="button" data-all="1">Включить все</button><button type="button" data-all="">Отключить все</button></div>
 <div class="picks">{{range .Switches}}<label class="check"><input type="checkbox" name="p" value="{{.ID}}" checked><span>{{icon .ID}}{{.Name}}{{if .Note}}<small>{{.Note}}</small>{{end}}</span></label>{{end}}</div>
 <button class="primary">Добавить</button></form></div>
@@ -598,6 +600,7 @@ body.app{display:flex}
 var base={{.Base}},total=document.querySelector('[data-total]'),card=document.querySelector('[data-card]'),fail=document.getElementById('fail'),timer;
 function each(sel,fn){document.querySelectorAll(sel).forEach(fn)}
 var userRows=document.querySelectorAll('[data-row]'),pendingOnline;
+var onlineLost=document.getElementById('online-lost'),lastOnline;
 function say(text){fail.textContent=text;fail.hidden=false;setTimeout(function(){location.reload()},4000)}
 function status(el,n){if(el.textContent===(n||'не в сети'))return;var i=document.createElement('i');i.className='dot '+(n?'ok':'idle');el.textContent=n||'не в сети';el.prepend(i)}
 function update(){
@@ -605,7 +608,8 @@ if(document.hidden||pendingOnline)return;
 pendingOnline=new AbortController();
 var timeout=setTimeout(function(){pendingOnline.abort()},9000);
 fetch(base+'online',{credentials:'same-origin',cache:'no-store',signal:pendingOnline.signal}).then(function(r){return r.json()}).then(function(d){
-if(d.error)say(d.error);
+if(d.users==null)throw Error();
+onlineLost.hidden=true;lastOnline=new Date().toLocaleTimeString();
 if(total&&total.textContent!==String(d.total))total.textContent=d.total;
 if(card)status(card,d.users[card.dataset.card]);
 userRows.forEach(function(row){if(row.classList.contains('off'))return;
@@ -613,7 +617,7 @@ var n=d.users[row.dataset.row],s=row.querySelector('.name small');
 var text=n?'в сети: '+n:'не в сети';
 if(s.textContent===text)return;
 row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=text});
-}).catch(function(){}).finally(function(){clearTimeout(timeout);pendingOnline=null})}
+}).catch(function(){onlineLost.textContent='Статусы пользователей недоступны.'+(lastOnline?' Последнее обновление в '+lastOnline:'')+' Повторяем запрос…';onlineLost.hidden=false}).finally(function(){clearTimeout(timeout);pendingOnline=null})}
 if(total||card||userRows.length){update();setInterval(update,5000);document.addEventListener('visibilitychange',update)}
 
 // The switch moves at once; the server applies the change right after answering.
@@ -670,8 +674,13 @@ var open=box.querySelector('details[open]'),d=fresh.querySelector('details');if(
 box.replaceWith(fresh);watchCodes(fresh)})}).catch(function(){
 if(current===profileRequest)say('Не удалось обновить профили. Страница перезагрузится.')
 }).finally(function(){clearTimeout(limit)})}
+function applied(batch,tries){
+return new Promise(function(ok){setTimeout(ok,800)}).then(function(){
+return fetch(base+'switch-result?id='+encodeURIComponent(batch),{cache:'no-store',signal:AbortSignal.timeout(10000)})}).then(function(r){
+if(r.status===202&&tries)return applied(batch,tries-1);
+if(r.status!==204)throw Error()})}
 function send(form,body,again){
-return fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).then(function(r){if(r.status!==204)throw r})
+return fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).then(function(r){if(r.status!==204)throw r;return r.headers.get('X-Panel-Batch')})
 .catch(function(e){if(!again)throw e;
 // The connection may have been cut by the restart of an earlier switch.
 return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return send(form,body,false)})})}
@@ -679,8 +688,8 @@ each('form[data-bg]',function(form){form.addEventListener('submit',function(e){
 e.preventDefault();
 var on=form.elements.on.value==='1',body=new URLSearchParams(new FormData(form));
 paint(form,on);
-send(form,body,true).then(function(){clearTimeout(timer);timer=setTimeout(function(){update();profiles()},2000)})
-.catch(function(){paint(form,!on);say('Не удалось переключить. Страница обновится.')})})});
+send(form,body,true).then(function(batch){if(!batch)throw Error();return applied(batch,20)}).then(function(){clearTimeout(timer);timer=setTimeout(function(){update();profiles()},150)})
+.catch(function(){say('Не удалось подтвердить изменение. Страница обновится.')})})});
 
 // Every protocol of a new user at once.
 each('[data-all]',function(b){b.addEventListener('click',function(){
@@ -885,15 +894,15 @@ var who=node('span','who'),text=node('span');var b=node('b');if(m.icon)b.append(
 text.append(b,node('small','',states[m.state]||m.note));
 who.append(node('i','dot'+(m.state==='ok'?' ok':m.state==='bad'?'':' idle')),text);
 t.appendChild(row('',who,m.up?span(m.up):'—',m.mem?size(m.mem):'—'))})}
-var pendingStats;
+var pendingStats,lastStats,stale=el('stats-lost');
 function update(force){
 if(document.hidden||(pendingStats&&force!==true))return;
 if(pendingStats)pendingStats.abort();
 var q=[];Object.keys(cards).forEach(function(key){cards[key].forEach(function(m){q.push('q='+m+':'+ranges[key])})});
 var current=pendingStats=new AbortController(),timeout=setTimeout(function(){current.abort()},9000);
 fetch(box.dataset.url+'?'+q.join('&'),{credentials:'same-origin',cache:'no-store',signal:current.signal})
-.then(function(r){return r.json()}).then(function(d){if(current===pendingStats)show(d)})
-.catch(function(){}).finally(function(){clearTimeout(timeout);if(current===pendingStats)pendingStats=null})}
+.then(function(r){return r.json()}).then(function(d){if(current===pendingStats){show(d);lastStats=new Date().toLocaleTimeString();stale.hidden=true}})
+.catch(function(){if(current===pendingStats){stale.textContent='Нет связи с мониторингом.'+(lastStats?' Данные на '+lastStats:'')+' Повторяем запрос…';stale.hidden=false}}).finally(function(){clearTimeout(timeout);if(current===pendingStats)pendingStats=null})}
 function reveal(on){el('ips').classList.toggle('hide',!on);var b=el('eye'),t=on?'Скрыть адреса':'Показать адреса';b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t)}
 reveal(remember('show-ip')==='1');
 el('eye').onclick=function(){var on=el('ips').classList.contains('hide');reveal(on);remember('show-ip',on?'1':'0')};

@@ -91,6 +91,7 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 			return
 		}
 		s.later(change, net)
+		w.Header().Set("X-Panel-Batch", s.queue.batch)
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}

@@ -226,22 +226,39 @@ func (d *Data) Validate() error {
 
 // load reads the settings. A file damaged beyond reading, as after a power cut,
 // is replaced by the copy made before the last change.
+func decodeSettings(b []byte) (*Data, error) {
+	d := &Data{}
+	if err := json.Unmarshal(b, d); err != nil {
+		return nil, err
+	}
+	return d, d.Validate()
+}
+
 func load(dir string) (*Data, error) {
 	path := filepath.Join(dir, "data.json")
 	b, err := os.ReadFile(path)
-	if err != nil {
+	if err == nil {
+		var d *Data
+		d, err = decodeSettings(b)
+		if err == nil {
+			return d, nil
+		}
+		if d != nil && d.Version > 1 {
+			return nil, err
+		}
+	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
-	d := &Data{}
-	if broken := json.Unmarshal(b, d); broken != nil {
-		prev, err := os.ReadFile(path + ".prev")
-		d = &Data{}
-		if err != nil || json.Unmarshal(prev, d) != nil {
-			return nil, broken
-		}
-		log.Print("data.json повреждён, взята копия перед последним изменением (data.json.prev)")
+	prev, readErr := os.ReadFile(path + ".prev")
+	if readErr != nil {
+		return nil, err
 	}
-	return d, d.Validate()
+	d, invalid := decodeSettings(prev)
+	if invalid != nil {
+		return nil, err
+	}
+	log.Print("data.json отсутствует или повреждён, взята проверенная копия data.json.prev. Проверьте права доступа")
+	return d, nil
 }
 
 // writeAtomic replaces a file so that after a power cut it holds either the old
@@ -277,13 +294,36 @@ func writeAtomic(path string, b []byte, mode os.FileMode) error {
 }
 
 func save(dir string, d *Data) error {
+	if err := stageSettings(dir, d); err != nil {
+		return err
+	}
+	return commitSettings(dir)
+}
+
+func commitSettings(dir string) error {
+	path := filepath.Join(dir, "data.json")
+	if err := os.Rename(path+".tmp", path); err != nil {
+		return err
+	}
+	if f, err := os.Open(dir); err == nil {
+		f.Sync()
+		f.Close()
+	}
+	return nil
+}
+
+func stageSettings(dir string, d *Data) error {
 	b, _ := json.MarshalIndent(d, "", "  ")
 	path := filepath.Join(dir, "data.json")
 	// A damaged file must not take the place of a good copy.
-	if old, err := os.ReadFile(path); err == nil && json.Valid(old) && !bytes.Equal(old, b) {
+	old, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if _, valid := decodeSettings(old); valid == nil && !bytes.Equal(old, b) {
 		if err := writeAtomic(path+".prev", old, 0o600); err != nil {
 			return err
 		}
 	}
-	return writeAtomic(path, b, 0o600)
+	return writeAtomic(path+".tmp", b, 0o600)
 }

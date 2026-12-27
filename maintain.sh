@@ -183,7 +183,7 @@ do_modules() {
 # Пакеты, которые панель обновляет.
 packages() { echo nginx; echo certbot; }
 
-repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | awk 'NR==1'; }
+repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p' | awk 'NR==1'; }
 
 # fetch_panel light: только журнал изменений (для проверки версий), без файлов и
 # без огромной сборки; без слова light скачивается всё, как нужно для обновления.

@@ -9,6 +9,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"io"
 	"net"
@@ -158,6 +159,12 @@ func (s *server) signedIn(r *http.Request) bool {
 
 // apply changes a copy of the data and keeps it only if Xray accepts it.
 func (s *server) apply(change func(*Data)) error {
+	return s.applyWith(change, nil)
+}
+
+// applyWith runs under mu. Prepare durable settings before touching services.
+// A leftover candidate tells startup to reconcile with the committed revision.
+func (s *server) applyWith(change func(*Data), job func(*Data) []string) error {
 	b, _ := json.Marshal(s.data)
 	next := &Data{}
 	json.Unmarshal(b, next)
@@ -165,11 +172,40 @@ func (s *server) apply(change func(*Data)) error {
 	if err := next.Validate(); err != nil {
 		return err
 	}
-	if err := render(s.dir, next); err != nil {
+	var words []string
+	if job != nil {
+		words = job(next)
+	}
+	if len(words) > 0 {
+		if err := available(s.dir); err != nil {
+			return err
+		}
+	}
+	if err := stageSettings(s.dir, next); err != nil {
 		return err
 	}
-	if err := save(s.dir, next); err != nil {
-		return err
+	rollback := func(cause error) error {
+		if err := render(s.dir, s.data); err != nil {
+			return errors.Join(cause, errors.New("проверьте восстановление конфигурации"), err)
+		}
+		os.Remove(filepath.Join(s.dir, "data.json.tmp"))
+		return cause
+	}
+	if err := render(s.dir, next); err != nil {
+		return rollback(err)
+	}
+	if err := commitSettings(s.dir); err != nil {
+		return rollback(err)
+	}
+	if len(words) > 0 {
+		if err := s.install(words...); err != nil {
+			b, _ := json.MarshalIndent(s.data, "", "  ")
+			if restore := writeAtomic(filepath.Join(s.dir, "data.json"), b, 0o600); restore != nil {
+				s.data = next
+				return errors.Join(errors.New("настройки сохранены, системная задача не запущена, проверьте сеть"), err, restore)
+			}
+			return rollback(err)
+		}
 	}
 	s.data = next
 	return nil
@@ -280,6 +316,25 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !in {
 		s.show(w, r, view{Login: true})
+		return
+	}
+	if r.Method == http.MethodGet && path == "switch-result" {
+		id := r.URL.Query().Get("id")
+		if id != "" && id == s.queue.batch {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		for _, result := range s.queue.results {
+			if result.id == id {
+				if result.failed {
+					w.WriteHeader(http.StatusConflict)
+				} else {
+					w.WriteHeader(http.StatusNoContent)
+				}
+				return
+			}
+		}
+		w.WriteHeader(http.StatusGone)
 		return
 	}
 	if r.Method != http.MethodPost {

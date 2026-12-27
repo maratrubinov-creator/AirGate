@@ -798,7 +798,6 @@ out=/var/lib/vpnpanel-task
 [ -e "$req" ] || [ -L "$req" ] || exit 0
 # Читаем от имени панели: подменённая ссылка не откроет чужие файлы.
 line="$(runuser -u vpnpanel -- head -c 200 "$req" 2>/dev/null | head -n 1)"
-rm -f "$req"
 read -r cmd a b c extra <<<"$line"
 name='^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
 run=()
@@ -831,9 +830,10 @@ umask 027
 status() { echo "$1 $cmd${what:+ $what}" >"$out/result"; chgrp vpnpanel "$out/result"; }
 what=""
 if [ "$cmd" = maintain ]; then what="$a"; fi
-[ "${#run[@]}" -gt 0 ] || { echo "неизвестная заявка отклонена" >&2; exit 0; }
+[ "${#run[@]}" -gt 0 ] || { rm -f "$req"; echo "неизвестная заявка отклонена" >&2; exit 0; }
 : >"$out/log"; chgrp vpnpanel "$out/log"
 status running
+rm -f "$req"
 sleep 2 # панель успевает ответить браузеру
 if "${run[@]}" 2>&1 | sed -uE 's/[0-9a-f]{32,}/<скрыто>/g' >>"$out/log"; [ "${PIPESTATUS[0]}" = 0 ]; then
   status ok

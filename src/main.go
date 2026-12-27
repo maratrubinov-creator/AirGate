@@ -124,6 +124,10 @@ func main() {
 		case "selftest":
 			check(selftest(d))
 		case "serve":
+			if _, err := os.Stat(dir + "/data.json.tmp"); err == nil {
+				check(render(dir, d))
+				check(os.Remove(dir + "/data.json.tmp"))
+			}
 			s := &server{dir: dir, data: d, sessions: loadSessions(dir, d.PassSalt), mon: newMonitor()}
 			go s.mon.run()
 			s.traffic, s.clients = newTraffic(dir), newRegistry(dir)

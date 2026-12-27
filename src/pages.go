@@ -356,7 +356,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 			if query.Has("profiles") {
 				v.Base = s.base()
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				if err := page.ExecuteTemplate(w, "profiles", v); err != nil {
+				if err := page.ExecuteTemplate(w, "fragment", v); err != nil {
 					log.Print(err)
 				}
 				return

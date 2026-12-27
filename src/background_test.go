@@ -62,7 +62,15 @@ func TestBackgroundSwitch(t *testing.T) {
 	os.WriteFile(stub, []byte("#!/bin/sh\necho broken; exit 1\n"), 0o755)
 	send("toggle", url.Values{"id": {"aa"}, "on": {"1"}})
 	time.Sleep(600 * time.Millisecond)
+	s.mu.Lock()
+	batch := s.queue.results[len(s.queue.results)-1].id
+	s.mu.Unlock()
 	if !strings.Contains(req("GET", "online", nil, false).Body.String(), "Не применено") {
 		t.Fatal("a failure must reach the page")
+	}
+	for range 2 {
+		if req("GET", "switch-result?id="+batch, nil, false).Code != http.StatusConflict {
+			t.Fatal("another tab consumed the result")
+		}
 	}
 }

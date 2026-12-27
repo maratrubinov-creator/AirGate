@@ -30,7 +30,7 @@ func TestProfileFragments(t *testing.T) {
 		t.Fatal("missing deferred QR or profile")
 	}
 	part := get("?profiles=1", true).Body.String()
-	if !strings.Contains(part, `data-box="vision"`) || strings.Contains(part, "<main>") || len(part) >= len(page) {
+	if !strings.Contains(part, `data-box="clash"`) || !strings.Contains(part, `data-box="vision"`) || strings.Contains(part, "<main>") || len(part) >= len(page) {
 		t.Fatal("invalid fragment")
 	}
 	for _, query := range []string{"?qr=sub", "?profiles=1"} {
