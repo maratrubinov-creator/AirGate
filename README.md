@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Статистика по дням](docs/usage-days.png)
+
 [Управление пользователями](docs/directory.png)
 
 <table>
