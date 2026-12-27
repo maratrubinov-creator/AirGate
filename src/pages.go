@@ -20,6 +20,8 @@ import (
 )
 
 type view struct {
+	SubUnavailable bool
+
 	Alert alertView
 
 	Checks []diagnostic
@@ -343,6 +345,7 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 				}
 				return ""
 			}
+			v.SubUnavailable = !x.acceptsSubscription(time.Now(), s.data.zone())
 			v.SubQR = image(v.Sub)
 			if _, ok := clashConfig(s.data, x); ok {
 				v.Clash = v.Sub + "?clash"

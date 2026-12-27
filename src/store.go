@@ -20,6 +20,11 @@ import (
 )
 
 type Device struct {
+	SubTitle string `json:"sub_title,omitempty"`
+	SubUntil string `json:"sub_until,omitempty"`
+	SubOff   bool   `json:"sub_off,omitempty"`
+	Refresh  int    `json:"refresh_hours,omitempty"`
+
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Group    string `json:"group,omitempty"`

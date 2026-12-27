@@ -284,7 +284,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, x := range s.data.Devices {
-			if !x.Disabled && subtle.ConstantTimeCompare([]byte(token), []byte(x.Token)) == 1 {
+			if subtle.ConstantTimeCompare([]byte(token), []byte(x.Token)) == 1 && x.acceptsSubscription(time.Now(), s.data.zone()) {
 				if r.URL.Query().Has("page") {
 					h.Set("Content-Type", "text/html; charset=utf-8")
 					h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'")
@@ -303,6 +303,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				h.Set("Content-Type", "text/plain; charset=utf-8")
+				profileHeaders(h, s.data, x, s.traffic.get(x.ID, time.Now()))
 				io.WriteString(w, subscription(s.data, x))
 				return
 			}

@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.114.0
+- User cards support a subscription title, update interval, pause and delivery expiry. Pausing downloads keeps previously issued keys valid.
+
 ## 0.113.0
 - Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
 

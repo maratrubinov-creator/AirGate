@@ -142,6 +142,8 @@ flowchart LR
 
 ## Features
 
+User cards support a subscription title, update interval, pause and delivery expiry. Pausing downloads keeps previously issued keys valid.
+
 Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
 
 Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.

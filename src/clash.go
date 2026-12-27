@@ -89,14 +89,22 @@ func wantsClash(userAgent string) bool {
 func clashHeaders(h http.Header, d *Data, x Device, u use) {
 	h.Set("Content-Type", "text/yaml; charset=utf-8")
 	h.Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(awgLabel(d, x)))
-	h.Set("Profile-Update-Interval", "12")
-	h.Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte("AirGate "+x.Name)))
+	profileHeaders(h, d, x, u)
+}
+
+func profileHeaders(h http.Header, d *Data, x Device, u use) {
+	h.Set("Profile-Update-Interval", fmt.Sprint(x.RefreshHours()))
+	title := x.SubTitle
+	if title == "" {
+		title = "AirGate " + x.Name
+	}
+	h.Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte(title)))
 	info := fmt.Sprintf("upload=%d; download=%d", u.MonthUp, u.MonthDown)
 	if x.QuotaGB > 0 {
 		info += fmt.Sprintf("; total=%d", uint64(x.QuotaGB)*gib)
 	}
 	if t, err := time.ParseInLocation("2006-01-02", x.Expires, d.zone()); err == nil {
-		info += fmt.Sprintf("; expire=%d", t.Add(24*time.Hour).Unix())
+		info += fmt.Sprintf("; expire=%d", t.AddDate(0, 0, 1).Unix())
 	}
 	h.Set("Subscription-Userinfo", info)
 }

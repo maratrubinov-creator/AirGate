@@ -329,7 +329,16 @@ label>input[type=password]{display:block;margin-top:.25rem}
 <div class="muted">{{if eq .Device.Cut "expired"}}Отключён: срок вышел.{{else if eq .Device.Cut "quota"}}Отключён: квота месяца исчерпана, включится в новом месяце.{{else}}Пока пользователь не вышел за лимиты, он работает. Пусто значит без ограничения.{{end}}</div>
 <div><button>Сохранить</button></div></form>
 </div>
-<div class="p-conn">
+<div class="p-conn"><details class="card work" id="subscription"><summary>Настройки подписки</summary>
+<form method="post" class="stack" action="{{.Base}}subscription">
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
+<label>Название в клиенте<input type="text" name="title" value="{{.Device.SubTitle}}" placeholder="AirGate {{.Device.Name}}" maxlength="60"></label>
+<label>Обновление, ч<input type="number" name="hours" value="{{.Device.RefreshHours}}" min="1" max="168" required></label>
+<label>Выдавать до конца дня<input type="date" name="until" value="{{.Device.SubUntil}}"></label>
+<label><input name="pause" type="checkbox" value="yes" {{if .Device.SubOff}}checked{{end}}> Приостановить выдачу</label>
+<small class="muted">Интервал и название поддерживают не все клиенты. Пауза и дата ограничивают только загрузку подписки. Ранее выданные ключи продолжат работать до отключения пользователя или замены ключей.</small>
+<button class="primary">Сохранить</button></form></details>
+{{if .SubUnavailable}}<div class="card alert">Выдача подписки остановлена</div>{{end}}
 <h2>Подключение</h2>
 <div class="card list">
 <div class="proto sub"><div class="row"><div class="name"><b>Подписка</b><small>Добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</small></div>

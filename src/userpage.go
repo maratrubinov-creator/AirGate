@@ -40,6 +40,9 @@ ol{padding-left:1.2rem;margin:.25rem 0}
 func (s *server) subscriberPage(x Device, now time.Time) string {
 	link := "https://" + s.data.Domain + "/s/" + x.Token
 	var facts []string
+	if x.SubUntil != "" {
+		facts = append(facts, "Загрузка подписки до "+x.SubUntil)
+	}
 	if x.Expires != "" {
 		facts = append(facts, "Доступ до "+x.Expires)
 	}
