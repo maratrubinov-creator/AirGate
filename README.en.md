@@ -25,7 +25,7 @@ A lightweight personal VPN web panel for a single server: three profiles on port
 
 The Fluent 2–style panel uses standard spacing by default. Turn on [compact mode](docs/density.png) in **Settings → Interface** to fit more rows on screen. The server saves this choice for all devices. Refresh already open pages to see the change. VPN connections stay active.
 
-[Standard list](docs/users.png) · [Compact list](docs/compact.png)
+[Standard list](docs/users.png) · [Compact list](docs/compact.png) · [Password settings](docs/password.png) · [User summary](docs/summary.png)
 
 ### Users
 
