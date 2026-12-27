@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Производительность сервера](docs/performance.png)
+
 [Управление подпиской](docs/subscription-options.png)
 
 [Уведомления Telegram](docs/alerts.png)
