@@ -15,15 +15,15 @@ with sync_playwright() as pw:
   html=file.read_text()
   p.goto('https://panel.invalid/'+file.stem)
   over=[]; clips=set()
-  for w in [320,390,768,800,1024,1440]:
+  for w in [320,360,375,390,430,768,800,900,1024,1100,1280,1440]:
    p.set_viewport_size(dict(width=w,height=880))
-   for compact,dark in [(False,False),(False,True),(True,False),(True,True)]:
+   for dark in [False,True]:
     p.emulate_media(color_scheme='dark' if dark else 'light')
-    diff,cut=p.evaluate("""c=>{document.body.classList.toggle('compact',c);return [document.documentElement.scrollWidth-innerWidth,Array.from(document.querySelectorAll('button,a,summary,label,h1,h2,h3,.muted')).filter(x=>x.offsetWidth&&x.scrollWidth>x.clientWidth+3&&x.clientWidth&&getComputedStyle(x).overflowX!='auto').map(x=>x.tagName+'.'+x.className)]}""",compact)
+    diff,cut=p.evaluate("""()=>{return [document.documentElement.scrollWidth-innerWidth,Array.from(document.querySelectorAll('button,a,summary,label,h1,h2,h3,.muted')).filter(x=>x.offsetWidth&&x.scrollWidth>x.clientWidth+3&&x.clientWidth&&getComputedStyle(x).overflowX!='auto').map(x=>x.tagName+'.'+x.className)]}""")
     count+=1
     if diff>0:
-     over.append((w,compact,diff))
-     if not dark and not compact:print('AUDIT wide',p.evaluate("""[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&el.offsetWidth).map(x=>[x.tagName,x.className,Math.round(x.getBoundingClientRect().right)]).slice(0,5)"""))
+     over.append((w,dark,diff))
+     if not dark:print('AUDIT wide',p.evaluate("""[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&el.offsetWidth).map(x=>[x.tagName,x.className,Math.round(x.getBoundingClientRect().right)]).slice(0,5)"""))
     clips.update(cut)
   if over: failed.append(file.stem)
   print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())

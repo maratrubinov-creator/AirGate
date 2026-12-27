@@ -14,33 +14,36 @@ with sync_playwright() as pw:
  p.locator("button[formaction$='backupnow']").click()
  p.wait_for_selector("form[action$='backupdel']",state="attached")
  print("backup",flush=True)
- for compact in [True,False]:
-  p.goto(base+'settings?part=density')
-  p.locator(".density button").click()
-  p.wait_for_selector("body.compact" if compact else "body:not(.compact)")
- print("density",flush=True)
+ import base64
+ def snap(tag):
+  p.wait_for_timeout(450)
+  pic=base64.b64encode(p.locator('main').screenshot(animations="disabled")).decode()
+  for i in range(0,len(pic),1800): print('PIC'+tag+'_'+pic[i:i+1800])
+ for old in ['density','diagnostics']:
+  p.goto(base+'settings?part='+old)
+  assert p.locator('#density-label,#events,#checks,[href*="part=diagnostics"],[href*="part=density"]').count()==0
+  assert p.locator('body').get_attribute('class')=='app'
+  assert p.locator('.versions').count()
+ p.goto(base+'settings?part=password')
+ snap('PASSWORD')
  p.goto(base+'users')
  assert p.locator('input[name=name]').first.evaluate("el=>{el.value='   ';return !el.checkValidity()}")
- print("name",flush=True)
- p.fill('#findUser','анн')
- assert p.locator('[data-row]:visible').count()==1
- p.click('#selection')
- p.check('#allVisible')
- p.fill('#findUser','Ш')
- assert p.locator('.pick:checked').count()==0
- p.click('#clearUser')
- p.check('#allVisible')
- p.fill('#groupChange input','Команда')
- p.check('#batch input[name=sure]')
- p.click('#applyBatch')
- p.wait_for_selector('[data-group="Команда"]')
- assert p.locator('[data-group="Команда"]').count()==2
- p.select_option('#statusUser','off')
- assert p.locator('[data-row]:visible').count()==1
- p.click('#clearUser')
- p.select_option('#sortUser','name')
- print("directory",flush=True)
+ assert p.locator('#directory,#selection,#findUser,#batch,.pick,#sortUser').count()==0
+ assert p.locator('.users .row').count()==2
+ snap('MOBILE')
+ p.route("**/online",lambda r:r.abort())
+ p.reload()
+ p.locator("#online-lost").wait_for(state="visible")
+ p.unroute("**/online")
+ p.reload()
+ p.wait_for_timeout(700)
+ assert not p.locator("#online-lost").is_visible()
+ p.set_viewport_size(dict(width=1120,height=740))
+ snap('USERS')
  p.goto(base+'user/aaaaaaaa')
+ assert not p.locator('.p-sum,form.limits,#subscription,[data-card]').count()
+ assert p.locator('.proto.sub').count() and p.locator('.p-dev').count()
+ snap('USER')
  def toggle(name):
   p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="'+name+'"]')).locator('button.switch').click()
  link=p.locator('[data-box=clash] summary')
@@ -54,27 +57,15 @@ with sync_playwright() as pw:
  toggle('hy2')
  p.wait_for_timeout(1600)
  print("clash-on",flush=True)
- p.route("**/online",lambda r:r.abort())
- p.reload()
- p.locator("#online-lost").wait_for(state="visible")
- p.unroute("**/online")
- p.reload()
- p.wait_for_timeout(700)
- assert not p.locator("#online-lost").is_visible()
- import base64
  p.goto(base)
- p.locator('#perf summary').click()
- p.wait_for_function("document.getElementById('latency').textContent.includes('мс')")
- assert p.locator('#routines').inner_text()!='—'
- assert p.locator('#loadavg').inner_text()!='—'
+ assert not p.locator('#perf,.history').count()
+ assert p.locator('#load').count()
  p.route("**/stats?*",lambda r:r.abort())
  p.wait_for_selector('#stats-lost',state='visible')
  p.unroute("**/stats?*")
  p.wait_for_selector('#stats-lost',state='hidden')
  print('stats recovered',flush=True)
  p.wait_for_timeout(400)
- pic=base64.b64encode(p.locator('#perf').screenshot(animations='disabled')).decode()
- for i in range(0,len(pic),1800): print('PIC'+pic[i:i+1800])
  assert not errors
  print("monitor-ok",flush=True)
  b.close()

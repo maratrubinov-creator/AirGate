@@ -7,7 +7,7 @@ func TestAudit(t *testing.T){
  t.Setenv("XRAY_BIN",dir+"/xray")
  os.WriteFile(dir+"/cert.pem",nil,0600);os.WriteFile(dir+"/key.pem",nil,0600)
  d:=NewData("example.org","demo")
- d.Devices=[]Device{{ID:"aaaaaaaa",Name:strings.Repeat("Ш",40),UUID:newUUID(),Token:randHex(16)}, {ID:"bbbbbbbb",Name:"Анна",UUID:newUUID(),Token:randHex(16),Disabled:true}}
+ d.Devices=[]Device{{ID:"aaaaaaaa",Name:"Александр",UUID:newUUID(),Token:randHex(16)}, {ID:"bbbbbbbb",Name:"Анна",UUID:newUUID(),Token:randHex(16),Disabled:true}}
  s:=&server{dir:dir,data:d,mon:newMonitor(), sessions:map[string]session{sid("bench"):{"csrf",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour),traffic:newTraffic(dir),clients:newRegistry(dir)}
  s.events=openEvents(dir);s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
  s.mon.take(time.Now().Add(-2*time.Second));s.mon.take(time.Now())
@@ -26,10 +26,8 @@ func TestAudit(t *testing.T){
  dump("login","");dump("home","");dump("users","users");dump("detail","user/aaaaaaaa");dump("protocols","protocols")
  for _,tab:=range []string{"site","settings"}{for _,part:=range partsOf(tab){dump(part.ID,tab+"?part="+part.ID)}}
  s.data.SetUserProtocol("aaaaaaaa","vision",false);s.data.SetUserProtocol("aaaaaaaa","hy2",false);dump("after","user/aaaaaaaa");frag:=req("GET","user/aaaaaaaa?profiles=1","",true);os.WriteFile(os.Getenv("UI_DIR")+"/fragment.txt",frag.Body.Bytes(),0600);s.data.SetUserProtocol("aaaaaaaa","vision",true);s.data.SetUserProtocol("aaaaaaaa","hy2",true)
- t.Log("AUDIT density default",d.Compact,"post",req("POST","density","csrf=csrf&on=1",true).Code)
- disk,e:=load(dir);t.Log("AUDIT reload",e,disk!=nil&&disk.Compact,strings.Contains(req("GET","users","",true).Body.String(),"app compact"))
- t.Log("AUDIT reset",req("POST","density","csrf=csrf&on=0",true).Code,s.data.Compact,"blank",req("POST","rename","csrf=csrf&id=aaaaaaaa&name=+++",true).Code)
- for _,x:=range []string{"{","{}",""}{p:=t.TempDir();save(p,d);copyD:=*d;copyD.Compact=!d.Compact;save(p,&copyD);if _,err:=os.Stat(p+"/data.json.prev");err!=nil{t.Fatal(err)};if x==""{os.Remove(p+"/data.json")}else{os.WriteFile(p+"/data.json",[]byte(x),0600)};_,err:=load(p);t.Log("AUDIT recover",len(x),err==nil)}
+ var disk *Data
+ for _,x:=range []string{"{","{}",""}{p:=t.TempDir();save(p,d);copyD:=*d;copyD.BackupOn=!d.BackupOn;save(p,&copyD);if _,err:=os.Stat(p+"/data.json.prev");err!=nil{t.Fatal(err)};if x==""{os.Remove(p+"/data.json")}else{os.WriteFile(p+"/data.json",[]byte(x),0600)};_,err:=load(p);t.Log("AUDIT recover",len(x),err==nil)}
  t.Log("AUDIT tasks",request(dir,"maintain","check"),request(dir,"maintain","panel"));b,_:=os.ReadFile(dir+"/task");t.Log("AUDIT pending",string(b))
  err=s.apply(func(n *Data){});t.Log("AUDIT baseline",err)
  if err==nil{old,_:=os.ReadFile(dir+"/xray.json");os.Mkdir(dir+"/data.json.tmp",0700)
