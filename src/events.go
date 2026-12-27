@@ -73,7 +73,7 @@ var eventNames = map[string]string{
 	"backupdel": "Удаление копий", "password": "Изменение пароля",
 	"maintain": "Запрос обслуживания", "vpn": "Состояние VPN",
 	"siteupload": "Загрузка сайта", "siterestore": "Восстановление сайта",
-	"sitebuild": "Генерация сайта", "density": "Плотность интерфейса",
+	"sitebuild": "Генерация сайта",
 }
 
 type diagnostic struct {

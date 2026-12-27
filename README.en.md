@@ -36,7 +36,7 @@
 
 ## Why AirGate
 
-A single **zero-dependency Go** web panel for managing a personal VPN server: protocols, users, subscriptions, a camouflage website, and live server health — all inside a **Fluent 2** interface (light / dark / high contrast, default and [compact](docs/density.png) density) with full mobile support.
+A single **zero-dependency Go** web panel for managing a personal VPN server: protocols, users, subscriptions, a camouflage website, and live server health — all inside a **Fluent 2** interface (light / dark / high contrast, standard density) with full mobile support.
 
 - **Multi-protocol on port 443:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, VLESS + XHTTP + TLS, and optional AmneziaWG (3.1 or 2.0) — each can be toggled independently.
 - **Ordinary website instead of a "VPN here" sign:** Nginx with automatic certbot certificates, a 10-layout static site generator, custom ZIP uploads, and health checks every 5 minutes.
@@ -46,17 +46,9 @@ A single **zero-dependency Go** web panel for managing a personal VPN server: pr
 
 ## Screenshots
 
-[Server performance](docs/performance.png)
-
-[Subscription settings](docs/subscription-options.png)
-
 [Telegram notifications](docs/alerts.png)
 
-[Diagnostics and event log](docs/diagnostics.png)
-
 [Daily usage](docs/usage-days.png)
-
-[User management](docs/directory.png)
 
 <table>
   <tr>
@@ -66,7 +58,7 @@ A single **zero-dependency Go** web panel for managing a personal VPN server: pr
     </td>
     <td align="center" width="50%">
       <img src="docs/users.png" alt="Users list">
-      <br><sub><b>Users</b> — protocols, traffic & quick access (<a href="docs/compact.png">compact view</a>)</sub>
+      <br><sub><b>Users</b> — protocols, traffic & quick access</sub>
     </td>
   </tr>
   <tr>
@@ -98,7 +90,7 @@ A single **zero-dependency Go** web panel for managing a personal VPN server: pr
 </p>
 
 <p align="center">
-  <sub>Screenshots show sample data. Also see: <a href="docs/density.png">compact density</a> · <a href="docs/password.png">password change</a> · <a href="docs/summary.png">user summary</a>.</sub>
+  <sub>Screenshots show sample data. Also see: <a href="docs/password.png">password change</a>.</sub>
 </p>
 
 ---
@@ -146,17 +138,9 @@ flowchart LR
 
 ## Features
 
-Expand Performance on the Server page for 1, 5 and 15 minute load averages, Linux resource pressure, request latency and goroutine count. Missing readings show a dash.
-
-User cards support a subscription title, update interval, pause and delivery expiry. Pausing downloads keeps previously issued keys valid.
-
 Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
 
-Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.
-
-The dashboard and user cards show daily traffic, 7- and 30-day totals and peak concurrent connections. This history stores no client addresses.
-
-Users now supports search, filters, sorting, groups, notes and bulk changes. Duplicate a user with fresh credentials from their card. The list shows recent activity and warns seven days before expiry.
+Users open directly in list order. Individual cards keep profiles, links, devices, notes and daily history. Existing quotas, expiry dates and subscription policies remain in force.
 
 | Area | Highlights |
 | --- | --- |
@@ -166,7 +150,7 @@ Users now supports search, filters, sorting, groups, notes and bulk changes. Dup
 | **Quotas & Stats** | Expiration date & monthly traffic quota (auto disable/restore); monthly & lifetime traffic counters; active connections & device list from subscription requests; scriptless user page via `?page` (QR, link, guide, expiry & quota) |
 | **Camouflage Site** | Nginx + certbot (auto-renewal; Caddy migration with rollback on check failure); **10-layout** static site generator with live preview; custom ZIP upload & rollback; 5-minute availability and cert health checks; scripts disabled via CSP |
 | **Server & Operations** | CPU, RAM, swap, disk, network throughput, and protocol connection graphs (**2 min to 12 hours**, stored in memory); module uptime & memory; version checks and independent updates for modules, OS packages (no auto-rollback), and the panel; inline install progress; 1/2/4 GB swap creation; service restarts; disable VPN while keeping site & panel up |
-| **Interface** | **Fluent 2 Design**: light & dark themes (follows system), high contrast, standard & [compact](docs/density.png) density (saved server-side across devices), tabbed Settings & Site sections, mobile layout |
+| **Interface** | **Fluent 2 Design**: light & dark themes (follows system), high contrast, standard density, tabbed Settings & Site sections, mobile layout |
 
 ---
 

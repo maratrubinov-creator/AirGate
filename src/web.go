@@ -154,7 +154,7 @@ func (s *server) showsOnline(url string) bool {
 	base := s.base()
 	s.mu.Unlock()
 	path, ok := strings.CutPrefix(url, base)
-	return ok && (path == "" || path == "users" || path == "online" || strings.HasPrefix(path, "user/"))
+	return ok && (path == "" || path == "users" || path == "online")
 }
 
 func (s *server) signedIn(r *http.Request) bool {

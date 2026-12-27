@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -96,7 +97,6 @@ func TestActions(t *testing.T) {
 		{"restartweb", "", "site?part=certs&done"},
 		{"maintain", "do=check", "settings"},
 		{"vpn", "sure=yes&on=0", "settings?part=services"},
-		{"density", "on=1", "settings?part=density"},
 		{"backupnow", "", "settings?part=system"},
 		{"timezone", "zone=Europe%2FSamara", "settings?part=system"},
 		{"fingerprint", "fp=" + fingerprints[0], "protocols"},
@@ -121,7 +121,6 @@ func TestActions(t *testing.T) {
 		{"userproto", "id=aa&p=xhttp&on=0", "users"},
 		{"protocol", "p=vision&on=0", "protocols"},
 		{"password", pass, "settings"},
-		{"density", "on=1", "settings"},
 		{"hyinstall", "sure=yes", "protocols"},
 		{"awginstall", "sure=yes", "protocols"},
 		{"awg", "port=31000&mtu=1280&version=3.1&dns=1.1.1.1", "protocols"},
@@ -158,52 +157,42 @@ func TestActions(t *testing.T) {
 	}
 }
 
-func TestPanelDensity(t *testing.T) {
+func TestLegacyCompactSetting(t *testing.T) {
 	dir := t.TempDir()
 	d := NewData("example.org", "pw")
-	if err := save(dir, d); err != nil {
+	raw, err := json.Marshal(d)
+	if err != nil {
 		t.Fatal(err)
 	}
-	s := &server{dir: dir, data: d, mon: newMonitor(), sessions: map[string]session{sid("c"): {"token", time.Now().Add(time.Hour)}}}
-	change := func(value string) error {
-		r := httptest.NewRequest("POST", "/density", strings.NewReader("on="+value))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		return setDensity(&post{s: s, r: r})
+	legacy := append([]byte(`{"compact":true,`), raw[1:]...)
+	if err := os.WriteFile(dir+"/data.json", legacy, 0o600); err != nil {
+		t.Fatal(err)
 	}
-	check := func(want bool) {
-		t.Helper()
-		got, err := load(dir)
-		if err != nil || got.Compact != want || s.data.Compact != want || got.PanelPath != d.PanelPath {
-			t.Fatalf("density: want %v on disk and in memory, unchanged panel path, err=%v", want, err)
-		}
-		// A fresh page request uses the saved mode, without browser storage.
-		r := httptest.NewRequest("GET", s.base()+"settings?part=density", nil)
+	got, err := load(dir)
+	if err != nil || got.PanelPath != d.PanelPath {
+		t.Fatalf("load legacy settings: %v", err)
+	}
+	s := &server{dir: dir, data: got, mon: newMonitor(), sessions: map[string]session{sid("c"): {"token", time.Now().Add(time.Hour)}}}
+	for _, path := range []string{"settings?part=password", "users"} {
+		r := httptest.NewRequest("GET", s.base()+path, nil)
 		r.AddCookie(&http.Cookie{Name: "s", Value: "c"})
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, r)
 		page := w.Body.String()
-		if w.Code != 200 || !strings.Contains(page, `id="density-label"`) ||
-			strings.Contains(page, `<body class="app compact">`) != want ||
-			strings.Contains(page, `aria-describedby="density-info" aria-checked="true"`) != want {
-			t.Fatalf("unexpected density on settings page, want %v", want)
+		if w.Code != 200 || !strings.Contains(page, `<body class="app">`) {
+			t.Fatalf("expected standard density on %s, status %d", path, w.Code)
+		}
+		for _, removed := range []string{"part=density", "part=diagnostics", "density-label", "findUser", "sortUser", "applyBatch"} {
+			if strings.Contains(page, removed) {
+				t.Errorf("unexpected %s on %s", removed, path)
+			}
 		}
 	}
-	check(false)
-	if err := change("1"); err != nil {
+	if err := save(dir, got); err != nil {
 		t.Fatal(err)
 	}
-	check(true)
-	if err := change("bad"); err == nil {
-		t.Fatal("invalid density accepted")
+	saved, err := os.ReadFile(dir + "/data.json")
+	if err != nil || bytes.Contains(saved, []byte(`"compact"`)) {
+		t.Fatalf("obsolete density setting after save: %v", err)
 	}
-	s.dir = dir + "/data.json/missing"
-	if err := change("0"); err == nil {
-		t.Fatal("write failure ignored")
-	}
-	check(true)
-	s.dir = dir
-	if err := change("0"); err != nil {
-		t.Fatal(err)
-	}
-	check(false)
 }

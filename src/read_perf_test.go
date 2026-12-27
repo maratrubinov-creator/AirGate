@@ -44,9 +44,9 @@ func TestPanelReadIsolation(t *testing.T) {
 	results := make(chan bool, 1)
 	go func() {
 		stats := get("stats?q=cpu:120")
-		page := get("settings?part=density")
+		page := get("settings?part=password")
 		results <- stats.Code == 200 && strings.Contains(stats.Body.String(), "cpu:120") &&
-			page.Code == 200 && strings.Contains(page.Body.String(), "density-label")
+			page.Code == 200 && strings.Contains(page.Body.String(), "Сменить пароль")
 	}()
 	select {
 	case ok := <-results:

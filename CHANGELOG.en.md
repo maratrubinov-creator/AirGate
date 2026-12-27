@@ -4,6 +4,11 @@
 
 Changes since 7 December 2026.
 
+## 0.116.0
+- Simplified the Server page by removing the 30-day history and additional performance panel. Core charts remain.
+- Removed search, sorting, filters and bulk controls from Users. User cards no longer show the summary, access limits form or subscription settings. Existing limits, subscription policies and keys are preserved.
+- Removed Interface and Diagnostics tabs. Standard spacing applies even when compact mode was previously enabled.
+
 ## 0.115.0
 - Expand Performance on the Server page for 1, 5 and 15 minute load averages, Linux resource pressure, request latency and goroutine count. Missing readings show a dash.
 

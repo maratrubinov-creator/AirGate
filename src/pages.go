@@ -24,9 +24,6 @@ type view struct {
 
 	Alert alertView
 
-	Checks []diagnostic
-	Events []panelEvent
-
 	History historyView
 
 	Base, CSRF, Message, Error, Status, Log string
@@ -43,7 +40,6 @@ type view struct {
 	Tab                                     string
 	Active                                  int
 	Services                                []service
-	Use                                     map[string]useView
 	Total, Notice                           string
 	Task                                    task
 	Modes                                   []string
@@ -75,7 +71,7 @@ type view struct {
 }
 
 type userView struct {
-	Bytes uint64
+	Month string
 	Last  string
 	Soon  bool
 
@@ -94,8 +90,6 @@ type switchView struct {
 
 // Short names, as shown in the list of users.
 var protocolTags = map[string]string{"xhttp": "VLESS XHTTP", "xhttptls": "VLESS XHTTP TLS", "vision": "VLESS Vision", "hy2": "Hysteria 2", "awg": "AmneziaWG", "tg": "Telegram"}
-
-type useView struct{ Month, MonthUp, MonthDown, All, Seen string }
 
 type service struct {
 	ID, Name, About string
@@ -191,13 +185,11 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			v.Notice = "Проверочное сообщение отправлено"
 		}
 	}
-	if v.Tab == "settings" && v.Part == "diagnostics" {
-		v.Checks = s.diagnose()
-		v.Events = s.events.list(s.data.zone())
-	}
-	if v.Data != nil && (v.Tab == "" || v.Tab == "users") {
+	if v.Device != nil {
+		v.History = s.traffic.history(time.Now(), v.Device.ID)
+	} else if v.Data != nil && (v.Tab == "" || v.Tab == "users") {
 		now, month := time.Now(), uint64(0)
-		list := v.Tab == "users" && v.Device == nil
+		list := v.Tab == "users"
 		var tags []string
 		if list {
 			for _, name := range userProtocols {
@@ -206,14 +198,10 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 				}
 			}
 		}
-		v.Use, v.Users = map[string]useView{}, map[string]userView{}
-		devices := v.Data.Devices
-		if v.Device != nil {
-			devices = []Device{*v.Device}
-		}
+		v.Users = map[string]userView{}
 		local := now.In(v.Data.zone())
 		soon := local.AddDate(0, 0, 7).Format(time.DateOnly)
-		for _, x := range devices {
+		for _, x := range v.Data.Devices {
 			u := s.traffic.get(x.ID, now)
 			month += u.MonthUp + u.MonthDown
 			var info userView
@@ -228,40 +216,20 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			if v.Tab != "users" {
 				continue
 			}
-			usage := useView{Month: size(u.MonthUp + u.MonthDown)}
-			if list {
-				info.Bytes = u.MonthUp + u.MonthDown
-				info.Soon = x.Expires != "" && x.Expires <= soon
-				if !u.Seen.IsZero() {
-					info.Last = u.Seen.In(local.Location()).Format("02.01.06 15:04")
-				}
-				info.Devices = s.clients.count(x.ID)
-				for _, name := range tags {
-					if x.Allows(name) {
-						info.Protocol = append(info.Protocol, protocolTags[name])
-					}
-				}
-			} else {
-				info.Devices = len(v.Clients)
-				seen := "ещё не подключалось"
-				if !u.Seen.IsZero() {
-					seen = u.Seen.In(v.Data.zone()).Format("02.01 15:04")
-					if now.Sub(u.Seen) < 2*trafficInt {
-						seen = "сейчас"
-					}
-				}
-				usage = useView{usage.Month, size(u.MonthUp), size(u.MonthDown), size(u.Up + u.Down), seen}
+			info.Month = size(u.MonthUp + u.MonthDown)
+			info.Soon = x.Expires != "" && x.Expires <= soon
+			if !u.Seen.IsZero() {
+				info.Last = u.Seen.In(local.Location()).Format("02.01.06 15:04")
 			}
-			v.Use[x.ID], v.Users[x.ID] = usage, info
+			info.Devices = s.clients.count(x.ID)
+			for _, name := range tags {
+				if x.Allows(name) {
+					info.Protocol = append(info.Protocol, protocolTags[name])
+				}
+			}
+			v.Users[x.ID] = info
 		}
 		v.Total = size(month)
-		if !list {
-			id := ""
-			if v.Device != nil {
-				id = v.Device.ID
-			}
-			v.History = s.traffic.history(now, id)
-		}
 	}
 	v.Base = s.base()
 	if !v.Login {

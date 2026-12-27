@@ -12,7 +12,7 @@ func TestRecoveryAndPendingTask(t *testing.T) {
 	if err := save(dir, d); err != nil {
 		t.Fatal(err)
 	}
-	d.Compact = true
+	d.BackupOn = true
 	if err := save(dir, d); err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestRecoveryAndPendingTask(t *testing.T) {
 		} else if err := os.WriteFile(file, []byte(bad), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if recovered, err := load(dir); err != nil || recovered.Compact || recovered.confirmRecovery != (bad != "{") {
+		if recovered, err := load(dir); err != nil || recovered.BackupOn || recovered.confirmRecovery != (bad != "{") {
 			t.Fatal("missing previous revision", err)
 		}
 		if err := save(dir, d); err != nil {
