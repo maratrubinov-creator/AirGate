@@ -1,0 +1,38 @@
+import os,shutil,pathlib
+from playwright.sync_api import sync_playwright
+root=pathlib.Path(os.environ['UI_DIR'])
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+ p=b.new_page()
+ print("AUDIT chrome",b.version)
+ errors=[]
+ p.on('pageerror',lambda e: errors.append(type(e).__name__))
+ p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else r.abort())
+ count=0
+ for file in sorted(root.glob('*.html')):
+  if file.stem=='after':continue
+  html=file.read_text()
+  p.goto('https://panel.invalid/'+file.stem)
+  over=[]; clips=set()
+  for w in [320,390,768,800,1024,1440]:
+   p.set_viewport_size(dict(width=w,height=880))
+   for compact in [False,True]:
+    p.emulate_media(color_scheme='dark' if compact else 'light')
+    diff,cut=p.evaluate("""c=>{document.body.classList.toggle('compact',c);return [document.documentElement.scrollWidth-innerWidth,Array.from(document.querySelectorAll('button,a,summary,label,h1,h2,h3,.muted')).filter(x=>x.offsetWidth&&x.scrollWidth>x.clientWidth+3&&x.clientWidth&&getComputedStyle(x).overflowX!='auto').map(x=>x.tagName+'.'+x.className)]}""",compact)
+    count+=1
+    if diff>0:over.append((w,compact,diff))
+    clips.update(cut)
+  print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())
+  if file.stem=="detail":
+   print("AUDIT clash", "Ссылка для Clash" in html,"Ссылка для Clash" in (root/"after.html").read_text(),p.locator('[data-box]').count())
+  if file.stem=="users":
+   for i in [0,3,2,1]:
+    try:
+     x=p.locator("[data-edit]").nth(i)
+     x.evaluate("x=>x.closest('details').open=true")
+     x.click(timeout=1500)
+     print('AUDIT dialog',i,p.locator(':popover-open input[name=id]').first.input_value(timeout=1000)==('aaaaaaaa' if i<2 else 'bbbbbbbb'))
+     p.keyboard.press('Escape')
+    except Exception as e: print('AUDIT dialog failure',i,type(e).__name__)
+ print("AUDIT cases",count,"js errors",errors[:5])
+ b.close()

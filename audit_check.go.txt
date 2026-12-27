@@ -1,0 +1,30 @@
+package main
+import("testing";"time";"os";"strings";"net/http";"net/http/httptest";"runtime";"bytes")
+func TestAudit(t *testing.T){
+ dir:=t.TempDir()
+ taskDir,siteDir,certDir=t.TempDir(),t.TempDir(),dir
+ os.WriteFile(dir+"/xray",[]byte("#!/bin/sh\nexit 0\n"),0755)
+ t.Setenv("XRAY_BIN",dir+"/xray")
+ os.WriteFile(dir+"/cert.pem",nil,0600);os.WriteFile(dir+"/key.pem",nil,0600)
+ d:=NewData("example.org","demo")
+ d.Devices=[]Device{{ID:"aaaaaaaa",Name:strings.Repeat("Ш",40),UUID:newUUID(),Token:randHex(16)}, {ID:"bbbbbbbb",Name:"Анна",UUID:newUUID(),Token:randHex(16),Disabled:true}}
+ s:=&server{dir:dir,data:d,mon:newMonitor(), sessions:map[string]session{sid("bench"):{"csrf",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour),traffic:newTraffic(dir),clients:newRegistry(dir)}
+ s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
+ s.mon.take(time.Now().Add(-2*time.Second));s.mon.take(time.Now())
+ base:=s.base()
+ req:=func(method,path,form string,auth bool)*httptest.ResponseRecorder{r:=httptest.NewRequest(method,base+path,strings.NewReader(form));r.Header.Set("Content-Type","application/x-www-form-urlencoded");if auth{r.AddCookie(&http.Cookie{Name:"s",Value:"bench"})};w:=httptest.NewRecorder();s.ServeHTTP(w,r);return w}
+ dump:=func(label,path string){w:=req("GET",path,"",label!="login");if w.Code!=200||!strings.Contains(w.Body.String(),"</html>"){t.Log("AUDIT partial",label,w.Code)};if err:=os.WriteFile(os.Getenv("UI_DIR")+"/"+label+".html",w.Body.Bytes(),0600);err!=nil{t.Fatal(err)}}
+ dump("login","");dump("home","");dump("users","users");dump("detail","user/aaaaaaaa");dump("protocols","protocols")
+ for _,tab:=range []string{"site","settings"}{for _,part:=range partsOf(tab){dump(part.ID,tab+"?part="+part.ID)}}
+ d.SetUserProtocol("aaaaaaaa","vision",false);dump("after","user/aaaaaaaa");d.SetUserProtocol("aaaaaaaa","vision",true)
+ t.Log("AUDIT density default",d.Compact,"post",req("POST","density","csrf=csrf&on=1",true).Code)
+ disk,e:=load(dir);t.Log("AUDIT reload",e,disk!=nil&&disk.Compact,strings.Contains(req("GET","users","",true).Body.String(),"app compact"))
+ t.Log("AUDIT reset",req("POST","density","csrf=csrf&on=0",true).Code,s.data.Compact,"blank",req("POST","rename","csrf=csrf&id=aaaaaaaa&name=+++",true).Code)
+ for _,x:=range []string{"{","{}",""}{p:=t.TempDir();save(p,d);save(p,d);if x==""{os.Remove(p+"/data.json")}else{os.WriteFile(p+"/data.json",[]byte(x),0600)};_,err:=load(p);t.Log("AUDIT recover",len(x),err==nil)}
+ t.Log("AUDIT tasks",request(dir,"maintain","check"),request(dir,"maintain","panel"));b,_:=os.ReadFile(dir+"/task");t.Log("AUDIT pending",string(b))
+ err:=s.apply(func(n *Data){});t.Log("AUDIT baseline",err)
+ if err==nil{old,_:=os.ReadFile(dir+"/xray.json");os.Mkdir(dir+"/data.json.tmp",0700)
+ err=s.apply(func(n *Data){n.Devices[0].Disabled=true});fresh,_:=os.ReadFile(dir+"/xray.json");disk,_=load(dir);t.Log("AUDIT write",err!=nil,len(old),!bytes.Equal(old,fresh),disk.Devices[0].Disabled,s.data.Devices[0].Disabled);os.Remove(dir+"/data.json.tmp")}
+ done:=make(chan int,1);go func(){done<-req("POST","backupnow","csrf=csrf",true).Code}()
+ select{case code:=<-done:t.Log("AUDIT manual",code);case <-time.After(time.Second):buf:=make([]byte,1<<18);n:=runtime.Stack(buf,true);t.Log("AUDIT manual pending",!s.mu.TryLock(),strings.Contains(string(buf[:n]),"backupNow("),strings.Contains(string(buf[:n]),"backupNowPress"))}
+}
