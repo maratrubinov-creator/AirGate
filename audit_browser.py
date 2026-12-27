@@ -7,7 +7,7 @@ with sync_playwright() as pw:
  print("AUDIT chrome",b.version)
  errors=[]
  p.on('pageerror',lambda e: errors.append(type(e).__name__))
- p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else r.abort())
+ p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204) if r.request.method=='POST' else r.abort())))
  count=0
  for file in sorted(root.glob('*.html')):
   if file.stem=='after':continue
@@ -16,15 +16,22 @@ with sync_playwright() as pw:
   over=[]; clips=set()
   for w in [320,390,768,800,1024,1440]:
    p.set_viewport_size(dict(width=w,height=880))
-   for compact in [False,True]:
-    p.emulate_media(color_scheme='dark' if compact else 'light')
+   for compact,dark in [(False,False),(False,True),(True,False),(True,True)]:
+    p.emulate_media(color_scheme='dark' if dark else 'light')
     diff,cut=p.evaluate("""c=>{document.body.classList.toggle('compact',c);return [document.documentElement.scrollWidth-innerWidth,Array.from(document.querySelectorAll('button,a,summary,label,h1,h2,h3,.muted')).filter(x=>x.offsetWidth&&x.scrollWidth>x.clientWidth+3&&x.clientWidth&&getComputedStyle(x).overflowX!='auto').map(x=>x.tagName+'.'+x.className)]}""",compact)
     count+=1
-    if diff>0:over.append((w,compact,diff))
+    if diff>0:
+     over.append((w,compact,diff))
+     if not dark and not compact:print('AUDIT wide',p.evaluate("""[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth&&el.offsetWidth).map(x=>[x.tagName,x.className,Math.round(x.getBoundingClientRect().right)]).slice(0,5)"""))
     clips.update(cut)
   print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())
   if file.stem=="detail":
    print("AUDIT clash", "Ссылка для Clash" in html,"Ссылка для Clash" in (root/"after.html").read_text(),p.locator('[data-box]').count())
+   btn=p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="vision"]')).locator('button.switch')
+   if btn.count():
+    btn.first.evaluate("el=>el.click()")
+    p.wait_for_timeout(2500)
+    print("AUDIT post clash",p.locator("summary").filter(has_text="Ссылка для Clash").count(),p.locator("#fail").is_visible())
   if file.stem=="users":
    for i in [0,3,2,1]:
     try:
