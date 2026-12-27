@@ -57,7 +57,14 @@ func TestNewLinkAndRename(t *testing.T) {
 	}
 	for _, page := range []string{"users", "user/aa"} {
 		body := req("GET", s.base()+page, nil).Body.String()
-		if !strings.Contains(body, `id="ren-aa"`) || !strings.Contains(body, `id="del-aa"`) {
+		target := "aa"
+		if page == "users" {
+			target = "list"
+			if !strings.Contains(body, `data-row="aa"`) || !strings.Contains(body, `popovertarget="ren-list"`) || !strings.Contains(body, `popovertarget="del-list"`) {
+				t.Fatal("missing user row or shared dialog trigger")
+			}
+		}
+		if !strings.Contains(body, `id="ren-`+target+`"`) || !strings.Contains(body, `id="del-`+target+`"`) {
 			t.Fatal("dialogs on", page)
 		}
 	}
