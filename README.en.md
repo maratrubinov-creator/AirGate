@@ -1,105 +1,101 @@
-<p align="center"><img src="docs/banner.svg" alt="AirGate" width="100%"></p>
+<div align="center">
 
+<img src="docs/banner.svg" alt="AirGate" width="100%">
 
-[Русский](README.md) · **English**
+**Lightweight personal Fluent 2 VPN web panel for a single server: multiple protocols on port 443, mobile management, and an ordinary decoy website**
 
-A lightweight personal VPN web panel for a single server: three profiles on port 443, user management from a phone, and an ordinary website instead of a "VPN here" sign.
-
-**Status:** experimental beta. The self-test of the VPN profiles passes on the server. The Telegram web proxy works from home and mobile networks in Russia.
-
-> The panel interface and the website are in Russian; the installer speaks Russian or English.
-
-## Features
-
-### Protocols
-
-- **Protocols:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, VLESS + XHTTP + TLS, optionally AmneziaWG (3.1 or 2.0). Each can be switched off.
-- **Protocol settings:** XHTTP, Hysteria 2 port and port hopping, Salamander obfuscation, speed limits, AmneziaWG parameters.
-- **Expert mode:** fine tuning of every protocol. Leave it keeping the changes, undo all of them, or return to the base configuration.
-- **No VLESS interruptions:** adding and enabling users does not restart Xray. A restart is needed only when access is revoked from someone who is connected, or protocol settings change.
-- **Telegram proxy (optional):** web proxy on port 443, installed from the panel.
-
-<img src="docs/protocols.png" alt="Protocol settings" width="100%">
-
-### Interface
-
-The Fluent 2–style panel uses standard spacing by default. Turn on [compact mode](docs/density.png) in **Settings → Interface** to fit more rows on screen. The server saves this choice for all devices. Refresh already open pages to see the change. VPN connections stay active.
-
-[Standard list](docs/users.png) · [Compact list](docs/compact.png) · [Password settings](docs/password.png) · [User summary](docs/summary.png)
-
-### Users
-
-- **New user:** a window takes the name and the protocols, with all on or all off at once.
-- **Users:** add, rename, disable, delete; QR code, subscription link, AmneziaWG config.
-- **Per-user protocols:** XHTTP, Vision, Hysteria 2, AmneziaWG and the Telegram proxies can be switched for each user.
-- **Clash / Mihomo:** a separate `?clash` link (and the normal subscription for Clash clients) returns a YAML profile with VLESS Vision and Hysteria 2 (DNS, auto choice, Russian sites direct, traffic left).
-- **New subscription link:** one button, optionally with new keys.
-- **Connections and devices:** who is online and over which protocol; which apps have downloaded the subscription.
-- **Traffic:** per user, this month and total.
-
-| List | AmneziaVPN key | for a user with AmneziaWG: a `vpn://` key carrying the user name; the `.conf` file is named after the user too |
-| User page |
-| --- | --- |
-| <img src="docs/users.png" alt="User list"> | <img src="docs/user.png" alt="User page"> |
-
-<img src="docs/adduser.png" alt="Add user window" width="100%">
-
-### Cover site
-
-- **Nginx:** certificates from certbot, installed, configured and renewed automatically; a server that ran Caddy is moved over by the update and rolled back if a check fails.
-- **Camouflage website:** a generator that works from your texts (10 layouts, preview), upload your own site as a ZIP, roll back, certificate status. Scripts on the site do not run.
-- **Site check:** every 5 minutes; a warning on the Server tab if a site does not open or its certificate is not renewed.
-
-<img src="docs/site.png" alt="Site generator with preview" width="100%">
-
-### Server and maintenance
-
-- **Server load:** CPU, memory, swap, disk, network speed and connections per protocol with graphs over 2 minutes to 12 hours; state, uptime and memory of each module; server addresses. History is kept in memory and starts over when the panel restarts.
-- **Panel:** password change, time zone choice, hidden behind a random address. Settings and the site section are split into tabs; there is a phone layout.
-- **From Settings:** version check, separate updates of the modules, the system packages and the panel itself, restart of the services, and switching the VPN off while the website and the panel stay up. System packages have no automatic rollback.
-- **Installing modules from the panel:** the stage, download percentage and installer output show in the protocol row.
-- **Full removal:** one command, `sudo airgate-uninstall`.
-- **In-place update:** keys, users and the password are kept; on failure the previous version is restored.
-- **Migration:** settings export to a single file.
-
-<img src="docs/server.png" alt="Server tab: status and load" width="100%">
-
-### On a phone
-
-<p align="center">
-  <img src="docs/mobile-server.png" alt="Phone: server load" width="30%">
-  <img src="docs/mobile-users.png" alt="Phone: users" width="30%">
-  <img src="docs/mobile-menu.png" alt="Phone: side menu" width="30%">
+<p>
+  <a href="README.md">Русский</a> · <strong>English</strong>
 </p>
 
-<sub>Screenshots show sample data.</sub>
+<p>
+  <a href="https://github.com/maratrubinov-creator/AirGate/releases/latest"><img src="https://img.shields.io/github/v/release/maratrubinov-creator/AirGate?style=flat-square&label=release&color=0078d4" alt="Release"></a>
+  <a href="https://github.com/maratrubinov-creator/AirGate/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/maratrubinov-creator/AirGate/build.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Go-zero%20external%20deps-00add8?style=flat-square&logo=go&logoColor=white" alt="Go zero deps">
+  <img src="https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-e95420?style=flat-square&logo=ubuntu&logoColor=white" alt="Ubuntu 24.04 | 26.04">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
+</p>
 
-## How it works
+<p>
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#quick-install">Quick Install</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#telegram-proxy">Telegram Proxy</a> ·
+  <a href="#maintenance--commands">Commands</a> ·
+  <a href="#security--privileges">Security</a>
+</p>
 
-```mermaid
-flowchart LR
-  classDef gate fill:#2f66e8,stroke:#2f66e8,color:#fff
-  classDef node fill:#e8effd,stroke:#2f66e8,color:#0a1120
-  C([Devices]) -->|TCP 443| X[Xray: VLESS + REALITY]
-  C -->|UDP 443| H[Hysteria 2]
-  B([Browser]) -->|TCP 443| X
-  X -->|no VPN key| W[Nginx: website and certificate]
-  W -->|secret path| P[Panel in Go]
-  P -.->|config| X
-  P -.->|config| H
-  X --> I((Internet))
-  H --> I
-  class X,H,W node
-  class P gate
-```
+</div>
 
-## Installation
+> **Status:** experimental beta. Server-side self-tests for the VPN profiles pass. The Telegram web proxy works from home and mobile networks in Russia.
+>
+> **Note:** the panel UI and decoy website are in Russian; the installer supports both Russian and English.
 
-You need a clean Ubuntu 26.04 or 24.04 server (amd64) and a domain with an A record pointing to it
-(no Cloudflare proxying, no AAAA record unless IPv6 is set up). Ports 80 and 443 must be free;
-UDP 443 must also be open in the hosting firewall, as must any other UDP port chosen in the panel.
+---
 
-**1.** Install. The script asks for the language, the main domain and what to install right away: Hysteria 2, AmneziaWG, the Telegram proxy (it needs one more domain) and daily copies of the settings (off by default). Answer yes or no (y or n). Anything skipped can be added in the panel. The panel address and password appear at the very end:
+## Why AirGate
+
+A single **zero-dependency Go** web panel for managing a personal VPN server: protocols, users, subscriptions, a camouflage website, and live server health — all inside a **Fluent 2** interface (light / dark / high contrast, default and [compact](docs/density.png) density) with full mobile support.
+
+- **Multi-protocol on port 443:** VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2, VLESS + XHTTP + TLS, and optional AmneziaWG (3.1 or 2.0) — each can be toggled independently.
+- **Ordinary website instead of a "VPN here" sign:** Nginx with automatic certbot certificates, a 10-layout static site generator, custom ZIP uploads, and health checks every 5 minutes.
+- **Unprivileged & signed:** the panel runs without root and delegates privileged operations to a strict helper; the `vpnpanel` binary is verified against `release.pub`.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/server.png" alt="Server tab">
+      <br><sub><b>Server</b> — CPU/RAM/network graphs & module status</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/users.png" alt="Users list">
+      <br><sub><b>Users</b> — protocols, traffic & quick access (<a href="docs/compact.png">compact view</a>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/protocols.png" alt="Protocol settings">
+      <br><sub><b>Protocols</b> — XHTTP, Vision, Hysteria 2, Salamander & AmneziaWG</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/site.png" alt="Camouflage site generator">
+      <br><sub><b>Decoy site</b> — live preview generator, templates & ZIP upload</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/user.png" alt="User page">
+      <br><sub><b>User page</b> — QR code, subscription, Clash & <code>vpn://</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/adduser.png" alt="Add user dialog">
+      <br><sub><b>New user</b> — name and per-user protocol toggles</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/mobile-server.png" alt="Mobile: server load" width="30%">
+  <img src="docs/mobile-users.png" alt="Mobile: users" width="30%">
+  <img src="docs/mobile-menu.png" alt="Mobile: side menu" width="30%">
+</p>
+
+<p align="center">
+  <sub>Screenshots show sample data. Also see: <a href="docs/density.png">compact density</a> · <a href="docs/password.png">password change</a> · <a href="docs/summary.png">user summary</a>.</sub>
+</p>
+
+---
+
+## Quick Install
+
+Requirements: a clean **Ubuntu 24.04 or 26.04 (amd64)** server and a domain with an A-record pointing to it (no Cloudflare proxy, and no AAAA record unless IPv6 is configured). Ports **TCP 80/443** and **UDP 443** must be free and open in your hosting firewall (along with any extra UDP ports configured in the panel).
+
+**1.** Run the installer. It prompts for language (`ru` / `en`), main domain, and optional components: Hysteria 2, AmneziaWG, Telegram proxy (requires an additional subdomain), and daily backups (off by default). Answer `yes`/`no` (`y`/`n`). Anything skipped can be installed later from the panel.
 
 ```bash
 sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get install -y -qq git
@@ -107,91 +103,153 @@ git clone https://github.com/maratrubinov-creator/AirGate.git
 sudo bash AirGate/install.sh
 ```
 
-Save the panel address and password.
+> Save the secret panel URL and admin password printed at the end of installation.
 
-**2.** Open a user in the panel and add its subscription to v2rayNG, v2rayN or Happ (for Clash and Mihomo add `?clash` to the link).
-Use a recent app (Xray core 26.3.27 or newer).
+**2.** Open a user in the panel and add the subscription link to **v2rayNG**, **v2rayN**, or **Happ** (append `?clash` for **Clash / Mihomo**). Use a recent client with **Xray-core 26.3.27 or newer**.
 
-## Update
+---
 
-In the panel: check versions, then update the panel. Or on the server:
+## Architecture
+
+```mermaid
+flowchart LR
+  classDef gate fill:#2f66e8,stroke:#2f66e8,color:#fff
+  classDef node fill:#e8effd,stroke:#2f66e8,color:#0a1120
+  C(["Devices"]) -->|"TCP 443"| X["Xray: VLESS + REALITY"]
+  C -->|"UDP 443"| H["Hysteria 2"]
+  B(["Browser"]) -->|"TCP 443"| X
+  X -->|"no VPN key"| W["Nginx: decoy site & TLS"]
+  W -->|"secret path"| P["Go web panel"]
+  T(["Telegram"]) -.->|"tg.domain · HTTPS"| W
+  W -.->|"web proxy"| TM["telemt"]
+  P -.->|"config"| X
+  P -.->|"config"| H
+  X --> I(("Internet"))
+  H --> I
+  class X,H,W,TM node
+  class P gate
+```
+
+---
+
+## Features
+
+| Area | Highlights |
+| --- | --- |
+| **Protocols** | VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2 (port hopping, Salamander obfs, speed limits), VLESS + XHTTP + TLS, optional AmneziaWG (3.1 or 2.0); **expert mode** with save, revert, or reset to base configuration |
+| **Zero-downtime VLESS** | Adding and enabling users never restarts Xray; restarts happen only when revoking an active user's access or modifying protocol settings |
+| **Users & Clients** | Add, rename, disable, delete; per-user protocol toggles (including Telegram proxy); QR codes, subscription URLs, AmneziaVPN `vpn://` keys & `.conf`; **Clash / Mihomo** profile (`?clash`: DNS, auto-select, RU direct, remaining quota); one-click link rotation (optionally with fresh keys) |
+| **Quotas & Stats** | Expiration date & monthly traffic quota (auto disable/restore); monthly & lifetime traffic counters; active connections & device list from subscription requests; scriptless user page via `?page` (QR, link, guide, expiry & quota) |
+| **Camouflage Site** | Nginx + certbot (auto-renewal; Caddy migration with rollback on check failure); **10-layout** static site generator with live preview; custom ZIP upload & rollback; 5-minute availability and cert health checks; scripts disabled via CSP |
+| **Server & Operations** | CPU, RAM, swap, disk, network throughput, and protocol connection graphs (**2 min to 12 hours**, stored in memory); module uptime & memory; version checks and independent updates for modules, OS packages (no auto-rollback), and the panel; inline install progress; 1/2/4 GB swap creation; service restarts; disable VPN while keeping site & panel up |
+| **Interface** | **Fluent 2 Design**: light & dark themes (follows system), high contrast, standard & [compact](docs/density.png) density (saved server-side across devices), tabbed Settings & Site sections, mobile layout |
+
+---
+
+## Telegram Proxy
+
+Optional web proxy powered by [telemt](https://github.com/telemt/telemt). Requires an extra subdomain with an A-record pointing to the same server (e.g. `tg.domain`).
+
+```bash
+sudo bash ~/AirGate/telegram.sh tg.domain   # enable
+sudo bash ~/AirGate/telegram.sh off        # disable
+```
+
+While enabled, Nginx listens on TCP `443` and routes by hostname:
+
+| Hostname | Destination |
+| --- | --- |
+| `tg.domain` | Nginx (HTTPS) → `telemt` (web proxy) |
+| everything else | Xray |
+
+The `tg://` link appears on every user's page. Disabling or deleting a user revokes it.
+
+---
+
+## Maintenance & Commands
+
+Update from the UI via **Settings → Check versions → Update panel**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
+
+Or from the shell:
 
 ```bash
 git -C ~/AirGate pull && sudo bash ~/AirGate/update.sh
 ```
 
-## Telegram proxies
+<details>
+<summary><strong>Command & recovery reference</strong></summary>
 
-The web proxy runs on [telemt](https://github.com/telemt/telemt). It needs one more name with an A record pointing to the same server, for example `tg.domain`.
-
-```bash
-sudo bash ~/AirGate/telegram.sh tg.domain   # on
-sudo bash ~/AirGate/telegram.sh off         # off
-```
-
-While the proxy is on, nginx owns port 443 and routes connections by name:
-
-| Name | Goes to |
-| --- | --- |
-| `tg.domain` | nginx (HTTPS), then telemt (web proxy) |
-| everything else | Xray |
-
-The `tg://` link appears on every user's page. Disabling or deleting a user revokes it.
-
-## Commands
+<br>
 
 | Task | Command |
 | --- | --- |
-| Panel address | `sudo -u vpnpanel vpnpanel info` |
-| Reset a forgotten password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
-| User limits | on the user page: the last day of access and a monthly traffic quota; the panel switches the user off and back on |
-| User page | the subscription link with `?page`: QR code, link, a short guide, expiry and quota; no scripts |
-| Swap | if there is none, Settings → System creates a 1, 2 or 4 GB swap file |
-| Settings copies | Settings → System → Back up now, or enable daily copies (off by default, keep 3–30). Downloads contain private keys. |
-| Recovery | Truncated JSON falls back to a validated previous copy. For missing files or invalid settings, check the service log for a verified copy. To confirm in a private terminal run `sudo -u vpnpanel vpnpanel restore /var/lib/vpnpanel/data.json.prev && sudo systemctl restart vpnpanel`. This restores the previous password and access rights. |
-| Appearance | Fluent 2 styling: light and dark theme (follows the system setting), high contrast |
-| Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
-| Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |
+| Print panel URL | `sudo -u vpnpanel vpnpanel info` |
+| Reset forgotten password | `sudo -u vpnpanel vpnpanel passwd && sudo systemctl restart vpnpanel` |
+| Settings backups | **Settings → System → Back up now**, or enable daily copies (off by default, keep 3–30). Downloads contain private keys |
+| Recovery | Truncated JSON falls back to a validated previous copy. For missing/invalid files, check the service log for a verified copy and confirm in a private terminal: `sudo -u vpnpanel vpnpanel restore /var/lib/vpnpanel/data.json.prev && sudo systemctl restart vpnpanel` (restores previous password and permissions) |
+| Migrate to a new server | `sudo bash install.sh vpnpanel-backup.json` |
+| Remove everything (panel, modules, settings & backups) | `sudo airgate-uninstall` |
 
-## Privileges
+</details>
 
-The panel runs without root. Installing Hysteria 2, AmneziaWG and the Telegram proxy, updates, opening ports and restarting the web
-server are done by a separate helper that accepts only these commands and validates their arguments itself.
+---
 
-## Not verified yet, and limitations
+## Security & Privileges
 
-- Hysteria 2 and the Telegram proxies still restart when their user list changes.
-- Connection counts are approximate: VLESS by distinct IP addresses, Hysteria by number of clients, AmneziaWG by traffic within the last 45 seconds. Telegram proxies are not counted. Verified on a server: VLESS, Hysteria 2 and AmneziaWG connections show up; the current refresh timings have not been measured.
-- The device list is built from subscription requests. Without an ID from the app, equal phones cannot be told apart. There is no device limit.
-- The installer with the module choice and `airgate-uninstall` have been run on a server; the progress in the protocol row has not.
-- If the installation stops after the settings are created, the password is not shown: remove everything and install again.
-- Restoring from the settings file and certificate renewal have not been tested on a server.
-- MTProto Fake TLS is removed from the panel: it does not connect on Russian networks. The code stays in the project.
-- The protocol switches have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
-- Resistance of the VPN profiles to blocking has not been seriously tested.
-- Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template and rollback. Not yet tested: connecting from outside through the port-hopping range, uploading your own ZIP, installing Telegram from the panel.
-- The AmneziaWG module comes from `ppa:amnezia/ppa`; after a kernel update it is rebuilt and may need a reboot.
-- The self-test runs inside the server. Check reachability from your own network with a device.
-- The panel domain and the VLESS port cannot be changed from the panel.
-- The move from Caddy to Nginx is checked with a dry run only; it is not confirmed on a real server yet.
-- The default website is the same in every copy. Replace it in the «Сайт» section: an update does not overwrite a modified site.
+- **Privilege separation:** the panel runs without `root`. Installing Hysteria 2, AmneziaWG, and the Telegram proxy, updates, opening ports, and restarting the web server are handled by a dedicated helper that accepts only an allowlisted set of commands and validates all arguments.
+- **Signed binaries:** the prebuilt `vpnpanel` binary is built and signed on the `builds` branch (not `main`). The installer and the **Update panel** button verify the signature against `release.pub`, rejecting foreign or tampered builds.
+- **Stealth & CSP:** the panel is served only under a random secret path; the decoy site enforces a strict Content-Security-Policy with no script execution.
 
-## Layout
+---
 
-| Path | Contents |
+<details>
+<summary><strong>Limitations & not yet verified</strong></summary>
+
+<br>
+
+- Hysteria 2 and the Telegram proxy still restart when their user list changes.
+- Connection counts are approximate: VLESS by distinct IPs, Hysteria by client count, AmneziaWG by traffic within the last 45 seconds; Telegram proxies are not counted. Verified on a server that VLESS, Hysteria 2, and AmneziaWG connections show up; current refresh timings have not been measured.
+- The device list is built from subscription requests: without an app-supplied ID, identical phones cannot be distinguished. There is no device limit.
+- The installer with module selection and `airgate-uninstall` have been run on a server; inline install progress in the protocol row has not.
+- If installation stops after settings are created, the password is not shown: remove everything and install again.
+- Restoring from a backup file and certificate renewal have not been tested on a live server.
+- MTProto Fake TLS is removed from the panel (fails to connect on Russian networks); the code remains in the repo.
+- Protocol toggles have been tested on a server; a disabled Hysteria 2 across a server reboot has not.
+- Resistance of the VPN profiles to blocking has not been rigorously tested.
+- Verified on a server: AmneziaWG, password change, traffic counters, Hysteria 2 obfuscation, site template, and rollback. Not yet tested: connecting externally through a port-hopping range, uploading a custom ZIP, installing Telegram from the panel.
+- The AmneziaWG kernel module comes from `ppa:amnezia/ppa`; after a kernel update it rebuilds and may require a reboot.
+- The self-test runs inside the server — verify reachability from your own network on a device.
+- The panel domain and VLESS port cannot be changed from the UI.
+- Migrating from Caddy to Nginx has been dry-run tested only; not yet confirmed on a real server.
+- The default decoy site is identical across copies — replace it under the **Site** section (updates do not overwrite a modified site).
+
+</details>
+
+<details>
+<summary><strong>Repository layout & development</strong></summary>
+
+<br>
+
+| Path | Purpose |
 | --- | --- |
-| `src/` | The panel, Go without external libraries: `web.go` (sign-in and protection), `pages.go` (what is shown), `actions*.go` (buttons by tab) |
-| `site/`, `ready/`, `sites.sh` | The camouflage site and three ready-made sites for the three domains |
-| `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation and maintenance |
-| `release.pub`, `tools/sign.sh` | Public key for release signatures and the signing script |
-| `CHANGELOG.en.md` | Version history; the *Releases* tab is built from it |
+| `src/` | Zero-dependency Go panel: `web.go` (auth & protection), `pages.go` (views), `actions*.go` (tab handlers) |
+| `site/`, `ready/`, `sites.sh` | Default camouflage site and three ready-made domain sites |
+| `install.sh`, `update.sh`, `uninstall.sh`, `lib.sh` | Installation, updates, and uninstall |
+| `release.pub`, `tools/sign.sh` | Public release-signing key and signing script |
+| `CHANGELOG.md` / `CHANGELOG.en.md` | Release history (used to automatically populate GitHub *Releases*) |
 
-Tests:
+Run tests:
 
 ```bash
 cd src && go test ./...
 ```
 
-The author builds and signs the `vpnpanel` binary: it lives in the `builds` branch with its signature, not in `main`. The installer and the "Update panel" button verify the signature with the public key `release.pub`, so a foreign or altered build is rejected.
+Settings are stored in JSON. Bundled component versions: **Xray v26.11.9**, **Hysteria v2.14.0**, **telemt 3.5.17**, plus Nginx and certbot from Ubuntu.
 
-Settings are stored in a JSON file. Xray v26.11.9, Hysteria v2.14.0, telemt 3.5.17, nginx and certbot from Ubuntu.
+</details>
+
+---
+
+<div align="center">
+  <sub><a href="CHANGELOG.en.md">Changelog</a> · <a href="AGENTS.md">Contributor Notes</a> · <a href="LICENSE">MIT License</a></sub>
+</div>
