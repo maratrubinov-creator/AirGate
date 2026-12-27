@@ -23,7 +23,7 @@ func TestAudit(t *testing.T){
  srv.Close()
  if err!=nil{t.Errorf("browser step %s",out)}
  for _,line:=range strings.Split(string(out),"\n"){t.Log("LIVE",line)}
- dump("login","");dump("home","");dump("users","users");dump("detail","user/aaaaaaaa");dump("protocols","protocols")
+ dump("login","");dump("home","");dump("users","users");s.data.Devices[0].Name=strings.Repeat("Ш",40);dump("detail","user/aaaaaaaa");dump("protocols","protocols")
  for _,tab:=range []string{"site","settings"}{for _,part:=range partsOf(tab){dump(part.ID,tab+"?part="+part.ID)}}
  s.data.SetUserProtocol("aaaaaaaa","vision",false);s.data.SetUserProtocol("aaaaaaaa","hy2",false);dump("after","user/aaaaaaaa");frag:=req("GET","user/aaaaaaaa?profiles=1","",true);os.WriteFile(os.Getenv("UI_DIR")+"/fragment.txt",frag.Body.Bytes(),0600);s.data.SetUserProtocol("aaaaaaaa","vision",true);s.data.SetUserProtocol("aaaaaaaa","hy2",true)
  var disk *Data

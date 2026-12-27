@@ -38,11 +38,15 @@ with sync_playwright() as pw:
  p.reload()
  p.wait_for_timeout(700)
  assert not p.locator("#online-lost").is_visible()
- p.set_viewport_size(dict(width=1120,height=740))
+ p.set_viewport_size(dict(width=1120,height=430))
  snap('USERS')
  p.goto(base+'user/aaaaaaaa')
  assert not p.locator('.p-sum,form.limits,#subscription,[data-card]').count()
  assert p.locator('.proto.sub').count() and p.locator('.p-dev').count()
+ p.set_viewport_size(dict(width=1120,height=1120))
+ import subprocess
+ demo=subprocess.check_output(['qrencode','-t','SVG','-o','-','AirGate demo']).decode()
+ p.locator('.proto.sub .qr').first.evaluate("(el,s)=>el.replaceChildren(new DOMParser().parseFromString(s,'image/svg+xml').documentElement)",demo)
  snap('USER')
  def toggle(name):
   p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="'+name+'"]')).locator('button.switch').click()
