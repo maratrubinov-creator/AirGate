@@ -16,13 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 5786cab33ce8af2ccd08b786b50c9489dc5f48ef
+          ref: b34939f7f6d1f92714f81a4de0cfdc0af5743ab5
           path: product
           persist-credentials: false
       - working-directory: product/src
         run: |
           gofmt -d . | head -150 || true
-          gofmt -w .
+          test -z "$(gofmt -l .)"
           python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.114.0" for lang in ["",".en"])'
           for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
           go version
