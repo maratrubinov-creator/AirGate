@@ -66,7 +66,7 @@ func (b *eventBook) list(zone *time.Location) []panelEvent {
 
 var eventNames = map[string]string{
 	"subscription": "Выдача подписки",
-	"add": "Добавление пользователя", "delete": "Удаление пользователя",
+	"add":          "Добавление пользователя", "delete": "Удаление пользователя",
 	"rename": "Изменение имени", "manage": "Управление пользователями",
 	"limits": "Лимиты", "newlink": "Замена ссылки",
 	"backupnow": "Ручная копия", "backupset": "Настройки копирования",
