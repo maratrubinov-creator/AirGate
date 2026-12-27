@@ -15,6 +15,7 @@ func TestAudit(t *testing.T){
  req:=func(method,path,form string,auth bool)*httptest.ResponseRecorder{r:=httptest.NewRequest(method,base+path,strings.NewReader(form));r.Header.Set("Content-Type","application/x-www-form-urlencoded");if auth{r.AddCookie(&http.Cookie{Name:"s",Value:"bench"})};w:=httptest.NewRecorder();s.ServeHTTP(w,r);return w}
  dump:=func(label,path string){w:=req("GET",path,"",label!="login");if w.Code!=200||!strings.Contains(w.Body.String(),"</html>"){t.Log("AUDIT partial",label,w.Code)};if err:=os.WriteFile(os.Getenv("UI_DIR")+"/"+label+".html",w.Body.Bytes(),0600);err!=nil{t.Fatal(err)}}
  if err:=save(dir,d);err!=nil{t.Fatal(err)}
+ for i:=0;i<7;i++{s.traffic.recordDay(time.Now().AddDate(0,0,-i),delta{"aaaaaaaa":{uint64(i+1)*1024*1024,uint64(7-i)*16*1024*1024}},d.Devices,map[string]online{"aaaaaaaa":{VLESS:2}})}
  srv:=httptest.NewServer(s)
  t.Setenv("AUDIT_BASE",srv.URL+base)
  cmd:=exec.Command("python3","../../live_browser.py")
