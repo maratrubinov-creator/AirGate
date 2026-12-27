@@ -1,5 +1,5 @@
 package main
-import("testing";"time";"os";"strings";"net/http";"net/http/httptest";"runtime";"bytes")
+import("os/exec";"testing";"time";"os";"strings";"net/http";"net/http/httptest";"runtime";"bytes")
 func TestAudit(t *testing.T){
  dir:=t.TempDir()
  taskDir,siteDir,certDir=t.TempDir(),t.TempDir(),dir
@@ -14,6 +14,14 @@ func TestAudit(t *testing.T){
  base:=s.base()
  req:=func(method,path,form string,auth bool)*httptest.ResponseRecorder{r:=httptest.NewRequest(method,base+path,strings.NewReader(form));r.Header.Set("Content-Type","application/x-www-form-urlencoded");if auth{r.AddCookie(&http.Cookie{Name:"s",Value:"bench"})};w:=httptest.NewRecorder();s.ServeHTTP(w,r);return w}
  dump:=func(label,path string){w:=req("GET",path,"",label!="login");if w.Code!=200||!strings.Contains(w.Body.String(),"</html>"){t.Log("AUDIT partial",label,w.Code)};if err:=os.WriteFile(os.Getenv("UI_DIR")+"/"+label+".html",w.Body.Bytes(),0600);err!=nil{t.Fatal(err)}}
+ if err:=save(dir,d);err!=nil{t.Fatal(err)}
+ srv:=httptest.NewServer(s)
+ t.Setenv("AUDIT_BASE",srv.URL+base)
+ cmd:=exec.Command("python3","../../live_browser.py")
+ out,err:=cmd.Output()
+ srv.Close()
+ if err!=nil{t.Fatalf("browser step %s",out)}
+ t.Log("AUDIT live",string(out))
  dump("login","");dump("home","");dump("users","users");dump("detail","user/aaaaaaaa");dump("protocols","protocols")
  for _,tab:=range []string{"site","settings"}{for _,part:=range partsOf(tab){dump(part.ID,tab+"?part="+part.ID)}}
  s.data.SetUserProtocol("aaaaaaaa","vision",false);s.data.SetUserProtocol("aaaaaaaa","hy2",false);dump("after","user/aaaaaaaa");frag:=req("GET","user/aaaaaaaa?profiles=1","",true);os.WriteFile(os.Getenv("UI_DIR")+"/fragment.txt",frag.Body.Bytes(),0600);s.data.SetUserProtocol("aaaaaaaa","vision",true);s.data.SetUserProtocol("aaaaaaaa","hy2",true)
