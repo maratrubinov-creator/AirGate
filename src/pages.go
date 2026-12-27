@@ -24,8 +24,6 @@ type view struct {
 
 	Alert alertView
 
-	History historyView
-
 	Base, CSRF, Message, Error, Status, Log string
 	Login                                   bool
 	Data                                    *Data
@@ -56,7 +54,6 @@ type view struct {
 	AWGQR                                   template.HTML
 	Users                                   map[string]userView
 	Online                                  int
-	Clients                                 []clientView
 	Switches                                []switchView
 	Versions                                versions
 	Zones                                   []zoneChoice
@@ -79,8 +76,6 @@ type userView struct {
 	Devices  int    // devices known from the subscription
 	Protocol []string
 }
-
-type clientView struct{ Key, Title, Detail string }
 
 type switchView struct {
 	ID, Name, Note string
@@ -157,25 +152,6 @@ func connectedText(o online) string {
 	return strings.Join(parts, " · ")
 }
 
-func clientViews(l []client, zone *time.Location) []clientView {
-	var out []clientView
-	for _, c := range l {
-		title := c.Model
-		if title == "" {
-			title = c.App
-		}
-		var detail []string
-		for _, v := range []string{c.OS, c.App} {
-			if v != "" && v != title {
-				detail = append(detail, v)
-			}
-		}
-		detail = append(detail, "обновлял подписку "+c.Last.In(zone).Format("02.01 15:04"))
-		out = append(out, clientView{c.Key, title, strings.Join(detail, " · ")})
-	}
-	return out
-}
-
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	v.Tabs = tabs
 	if v.Tab == "settings" && v.Part == "alerts" {
@@ -185,9 +161,7 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			v.Notice = "Проверочное сообщение отправлено"
 		}
 	}
-	if v.Device != nil {
-		v.History = s.traffic.history(time.Now(), v.Device.ID)
-	} else if v.Data != nil && (v.Tab == "" || v.Tab == "users") {
+	if v.Device == nil && v.Data != nil && (v.Tab == "" || v.Tab == "users") {
 		now, month := time.Now(), uint64(0)
 		list := v.Tab == "users"
 		var tags []string
@@ -368,7 +342,6 @@ func (s *server) userPage(w http.ResponseWriter, r *http.Request, sess session, 
 				}
 				return
 			}
-			v.Clients = clientViews(s.clients.of(x.ID), s.data.zone())
 			s.show(w, r, v)
 			return
 		}

@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.117.0
+- Removed 30-day history, group and note, duplication and the device list from user cards. Connection and protocols sit side by side on wide screens and stack on phones. Stored data is preserved.
+
 ## 0.116.0
 - Simplified the Server page by removing the 30-day history and additional performance panel. Core charts remain.
 - Removed search, sorting, filters and bulk controls from Users. User cards no longer show the summary, access limits form or subscription settings. Existing limits, subscription policies and keys are preserved.

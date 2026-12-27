@@ -48,7 +48,6 @@ A single **zero-dependency Go** web panel for managing a personal VPN server: pr
 
 [Telegram notifications](docs/alerts.png)
 
-[Daily usage](docs/usage-days.png)
 
 <table>
   <tr>
@@ -140,7 +139,7 @@ flowchart LR
 
 Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
 
-Users open directly in list order. Individual cards keep profiles, links, devices, notes and daily history. Existing quotas, expiry dates and subscription policies remain in force.
+Users open directly in list order. Individual cards keep subscriptions, QR codes, links and protocol switches. Existing quotas, expiry dates and subscription policies remain in force.
 
 | Area | Highlights |
 | --- | --- |
@@ -217,7 +216,7 @@ git -C ~/AirGate pull && sudo bash ~/AirGate/update.sh
 
 - Hysteria 2 and the Telegram proxy still restart when their user list changes.
 - Connection counts are approximate: VLESS by distinct IPs, Hysteria by client count, AmneziaWG by traffic within the last 45 seconds; Telegram proxies are not counted. Verified on a server that VLESS, Hysteria 2, and AmneziaWG connections show up; current refresh timings have not been measured.
-- The device list is built from subscription requests: without an app-supplied ID, identical phones cannot be distinguished. There is no device limit.
+- The device count is derived from subscription requests: without an app-supplied ID, identical phones cannot be distinguished. There is no device limit.
 - The installer with module selection and `airgate-uninstall` have been run on a server; inline install progress in the protocol row has not.
 - If installation stops after settings are created, the password is not shown: remove everything and install again.
 - Restoring from a backup file and certificate renewal have not been tested on a live server.
