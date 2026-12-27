@@ -66,6 +66,10 @@ type view struct {
 }
 
 type userView struct {
+	Bytes uint64
+	Last  string
+	Soon  bool
+
 	Now      string // how the user is connected, empty: not at all
 	Devices  int    // devices known from the subscription
 	Protocol []string
@@ -187,6 +191,8 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 		if v.Device != nil {
 			devices = []Device{*v.Device}
 		}
+		local := now.In(v.Data.zone())
+		soon := local.AddDate(0, 0, 7).Format(time.DateOnly)
 		for _, x := range devices {
 			u := s.traffic.get(x.ID, now)
 			month += u.MonthUp + u.MonthDown
@@ -204,6 +210,11 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			}
 			usage := useView{Month: size(u.MonthUp + u.MonthDown)}
 			if list {
+				info.Bytes = u.MonthUp + u.MonthDown
+				info.Soon = x.Expires != "" && x.Expires <= soon
+				if !u.Seen.IsZero() {
+					info.Last = u.Seen.In(local.Location()).Format("02.01.06 15:04")
+				}
 				info.Devices = s.clients.count(x.ID)
 				for _, name := range tags {
 					if x.Allows(name) {

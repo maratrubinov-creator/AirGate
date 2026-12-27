@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.110.0
+- Users now supports search, filters, sorting, groups, notes and bulk changes. Duplicate a user with fresh credentials from their card. The list shows recent activity and warns seven days before expiry.
+
 ## 0.109.0
 - Manual backups no longer block the panel. The previous copy is validated. Recovery of a missing file or invalid settings in readable JSON requires owner confirmation on the server.
 - Settings are staged before service configuration changes. Pending helper requests cannot be overwritten.

@@ -134,6 +134,8 @@ flowchart LR
 
 ## Features
 
+Users now supports search, filters, sorting, groups, notes and bulk changes. Duplicate a user with fresh credentials from their card. The list shows recent activity and warns seven days before expiry.
+
 | Area | Highlights |
 | --- | --- |
 | **Protocols** | VLESS + XHTTP + REALITY, VLESS + Vision + REALITY, Hysteria 2 (port hopping, Salamander obfs, speed limits), VLESS + XHTTP + TLS, optional AmneziaWG (3.1 or 2.0); **expert mode** with save, revert, or reset to base configuration |

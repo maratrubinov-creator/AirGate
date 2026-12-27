@@ -22,6 +22,8 @@ import (
 type Device struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
+	Group    string `json:"group,omitempty"`
+	Note     string `json:"note,omitempty"`
 	UUID     string `json:"uuid"`
 	Token    string `json:"token"`
 	Disabled bool   `json:"disabled"`

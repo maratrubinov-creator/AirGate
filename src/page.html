@@ -273,6 +273,8 @@ label>input[type=password]{display:block;margin-top:.25rem}
 .app{--accent:#75baff;--on-tone:#acd5ff;--tone:#173c60;--soft:#283749;--line:#39414b;--text:#f5f5f5;--muted:#c0c8d3;--card:#252a32;--side:#20252c;background:linear-gradient(125deg,#172535,#191b20 50%,#232131) fixed}
 }
 @media(forced-colors:active){.app{background:Canvas;--text:CanvasText;--muted:CanvasText;--line:CanvasText;--accent:Highlight;--card:Canvas;--side:Canvas;--soft:Canvas;--on-tone:CanvasText;--tone:Canvas}}
+.work{margin:.85rem 0}.work summary{overflow-wrap:anywhere}.work label{display:block;min-width:0}.work input:not([type=checkbox]),.work select,.work textarea{display:block;width:100%;max-width:100%;min-width:0;margin-top:.25rem}.work textarea{font:inherit;border:1px solid var(--outline);border-radius:5px;background:var(--card);color:inherit;padding:.6rem;resize:vertical}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.75rem}.work .inline{margin-top:.7rem;flex-wrap:wrap}.work .inline>select{width:auto}.work .inline>input{flex:1;min-width:min(100%,10rem)}.work .stack{margin-top:.75rem}.users .name .due{color:var(--bad);font-weight:600}.users .pick{width:1.1rem;height:1.1rem;flex:none}.work button{white-space:normal}.work details+details{margin-top:1rem}
+@media(max-width:559px){.users .row:has(.pick:not([hidden])) .avatar{display:none}.users .row{padding-inline:.75rem;gap:.55rem}.users .tags{padding-left:0}}
 </style>
 </head>
 <body{{if not .Login}} class="app{{if and .Data .Data.Compact}} compact{{end}}"{{end}}><svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="pi-xhttp" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="pi-vision" viewBox="0 0 24 24"><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/></symbol><symbol id="pi-tls" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/></symbol><symbol id="pi-hy" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol><symbol id="pi-awg" viewBox="0 0 24 24"><path d="M3 20v-6a9 9 0 0118 0v6M8 20v-5a4 4 0 018 0v5"/></symbol><symbol id="pi-tg" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></symbol><symbol id="pi-xray" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 9v6M9 12h6"/></symbol><symbol id="pi-nginx" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM7.500 7h.01M7.500 17h.01"/></symbol><symbol id="pi-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M7 13h5"/></symbol></svg>
@@ -331,6 +333,17 @@ label>input[type=password]{display:block;margin-top:.25rem}
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
 <div class="p-dev">
+<div class="card work">
+<details><summary>Группа и заметка</summary>
+<form method="post" class="stack" action="{{.Base}}manage"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
+<label>Группа<input type="text" name="group" maxlength="40" value="{{.Device.Group}}"></label>
+<label>Личная заметка администратора<textarea name="note" rows="3" maxlength="500">{{.Device.Note}}</textarea></label>
+<button name="op" value="edit" class="primary">Сохранить</button></form></details>
+<details><summary>Создать копию</summary>
+<form method="post" class="stack" action="{{.Base}}manage"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.Device.ID}}">
+<label>Имя копии<input type="text" name="name" maxlength="40" required pattern=".*\S.*"></label>
+<label><input required type="checkbox" name="sure" value="yes"> Скопировать группу, лимиты и протоколы. Ключи будут новыми, доступ выключен.</label>
+<button name="op" value="copy">Создать копию</button></form></details></div>
 <h2>Устройства</h2>
 {{if .Clients}}<div class="card list">{{range .Clients}}<div class="row"><div class="name"><b>{{.Title}}</b><small>{{.Detail}}</small></div>
 <form method="post" action="{{$.Base}}forget"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="key" value="{{.Key}}"><button class="quiet" aria-label="Убрать из списка: {{.Title}}" title="Убрать из списка">✕</button></form></div>{{end}}</div>
@@ -581,10 +594,28 @@ label>input[type=password]{display:block;margin-top:.25rem}
 <div class="card stat"><span>Подключения</span><b data-total>{{.Online}}</b></div>
 <div class="card stat"><span>За месяц</span><b>{{.Total}}</b></div>
 </div>
-{{if .Data.Devices}}<div class="card list users"><noscript><style>.users .menu{display:none}</style>Чтобы изменить имя или удалить пользователя, откройте его карточку.</noscript>
-{{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
+{{if .Data.Devices}}
+<div class="card work" id="directory" hidden>
+<div class="filters"><input type="text" aria-label="Поиск по имени" id="findUser" placeholder="Поиск по имени">
+<select id="statusUser" aria-label="Статус"><option value="">Все статусы</option><option value="live">В сети</option><option value="idle">Не в сети</option><option value="on">Разрешён доступ</option><option value="off">Отключены</option><option value="due">До 7 дней и истёкшие</option></select>
+<select id="groupUser" aria-label="Группа"><option value="">Все группы</option><option value="-">Без группы</option></select>
+<select id="protoUser" aria-label="Протокол"><option value="">Все протоколы</option></select>
+<select id="sortUser" aria-label="Сортировка"><option value="">По добавлению</option><option value="name">По имени А–Я</option><option value="traffic">Больше трафика</option><option value="expiry">Ближайшая дата</option></select></div>
+<div class="inline"><span id="matches" role="status" class="muted"></span><button id="clearUser" type="button">Сбросить</button><button type="button" id="selection" aria-expanded="false">Выбрать</button></div>
+<form id="batch" action="{{.Base}}manage" method="post" hidden class="stack">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label><input id="allVisible" type="checkbox"> Все видимые</label>
+<select aria-label="Действие" name="op"><option value="group">Назначить группу</option><option value="enable">Включить с учётом лимитов</option><option value="disable">Отключить</option><option value="limits">Изменить лимиты</option></select>
+<label id="groupChange">Название группы (пусто — убрать)<input type="text" maxlength="40" name="group"></label>
+<div id="limitChange" hidden><label><input type="checkbox" name="dateChange"> Изменить дату</label><input type="date" name="expires" aria-label="Доступ до">
+<label><input type="checkbox" name="quotaChange"> Изменить квоту</label><input type="number" min="0" max="100000" name="quota" aria-label="Квота, ГБ" placeholder="ГБ за месяц"><small>Пустое значение снимает отмеченное ограничение.</small></div>
+<label><input type="checkbox" name="sure" value="yes" required> Подтверждаю действие для выбранных</label>
+<button id="applyBatch" class="primary" disabled>Применить</button></form></div>
+<div class="card list users"><noscript><style>.users .menu{display:none}</style>Чтобы изменить имя или удалить пользователя, откройте его карточку.</noscript>
+{{range .Data.Devices}}{{$u := index $.Users .ID}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}" data-group="{{.Group}}" data-month="{{$u.Bytes}}" data-end="{{.Expires}}">
+<input hidden class="pick" type="checkbox" form="batch" name="id" value="{{.ID}}" aria-label="Выбрать {{.Name}}">
 <a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
-<a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}</a>
+<a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}{{if .Group}}<small>{{.Group}}</small>{{end}}{{if .Expires}}<small{{if $u.Soon}} class="due"{{end}}>До {{.Expires}}</small>{{end}}{{if $u.Last}}<small>Трафик · {{$u.Last}}</small>{{end}}</a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Devices}}<small>устройства</small></a>
 <a class="num" href="{{$.Base}}user/{{.ID}}">{{(index $.Use .ID).Month}}<small>за месяц</small></a>
 <form method="post" action="{{$.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
@@ -604,6 +635,37 @@ var base={{.Base}},total=document.querySelector('[data-total]'),card=document.qu
 function each(sel,fn){document.querySelectorAll(sel).forEach(fn)}
 var userRows=document.querySelectorAll('[data-row]'),pendingOnline;
 var onlineLost=document.getElementById('online-lost'),lastOnline;
+var filterUsers=function(){};
+(function(){
+var panel=document.getElementById('directory');if(!panel)return;
+panel.hidden=false;
+function el(id){return document.getElementById(id)}
+var q=el('findUser'),st=el('statusUser'),gr=el('groupUser'),pr=el('protoUser'),sort=el('sortUser'),form=el('batch'),all=el('allVisible'),apply=el('applyBatch');
+var rows=Array.from(userRows,function(row,i){return {row:row,i:i,name:row.querySelector('.name b').textContent.toLocaleLowerCase(),group:row.dataset.group,proto:Array.from(row.querySelectorAll('.tag'),function(t){return t.textContent.trim()}),pick:row.querySelector('.pick')}});
+Array.from(new Set(rows.map(x=>x.group))).filter(Boolean).sort().forEach(x=>gr.add(new Option(x,'g'+x)));
+Array.from(new Set(rows.flatMap(x=>x.proto))).sort().forEach(x=>pr.add(new Option(x,x)));
+function sync(reset){
+var visible=rows.filter(x=>!x.row.hidden),n=visible.filter(x=>x.pick.checked).length;
+el('matches').textContent=visible.length?'Найдено '+visible.length+' из '+rows.length:'Нет совпадений';
+all.checked=n>0&&n===visible.length;all.indeterminate=n>0&&!all.checked;
+apply.disabled=!n;apply.textContent='Применить · '+n;if(reset)form.elements.sure.checked=false}
+filterUsers=function(){
+var dirty=false;
+rows.forEach(x=>{
+var off=x.row.classList.contains('off'),live=!!x.row.querySelector('.name small.live');
+var show=x.name.includes(q.value.trim().toLocaleLowerCase())&&(!gr.value||gr.value===(x.group?'g'+x.group:'-'))&&(!pr.value||x.proto.includes(pr.value))&&(!st.value||({on:!off,off:off,live:live,idle:!off&&!live,due:!!x.row.querySelector('.due')})[st.value]);
+if(x.row.hidden===show)x.row.hidden=!show;
+if(!show&&x.pick.checked){x.pick.checked=false;dirty=true}});
+sync(dirty)};
+function order(){var box=document.querySelector('.list.users');
+rows.slice().sort((a,b)=>(sort.value==='name'?a.name.localeCompare(b.name,'ru',{numeric:true}):sort.value==='traffic'?Number(b.row.dataset.month)-Number(a.row.dataset.month):sort.value==='expiry'?(a.row.dataset.end||'z').localeCompare(b.row.dataset.end||'z'):0)||a.i-b.i).forEach(x=>box.appendChild(x.row))}
+[q,st,gr,pr].forEach(x=>x.oninput=filterUsers);sort.onchange=order;
+el('clearUser').onclick=function(){[q,st,gr,pr,sort].forEach(x=>x.value='');order();filterUsers()};
+el('selection').onclick=function(){form.hidden=!form.hidden;this.setAttribute('aria-expanded',!form.hidden);this.textContent=form.hidden?'Выбрать':'Отмена';rows.forEach(x=>{x.pick.hidden=form.hidden;x.pick.checked=false});sync(true)};
+rows.forEach(x=>x.pick.onchange=()=>sync(true));all.onchange=()=>{rows.forEach(x=>x.pick.checked=all.checked&&!x.row.hidden);sync(true)};
+function fields(){var op=form.elements.op.value;el('limitChange').hidden=op!=='limits';el('groupChange').hidden=op!=='group';form.elements.quota.disabled=op!=='limits'||!form.elements.quotaChange.checked;form.elements.expires.disabled=op!=='limits'||!form.elements.dateChange.checked}
+form.oninput=e=>{fields();if(e.target!==form.elements.sure)form.elements.sure.checked=false};fields();filterUsers();
+})();
 function say(text){fail.textContent=text;fail.hidden=false;setTimeout(function(){location.reload()},4000)}
 function status(el,n){if(el.textContent===(n||'не в сети'))return;var i=document.createElement('i');i.className='dot '+(n?'ok':'idle');el.textContent=n||'не в сети';el.prepend(i)}
 function update(){
@@ -619,7 +681,7 @@ userRows.forEach(function(row){if(row.classList.contains('off'))return;
 var n=d.users[row.dataset.row],s=row.querySelector('.name small');
 var text=n?'в сети: '+n:'не в сети';
 if(s.textContent===text)return;
-row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=text});
+row.querySelector('.avatar').classList.toggle('live',!!n);s.className=n?'live':'';s.textContent=text});if(document.getElementById('statusUser')?.value)filterUsers();
 }).catch(function(){onlineLost.textContent='Статусы пользователей недоступны.'+(lastOnline?' Последнее обновление в '+lastOnline:'')+' Повторяем запрос…';onlineLost.hidden=false}).finally(function(){clearTimeout(timeout);pendingOnline=null})}
 if(total||card||userRows.length){update();setInterval(update,5000);document.addEventListener('visibilitychange',update)}
 
@@ -690,7 +752,7 @@ return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return sen
 each('form[data-bg]',function(form){form.addEventListener('submit',function(e){
 e.preventDefault();
 var on=form.elements.on.value==='1',body=new URLSearchParams(new FormData(form));
-paint(form,on);
+paint(form,on);filterUsers();
 send(form,body,true).then(function(batch){if(!batch)throw Error();return applied(batch,20)}).then(function(){clearTimeout(timer);timer=setTimeout(function(){update();profiles()},150)})
 .catch(function(){say('Не удалось подтвердить изменение. Страница обновится.')})})});
 
