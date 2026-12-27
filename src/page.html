@@ -388,6 +388,13 @@ label>input[type=password]{display:block;margin-top:.25rem}
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient><linearGradient id="fade2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ok)" stop-opacity=".18"/><stop offset="1" stop-color="var(--ok)" stop-opacity="0"/></linearGradient></defs></svg>
 {{template "usageHistory" .History}}
 <div id="load" data-url="{{.Base}}stats" aria-label="Нагрузка сервера">
+<details class="card work" id="perf"><summary>Производительность сервера</summary>
+<div class="filters"><div><small>Нагрузка · 1 / 5 / 15 мин</small><br><b id="loadavg">—</b></div><div><small>Ответ панели</small><br><b id="latency">—</b></div><div><small>Горутины панели</small><br><b id="routines">—</b></div></div>
+<p class="muted">Ожидание ресурсов за 10 секунд · доля времени, когда хотя бы одна задача ждала ресурс. Прочерк означает отсутствие данных.</p>
+<div class="record"><b>Процессор</b><span id="waitcpu">—</span></div>
+<div class="record"><b>Память</b><span id="waitmemory">—</span></div>
+<div class="record"><b>Ввод и вывод</b><span id="waitio">—</span></div>
+<small class="muted">Время ответа включает сеть и загрузку статистики в браузере.</small></details>
 <div class="mon four">
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1116 0M12 15l4-5M11 15a1 1 0 102 0 1 1 0 10-2 0"/></svg><span>Процессор</span><select data-range="cpu" aria-label="Период: Процессор"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="cpu">…</b><span class="sub" id="cpu-d"></span><div class="marks"><span id="cpu-a"></span><span id="cpu-m"></span></div><div class="chart" id="g-cpu"></div></div>
 <div class="card"><div class="mhead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7v4M12 7v4M16 7v4M7 17v3M17 17v3"/></svg><span>Память</span><select data-range="ram" aria-label="Период: Память"><option value="120">2 мин</option><option value="300">5 мин</option><option value="1800">30 мин</option><option value="3600">1 час</option><option value="21600">6 часов</option><option value="43200">12 часов</option></select></div><b class="big" id="ram">…</b><span class="sub" id="ram-d"></span><div class="marks"><span id="ram-a"></span><span id="ram-m"></span></div><div class="chart" id="g-ram"></div></div>
@@ -957,6 +964,11 @@ tip.style.left=Math.min(Math.max(x*r.width-tip.offsetWidth/2,0),r.width-tip.offs
 box.addEventListener('pointerleave',hide);box.addEventListener('pointercancel',hide)}
 function peak(list,least){return list.reduce(function(m,s){return Math.max(m,s.data.max)},least)}
 function show(d){
+var p=d.performance;
+if(p){
+put('loadavg',p.load?p.load.map(v=>ru(v,2)).join(' / '):'—');
+put('routines',String(p.goroutines));
+['cpu','memory','io'].forEach(key=>put('wait'+key,p[key]==null?'—':ru(p[key],2)+' %'))}
 var now=d.now;if(now.cpu===undefined)return;
 function of(key){return cards[key].map(function(m){return {data:d.series[m+':'+ranges[key]],name:''}})}
 function ready(key){return of(key).every(function(s){return s.data})}
@@ -999,9 +1011,9 @@ function update(force){
 if(document.hidden||(pendingStats&&force!==true))return;
 if(pendingStats)pendingStats.abort();
 var q=[];Object.keys(cards).forEach(function(key){cards[key].forEach(function(m){q.push('q='+m+':'+ranges[key])})});
-var current=pendingStats=new AbortController(),timeout=setTimeout(function(){current.abort()},9000);
+var started=performance.now(),current=pendingStats=new AbortController(),timeout=setTimeout(function(){current.abort()},9000);
 fetch(box.dataset.url+'?'+q.join('&'),{credentials:'same-origin',cache:'no-store',signal:current.signal})
-.then(function(r){return r.json()}).then(function(d){if(current===pendingStats){show(d);lastStats=new Date().toLocaleTimeString();stale.hidden=true}})
+.then(function(r){return r.json()}).then(function(d){if(current===pendingStats){put('latency',Math.round(performance.now()-started)+' мс');show(d);lastStats=new Date().toLocaleTimeString();stale.hidden=true}})
 .catch(function(){if(current===pendingStats){stale.textContent='Нет связи с мониторингом.'+(lastStats?' Данные на '+lastStats:'')+' Повторяем запрос…';stale.hidden=false}}).finally(function(){clearTimeout(timeout);if(current===pendingStats)pendingStats=null})}
 function reveal(on){el('ips').classList.toggle('hide',!on);var b=el('eye'),t=on?'Скрыть адреса':'Показать адреса';b.setAttribute('aria-pressed',on);b.title=t;b.setAttribute('aria-label',t)}
 reveal(remember('show-ip')==='1');

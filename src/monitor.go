@@ -54,6 +54,8 @@ type series struct {
 }
 
 type stats struct {
+	Performance performance `json:"performance"`
+
 	Now       map[string]float64 `json:"now"`
 	Series    map[string]series  `json:"series"`
 	Have      int                `json:"have"` // seconds of history
@@ -403,6 +405,7 @@ func (mon *monitor) take(now time.Time) {
 	c.rx, c.tx = traffic(mon.proc)
 	used, total, swapUsed, swapTotal := memory(mon.proc)
 	tcp, udp := sockets(mon.proc)
+	perf := readPerformance(mon.proc)
 	var fs syscall.Statfs_t
 	var diskUsed, diskTotal uint64
 	if syscall.Statfs("/", &fs) == nil {
@@ -416,6 +419,7 @@ func (mon *monitor) take(now time.Time) {
 	p := mon.prev
 	mon.prev = c
 	st := &mon.st
+	st.Performance = perf
 	st.RAMUsed, st.RAMTotal, st.SwapUsed, st.SwapTotal = used, total, swapUsed, swapTotal
 	st.DiskUsed, st.DiskTotal, st.RxTotal, st.TxTotal = diskUsed, diskTotal, c.rx, c.tx
 	if p.at.IsZero() {

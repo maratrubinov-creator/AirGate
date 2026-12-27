@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.115.0
+- Expand Performance on the Server page for 1, 5 and 15 minute load averages, Linux resource pressure, request latency and goroutine count. Missing readings show a dash.
+
 ## 0.114.0
 - User cards support a subscription title, update interval, pause and delivery expiry. Pausing downloads keeps previously issued keys valid.
 
