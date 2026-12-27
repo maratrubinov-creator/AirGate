@@ -59,6 +59,8 @@ func (d *Data) SetUserProtocol(id, p string, on bool) {
 }
 
 type Data struct {
+	confirmRecovery bool // never serialized
+
 	Version     int      `json:"version"`
 	Domain      string   `json:"domain"`
 	PanelPath   string   `json:"panel_path"`
@@ -237,6 +239,7 @@ func decodeSettings(b []byte) (*Data, error) {
 func load(dir string) (*Data, error) {
 	path := filepath.Join(dir, "data.json")
 	b, err := os.ReadFile(path)
+	confirm := os.IsNotExist(err) || json.Valid(b)
 	if err == nil {
 		var d *Data
 		d, err = decodeSettings(b)
@@ -257,6 +260,7 @@ func load(dir string) (*Data, error) {
 	if invalid != nil {
 		return nil, err
 	}
+	d.confirmRecovery = confirm
 	log.Print("data.json отсутствует или повреждён, взята проверенная копия data.json.prev. Проверьте права доступа")
 	return d, nil
 }

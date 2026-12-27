@@ -147,7 +147,8 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 | User limits | on the user page: the last day of access and a monthly traffic quota; the panel switches the user off and back on |
 | User page | the subscription link with `?page`: QR code, link, a short guide, expiry and quota; no scripts |
 | Swap | if there is none, Settings → System creates a 1, 2 or 4 GB swap file |
-| Settings copies | one a day, off by default (turn on at install or in Settings → System, keeps 3–30); download: Settings → System |
+| Settings copies | Settings → System → Back up now, or enable daily copies (off by default, keep 3–30). Downloads contain private keys. |
+| Recovery | Truncated JSON falls back to a validated previous copy. For missing files or invalid settings, check the service log for a verified copy. To confirm in a private terminal run `sudo -u vpnpanel vpnpanel restore /var/lib/vpnpanel/data.json.prev && sudo systemctl restart vpnpanel`. This restores the previous password and access rights. |
 | Appearance | Fluent 2 styling: light and dark theme (follows the system setting), high contrast |
 | Move to a new server | `sudo bash install.sh vpnpanel-backup.json` |
 | Remove everything: the panel, all components, settings and copies | `sudo airgate-uninstall` |

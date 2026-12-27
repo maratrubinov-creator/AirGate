@@ -5,7 +5,7 @@
 Changes since 7 December 2026.
 
 ## 0.109.0
-- Manual backups no longer block the panel. Missing or damaged settings fall back to a validated previous copy. Review passwords and user access after recovery.
+- Manual backups no longer block the panel. The previous copy is validated. Recovery of a missing file or invalid settings in readable JSON requires owner confirmation on the server.
 - Settings are staged before service configuration changes. Pending helper requests cannot be overwritten.
 - Switches track their own results, Clash links refresh with profiles, and stale monitoring data is flagged.
 - Fixed the summary grid, added persistent password labels and rejected blank names. Updates now support three-part versions.

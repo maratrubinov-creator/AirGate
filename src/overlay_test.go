@@ -24,6 +24,12 @@ func TestTaskNow(t *testing.T) {
 	if got := s.taskNow(time.Now()); !got.Maintaining() {
 		t.Fatalf("old report taken as new: %+v", got)
 	}
+	if err := s.maintain("modules", "yes"); err == nil {
+		t.Fatal("accepted a second task before pickup")
+	}
+	if err := os.Remove(s.dir + "/task"); err != nil {
+		t.Fatal(err)
+	}
 	os.WriteFile(taskDir+"/result", []byte("ok maintain check\n"), 0o600)
 	if got := s.taskNow(time.Now()); got.State != "ok" {
 		t.Fatalf("%+v", got)

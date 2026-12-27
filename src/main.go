@@ -70,6 +70,9 @@ func main() {
 	default:
 		d, err := load(dir)
 		check(err)
+		if d.confirmRecovery {
+			log.Fatal("Найдена исправная предыдущая копия. Для подтверждения восстановления выполните от имени vpnpanel команду vpnpanel restore ", dir, "/data.json.prev и перезапустите панель. Проверьте прежние права пользователей.")
+		}
 		switch cmd {
 		case "passwd":
 			newPassword(d)
