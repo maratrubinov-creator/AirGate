@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Диагностика и журнал](docs/diagnostics.png)
+
 [Статистика по дням](docs/usage-days.png)
 
 [Управление пользователями](docs/directory.png)
