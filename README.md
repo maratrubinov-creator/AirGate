@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Управление пользователями](docs/directory.png)
+
 <table>
   <tr>
     <td align="center" width="50%">
