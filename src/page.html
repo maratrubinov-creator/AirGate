@@ -1,4 +1,6 @@
-{{define "logo"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0116 0v10M8.5 12.5h7c2 0 2-3 0-3M8.5 17h5"/></svg></span>{{end}}{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr">{{.QR}}</div><div class="icons">
+{{define "profiles"}}{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+<form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
+<div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и ключ</summary><div class="pair"><div><b>Конфигурация</b>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Файл или QR-код для приложений AmneziaWG и AmneziaVPN. Одна конфигурация рассчитана на одно устройство.</div></div><div><b>Ключ</b>{{template "share" (share "awgkey" $.AWGKeyQR $.AWGKey "")}}<div class="muted">Для AmneziaVPN: «Добавить подключение» → «Ключ или файл». Подписка AmneziaWG не включает.</div></div></div></details>{{end}}</div></div>{{end}}{{end}}{{define "logo"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0116 0v10M8.5 12.5h7c2 0 2-3 0-3M8.5 17h5"/></svg></span>{{end}}{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr"{{if not .QR}} data-lazy-qr="{{.ID}}"{{end}}>{{if .QR}}{{.QR}}{{else}}<noscript><a class="link" href="?codes=1">Показать QR-коды</a></noscript>{{end}}</div><div class="icons">
 <button type="button" class="ico" data-copy="{{.ID}}" title="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}" aria-label="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></svg></button>
 <button type="button" class="ico" data-qr="copy" title="Скопировать QR-код" aria-label="Скопировать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 5V4H4v11h1"/></svg></button>
 <button type="button" class="ico" data-qr="save" data-file="qr-{{.ID}}.png" title="Скачать QR-код" aria-label="Скачать QR-код"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
@@ -83,7 +85,9 @@ button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(
 .pop h3{font-size:1rem;margin:1.5rem 0 .75rem;border-top:1px solid var(--line);padding-top:1rem}
 .gear{border:0;background:none;color:var(--muted);width:2.25rem;padding:0;font-size:1.25rem}.grid .row{gap:.7rem}.preview{display:block;width:100%;height:32rem;border:1px solid var(--line);border-radius:8px;background:#fff}.protos .ports{display:flex;flex:none;font-variant-numeric:tabular-nums}.protos .ports>span{width:4.5rem}.protos .tools{display:flex;flex:none;justify-content:flex-end;align-items:center;gap:.8rem;width:7.8rem}.protos .head{display:flex;gap:.8rem;padding:.55rem 1.1rem;border-bottom:1px solid var(--line);color:var(--muted);font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}.protos .lead{flex:1;padding-left:1.5rem}@media(max-width:600px){.protos .head{display:none}.protos .row{gap:.5rem;padding:.55rem .8rem}.protos .ports{flex-direction:column;font-size:.75rem;color:var(--muted)}.protos .ports>span{width:2.8rem}.protos .tools{gap:.4rem;width:6.8rem}}.prog{margin-top:.45rem;display:grid;gap:.3rem;font-size:.875rem}.prog>b{font-weight:600}.prog code{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.75rem;min-height:1em}.prog pre{margin:.3rem 0 0;max-height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem}.prog.bad>b{color:var(--bad)}.bar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);transition:width .5s}.bar.wait>i{animation:slide 1.4s ease-in-out infinite}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}.protos form{display:flex}
 .alert{border-color:var(--bad);color:var(--bad);margin-bottom:1rem}.notice{border-color:var(--ok);margin-bottom:1rem}
-.qr{display:flex;justify-content:center}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
+.qr{display:flex;justify-content:center}
+.qr[data-lazy-qr]{aspect-ratio:1;align-items:center;color:var(--muted);background:var(--soft);border-radius:12px}
+.qr[data-lazy-qr] button{white-space:normal}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
 details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}
 .person .stats .card+.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
@@ -318,9 +322,7 @@ body.app{display:flex}
 <div class="proto sub"><div class="row"><div class="name"><b>Подписка</b><small>Добавляет все разрешённые профили VLESS и Hysteria сразу и обновляет их.</small></div>
 <button type="button" class="ico small" popovertarget="new-{{.Device.ID}}" title="Новая ссылка-подписка" aria-label="Новая ссылка-подписка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 00-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0014.500 4L20 15M20 20v-5h-5"/></svg></button></div>
 <div class="pad">{{template "share" (share "sub" .SubQR .Sub "")}}<div class="muted"><a href="{{.Sub}}?page" target="_blank" rel="noopener">Страница для пользователя</a>: с QR-кодом и подсказкой. Ссылкой на неё можно поделиться вместо подписки.</div>{{if .Clash}}<details><summary>Ссылка для Clash / Mihomo</summary>{{template "share" (share "clash" .ClashQR .Clash "")}}<div class="muted">Только VLESS Vision и Hysteria 2: остальные профили эти клиенты не поддерживают. Обычная ссылка подписки в Clash-клиентах тоже отдаёт этот профиль.</div></details>{{end}}</div></div>
-{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
-<form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
-<div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и ключ</summary><div class="pair"><div><b>Конфигурация</b>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Файл или QR-код для приложений AmneziaWG и AmneziaVPN. Одна конфигурация рассчитана на одно устройство.</div></div><div><b>Ключ</b>{{template "share" (share "awgkey" $.AWGKeyQR $.AWGKey "")}}<div class="muted">Для AmneziaVPN: «Добавить подключение» → «Ключ или файл». Подписка AmneziaWG не включает.</div></div></div></details>{{end}}</div></div>{{end}}</div>
+{{template "profiles" .}}</div>
 <p class="muted">После переключения обновите подписку на устройствах пользователя.</p>
 </div>
 <div class="p-dev">
@@ -621,12 +623,49 @@ if(kind==='service'){var small=row.querySelector('.name small');small.textConten
 row.querySelector('.name').classList.toggle('dim',!on);row.querySelector('.dot').className='dot '+(on?'ok':'idle')}
 }
 // Links and QR codes on a user's page depend on the switches.
+var qrObserver='IntersectionObserver' in window?new IntersectionObserver(function(entries){
+entries.forEach(function(entry){if(entry.isIntersecting)loadCode(entry.target)})}):null;
+function watchCodes(root){
+root.querySelectorAll('[data-lazy-qr]').forEach(function(el){
+el.closest('.qrbox').querySelectorAll('[data-qr]').forEach(function(b){b.disabled=true});
+if(qrObserver)qrObserver.observe(el);else if(el.getClientRects().length)loadCode(el)
+})}
+function loadCode(el){
+if(!el.isConnected||!el.dataset.lazyQr||el.dataset.loading)return;
+if(qrObserver)qrObserver.unobserve(el);
+el.dataset.loading='1';el.textContent='Загрузка QR…';
+var stop=new AbortController(),timeout=setTimeout(function(){stop.abort()},10000);
+fetch('?qr='+encodeURIComponent(el.dataset.lazyQr),{cache:'no-store',signal:stop.signal}).then(function(r){
+if(!r.ok||!(r.headers.get('Content-Type')||'').startsWith('image/svg+xml'))throw Error();
+return r.text()}).then(function(t){
+var svg=new DOMParser().parseFromString(t,'image/svg+xml').documentElement;
+if(svg.localName!=='svg')throw Error();
+if(!el.isConnected)return;
+el.replaceChildren(document.importNode(svg,true));delete el.dataset.lazyQr;
+el.closest('.qrbox').querySelectorAll('[data-qr]').forEach(function(b){b.disabled=false})
+}).catch(function(){
+var retry=document.createElement('button');retry.type='button';retry.textContent='Повторить загрузку QR';
+retry.onclick=function(){loadCode(el)};el.replaceChildren(retry)
+}).finally(function(){clearTimeout(timeout);delete el.dataset.loading})
+}
+watchCodes(document);
+if(!qrObserver)document.addEventListener('toggle',function(e){if(e.target.open)watchCodes(e.target)},true);
+var profileRequest;
 function profiles(){
 if(!document.querySelector('[data-box]'))return;
-fetch(location.href,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+if(profileRequest)profileRequest.abort();
+var current=profileRequest=new AbortController(),limit=setTimeout(function(){current.abort()},10000);
+fetch('?profiles=1',{credentials:'same-origin',cache:'no-store',signal:current.signal}).then(function(r){
+if(!r.ok)throw Error();return r.text()}).then(function(t){
+if(current!==profileRequest)return;
 var next=new DOMParser().parseFromString(t,'text/html');
+if(!next.querySelector('[data-box]'))throw Error();
 each('[data-box]',function(box){var fresh=next.querySelector('[data-box="'+box.dataset.box+'"]');if(!fresh)return;
-var open=box.querySelector('details[open]'),d=fresh.querySelector('details');if(open&&d)d.open=true;box.replaceWith(fresh)})}).catch(function(){})}
+if(qrObserver)box.querySelectorAll('[data-lazy-qr]').forEach(function(el){qrObserver.unobserve(el)});
+var open=box.querySelector('details[open]'),d=fresh.querySelector('details');if(open&&d)d.open=true;
+box.replaceWith(fresh);watchCodes(fresh)})}).catch(function(){
+if(current===profileRequest)say('Не удалось обновить профили. Страница перезагрузится.')
+}).finally(function(){clearTimeout(limit)})}
 function send(form,body,again){
 return fetch(form.getAttribute('action'),{method:'POST',body:body,headers:{'X-Panel':'bg'},credentials:'same-origin'}).then(function(r){if(r.status!==204)throw r})
 .catch(function(e){if(!again)throw e;
