@@ -140,6 +140,8 @@ flowchart LR
 
 ## Features
 
+Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
+
 Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.
 
 The dashboard and user cards show daily traffic, 7- and 30-day totals and peak concurrent connections. This history stores no client addresses.

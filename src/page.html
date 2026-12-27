@@ -524,7 +524,21 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{else if eq .Tab "settings"}}
 <nav class="parts" aria-label="Разделы настроек">{{range .Parts}}<a href="{{$.Base}}settings?part={{.ID}}"{{if eq .ID $.Part}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}</nav>
 <div class="part">
-{{if eq .Part "diagnostics"}}
+{{if eq .Part "alerts"}}
+<div class="card work" id="alerts">
+<h2 class="first">Уведомления Telegram</h2>
+<p>{{if .Alert.Enabled}}Уведомления включены{{else}}Уведомления выключены{{end}}</p>
+<p class="muted">Бот сообщит о двух последовательных неудачных проверках и восстановлении. Интервал — минута. Передаются только названия проверок.</p>
+<form class="stack" method="post" action="{{.Base}}alerts">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Токен бота<input type="password" name="token" autocomplete="new-password" maxlength="160" {{if .Alert.Saved}}placeholder="Сохранён · пусто для сохранения"{{else}}required{{end}}></label>
+<label>Числовой ID чата<input type="text" name="chat" value="{{.Alert.Chat}}" required maxlength="20"></label>
+<label><input name="enabled" type="checkbox" value="yes" {{if .Alert.Enabled}}checked{{end}}> Включить уведомления</label>
+<div class="inline"><button class="primary" name="mode" value="save">Сохранить</button>{{if .Alert.Saved}}<button name="mode" value="test" formnovalidate>Проверить сохранённые</button>{{end}}</div>
+</form>
+<p class="muted">Начните диалог с ботом и сохраните настройки. Токен хранится только на этом сервере, отдельно от выгрузки панели.</p>
+{{if .Alert.Saved}}<form method="post" action="{{.Base}}alerts" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><input type="checkbox" name="sure" value="yes" required> Подтверждаю удаление</label><button name="mode" value="remove" class="danger">Удалить токен</button></form>{{end}}</div>
+{{else if eq .Part "diagnostics"}}
 <div class="inline wrap"><b>Состояние системы</b><a href="?part=diagnostics">Обновить</a></div>
 <div class="card work" id="checks">{{range .Checks}}<div class="record"><b{{if .Failed}} class="warn"{{end}}>{{if .Failed}}⚠ {{end}}{{.Label}}</b><span>{{.Detail}}</span></div>{{end}}</div>
 <h2>Журнал событий</h2><div class="card" id="events">{{range .Events}}<div class="record"><small>{{.At.Format "02.01 15:04:05"}}</small><b>{{.Message}}</b>{{if .Failed}}<span class="warn">Ошибка</span>{{end}}</div>{{else}}<span class="muted">Событий пока нет.</span>{{end}}</div>

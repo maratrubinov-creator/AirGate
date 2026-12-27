@@ -20,6 +20,8 @@ import (
 )
 
 type view struct {
+	Alert alertView
+
 	Checks []diagnostic
 	Events []panelEvent
 
@@ -180,6 +182,13 @@ func clientViews(l []client, zone *time.Location) []clientView {
 
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	v.Tabs = tabs
+	if v.Tab == "settings" && v.Part == "alerts" {
+		c := readAlerts(s.dir)
+		v.Alert = alertView{c.Token != "", c.Enabled, c.Chat}
+		if r.URL.Query().Has("sent") {
+			v.Notice = "Проверочное сообщение отправлено"
+		}
+	}
 	if v.Tab == "settings" && v.Part == "diagnostics" {
 		v.Checks = s.diagnose()
 		v.Events = s.events.list(s.data.zone())

@@ -9,7 +9,7 @@ import (
 )
 
 // The first one is shown when none is asked for.
-var settingsParts = []tabInfo{{"updates", "Обновления"}, {"density", "Интерфейс"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}, {"diagnostics", "Диагностика"}}
+var settingsParts = []tabInfo{{"updates", "Обновления"}, {"density", "Интерфейс"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}, {"diagnostics", "Диагностика"}, {"alerts", "Уведомления"}}
 
 var siteParts = []tabInfo{{"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
 
@@ -21,6 +21,8 @@ func partsOf(tab string) []tabInfo {
 // partOfAction is the tab inside a tab that holds the button of an action.
 func partOfAction(action string, r *http.Request) string {
 	switch {
+	case action == "alerts":
+		return "alerts"
 	case action == "vpn" || action == "maintain" && r.PostFormValue("do") == "restart":
 		return "services"
 	case action == "density" || action == "expert" || action == "password":

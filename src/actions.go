@@ -35,6 +35,7 @@ type action struct {
 }
 
 var actions = map[string]action{
+	"alerts":    {"settings", setAlerts},
 	"manage":    {"users", manageUsers},
 	"add":       {"users", addUser},
 	"rename":    {"users", renameUser},

@@ -140,6 +140,7 @@ func main() {
 			go s.watchAWG()
 			go s.watchOnline()
 			go s.watchHealth()
+			go s.watchAlerts()
 			go s.watchBackups()
 			go s.watchLimits()
 			addr := "127.0.0.1:2096"

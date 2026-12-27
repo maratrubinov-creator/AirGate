@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.113.0
+- Settings → Notifications sends Telegram alerts after two matching checks, including recovery. Delivery is off by default. Keep notify.json private. The settings export excludes this file.
+
 ## 0.112.0
 - Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.
 
