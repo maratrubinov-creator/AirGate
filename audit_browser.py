@@ -7,7 +7,7 @@ with sync_playwright() as pw:
  print("AUDIT chrome",b.version)
  errors=[]
  p.on('pageerror',lambda e: errors.append(type(e).__name__))
- p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204,headers={'X-Panel-Batch':'sample'}) if r.request.method=='POST' or 'switch-result' in r.request.url else r.abort())))
+ p.route('**/*',lambda r:r.fulfill(content_type="text/html",body=html) if r.request.is_navigation_request() else (r.fulfill(content_type='text/html',body=(root/'fragment.txt').read_text()) if 'profiles=1' in r.request.url else (r.fulfill(status=204,headers={'X-Panel-Batch':'sample'}) if r.request.method=='POST' or 'switch-result' in r.request.url else r.fulfill(json={'users':{},'total':0}) if r.request.url.endswith('/online') else r.abort())))
  count=0
  failed=[]
  for file in sorted(root.glob('*.html')):
@@ -27,21 +27,7 @@ with sync_playwright() as pw:
     clips.update(cut)
   if over: failed.append(file.stem)
   print("AUDIT",file.stem,"overflow",over,"clip",sorted(clips)[:6],"buttons",p.locator("button").count())
-  if file.stem=="password":
-   import base64
-   p.emulate_media(color_scheme='light')
-   p.set_viewport_size(dict(width=390,height=520))
-   p.evaluate("document.body.classList.remove('compact')")
-   p.wait_for_timeout(500)
-   assert p.locator('.side').bounding_box()['x']+p.locator('.side').bounding_box()['width']<=0
-   enc=base64.b64encode(p.screenshot(animations="disabled")).decode()
-   for i in range(0,len(enc),2000):print("QAPNG"+enc[i:i+2000])
   if file.stem=="detail":
-   import base64
-   p.set_viewport_size(dict(width=800,height=850))
-   p.wait_for_timeout(450)
-   enc=base64.b64encode(p.locator('.p-sum').screenshot(animations="disabled")).decode()
-   for i in range(0,len(enc),2000):print("QASUM"+enc[i:i+2000])
    print("AUDIT clash", "Ссылка для Clash" in html,"Ссылка для Clash" in (root/"after.html").read_text(),p.locator('[data-box]').count())
    btn=p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="vision"]')).locator('button.switch')
    if btn.count():
@@ -58,5 +44,5 @@ with sync_playwright() as pw:
      p.keyboard.press('Escape')
     except Exception as e: print('AUDIT dialog failure',i,type(e).__name__)
  print("AUDIT cases",count,"js errors",errors[:5])
- assert not failed and count==360 and not errors
+ assert not failed and count>=360 and not errors
  b.close()

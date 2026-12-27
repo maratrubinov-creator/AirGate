@@ -22,6 +22,28 @@ with sync_playwright() as pw:
  p.goto(base+'users')
  assert p.locator('input[name=name]').first.evaluate("el=>{el.value='   ';return !el.checkValidity()}")
  print("name",flush=True)
+ p.fill('#findUser','анн')
+ assert p.locator('[data-row]:visible').count()==1
+ p.click('#selection')
+ p.check('#allVisible')
+ p.fill('#findUser','Ш')
+ assert p.locator('.pick:checked').count()==0
+ p.click('#clearUser')
+ p.check('#allVisible')
+ p.fill('#groupChange input','Команда')
+ p.check('#batch input[name=sure]')
+ p.click('#applyBatch')
+ p.wait_for_selector('[data-group="Команда"]')
+ assert p.locator('[data-group="Команда"]').count()==2
+ p.select_option('#statusUser','off')
+ assert p.locator('[data-row]:visible').count()==1
+ p.click('#clearUser')
+ p.select_option('#sortUser','name')
+ print("directory",flush=True)
+ import base64
+ p.wait_for_timeout(450)
+ pic=base64.b64encode(p.screenshot(animations="disabled")).decode()
+ for i in range(0,len(pic),1800): print("PIC"+pic[i:i+1800])
  p.goto(base+'user/aaaaaaaa')
  def toggle(name):
   p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="'+name+'"]')).locator('button.switch').click()
