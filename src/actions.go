@@ -103,6 +103,9 @@ func (s *server) press(w http.ResponseWriter, r *http.Request, sess session, pat
 	}
 	p := &post{s: s, w: w, r: r, sess: sess, id: r.PostFormValue("id")}
 	err := a.run(p)
+	if name := eventNames[path]; name != "" && (!p.answered || err != nil) {
+		s.events.add(name, err != nil)
+	}
 	switch {
 	case p.answered:
 	case err != nil:

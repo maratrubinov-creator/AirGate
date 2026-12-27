@@ -138,6 +138,8 @@ flowchart LR
 
 ## Features
 
+Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.
+
 The dashboard and user cards show daily traffic, 7- and 30-day totals and peak concurrent connections. This history stores no client addresses.
 
 Users now supports search, filters, sorting, groups, notes and bulk changes. Duplicate a user with fresh credentials from their card. The list shows recent activity and warns seven days before expiry.

@@ -97,6 +97,7 @@ func (s *server) applyQueued() {
 		s.queue.results = s.queue.results[1:]
 	}
 	s.queue.batch = ""
+	s.events.add("Применение переключателей", err != nil)
 	if err != nil {
 		log.Print(err)
 		s.queue.failed = "Не применено: " + err.Error()

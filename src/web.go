@@ -58,6 +58,9 @@ func isTab(path string) bool {
 func validName(s string) bool { return s != "" && len([]rune(s)) <= 40 }
 
 type server struct {
+	events  *eventBook
+	checked time.Time
+
 	mu       sync.Mutex
 	dir      string
 	data     *Data
@@ -458,6 +461,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	s.sessions[sid(id)] = session{randHex(32), time.Now().Add(sessionLife)}
 	s.keepSessions()
 	http.SetCookie(w, &http.Cookie{Name: "s", Value: id, Path: s.base(), HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	s.events.add("Вход в панель", false)
 	s.trust(w, r) // after the session, which stays the first cookie
 	http.Redirect(w, r, s.base(), http.StatusSeeOther)
 	return
@@ -467,6 +471,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 // The monitor, traffic meter and client registry have their own locks.
 func (s *server) readView(path string) *server {
 	v := &server{
+		events: s.events, checked: s.checked,
 		dir: s.dir, data: s.data, mon: s.mon, online: s.online,
 		traffic: s.traffic, clients: s.clients, problems: slices.Clone(s.problems),
 	}

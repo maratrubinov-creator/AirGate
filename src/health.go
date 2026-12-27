@@ -100,6 +100,10 @@ func (s *server) checkHealth() {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.checked = time.Now()
+	if (len(found) == 0) != (len(s.problems) == 0) {
+		s.events.add("Проверка сайта и TLS", len(found) > 0)
+	}
 	s.problems = found
 }
 

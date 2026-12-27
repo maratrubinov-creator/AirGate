@@ -9,7 +9,7 @@ import (
 )
 
 // The first one is shown when none is asked for.
-var settingsParts = []tabInfo{{"updates", "Обновления"}, {"density", "Интерфейс"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}}
+var settingsParts = []tabInfo{{"updates", "Обновления"}, {"density", "Интерфейс"}, {"services", "Службы"}, {"expert", "Эксперт"}, {"password", "Пароль"}, {"system", "Система"}, {"diagnostics", "Диагностика"}}
 
 var siteParts = []tabInfo{{"generator", "Генератор"}, {"upload", "Свой сайт"}, {"restore", "Откат"}, {"certs", "SSL"}}
 

@@ -20,6 +20,9 @@ import (
 )
 
 type view struct {
+	Checks []diagnostic
+	Events []panelEvent
+
 	History historyView
 
 	Base, CSRF, Message, Error, Status, Log string
@@ -177,6 +180,10 @@ func clientViews(l []client, zone *time.Location) []clientView {
 
 func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	v.Tabs = tabs
+	if v.Tab == "settings" && v.Part == "diagnostics" {
+		v.Checks = s.diagnose()
+		v.Events = s.events.list(s.data.zone())
+	}
 	if v.Data != nil && (v.Tab == "" || v.Tab == "users") {
 		now, month := time.Now(), uint64(0)
 		list := v.Tab == "users" && v.Device == nil

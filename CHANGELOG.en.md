@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.112.0
+- Settings → Diagnostics checks services, disk space, settings, backups and the website. The local log keeps 200 events without form contents, credentials or IP addresses.
+
 ## 0.111.0
 - The dashboard and user cards show daily traffic, 7- and 30-day totals and peak concurrent connections. This history stores no client addresses.
 

@@ -132,6 +132,8 @@ func main() {
 				check(os.Remove(dir + "/data.json.tmp"))
 			}
 			s := &server{dir: dir, data: d, sessions: loadSessions(dir, d.PassSalt), mon: newMonitor()}
+			s.events = openEvents(dir)
+			s.events.add("Запуск панели "+release, false)
 			go s.mon.run()
 			s.traffic, s.clients = newTraffic(dir), newRegistry(dir)
 			go s.count()
