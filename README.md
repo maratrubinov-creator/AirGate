@@ -44,6 +44,8 @@
 
 ## Скриншоты
 
+[Управление подпиской](docs/subscription-options.png)
+
 [Уведомления Telegram](docs/alerts.png)
 
 [Диагностика и журнал](docs/diagnostics.png)
