@@ -62,20 +62,18 @@ with sync_playwright() as pw:
  p.wait_for_timeout(700)
  assert not p.locator("#online-lost").is_visible()
  import base64
- p.goto(base+'user/aaaaaaaa')
- p.locator('#subscription summary').click()
- p.fill('#subscription input[name=hours]','6')
- p.check('#subscription input[name=pause]')
- p.click('#subscription button')
- p.wait_for_selector('.p-conn .alert')
- p.locator('#subscription summary').click()
- assert p.input_value('#subscription input[name=hours]')=='6'
- p.uncheck('#subscription input[name=pause]')
- p.click('#subscription button')
- p.wait_for_selector('.p-conn .alert',state='detached')
- p.locator('#subscription summary').click()
+ p.goto(base)
+ p.locator('#perf summary').click()
+ p.wait_for_function("document.getElementById('latency').textContent.includes('мс')")
+ assert p.locator('#routines').inner_text()!='—'
+ assert p.locator('#loadavg').inner_text()!='—'
+ p.route("**/stats?*",lambda r:r.abort())
+ p.wait_for_selector('#stats-lost',state='visible')
+ p.unroute("**/stats?*")
+ p.wait_for_selector('#stats-lost',state='hidden')
+ print('stats recovered',flush=True)
  p.wait_for_timeout(400)
- pic=base64.b64encode(p.locator('#subscription').screenshot(animations='disabled')).decode()
+ pic=base64.b64encode(p.locator('#perf').screenshot(animations='disabled')).decode()
  for i in range(0,len(pic),1800): print('PIC'+pic[i:i+1800])
  assert not errors
  print("monitor-ok",flush=True)
