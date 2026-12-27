@@ -32,9 +32,16 @@ with sync_playwright() as pw:
    p.emulate_media(color_scheme='light')
    p.set_viewport_size(dict(width=390,height=520))
    p.evaluate("document.body.classList.remove('compact')")
-   enc=base64.b64encode(p.screenshot()).decode()
+   p.wait_for_timeout(500)
+   assert p.locator('.side').bounding_box()['x']+p.locator('.side').bounding_box()['width']<=0
+   enc=base64.b64encode(p.screenshot(animations="disabled")).decode()
    for i in range(0,len(enc),2000):print("QAPNG"+enc[i:i+2000])
   if file.stem=="detail":
+   import base64
+   p.set_viewport_size(dict(width=800,height=850))
+   p.wait_for_timeout(450)
+   enc=base64.b64encode(p.locator('.p-sum').screenshot(animations="disabled")).decode()
+   for i in range(0,len(enc),2000):print("QASUM"+enc[i:i+2000])
    print("AUDIT clash", "Ссылка для Clash" in html,"Ссылка для Clash" in (root/"after.html").read_text(),p.locator('[data-box]').count())
    btn=p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="vision"]')).locator('button.switch')
    if btn.count():
