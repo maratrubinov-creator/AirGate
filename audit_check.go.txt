@@ -9,7 +9,7 @@ func TestAudit(t *testing.T){
  d:=NewData("example.org","demo")
  d.Devices=[]Device{{ID:"aaaaaaaa",Name:strings.Repeat("Ш",40),UUID:newUUID(),Token:randHex(16)}, {ID:"bbbbbbbb",Name:"Анна",UUID:newUUID(),Token:randHex(16),Disabled:true}}
  s:=&server{dir:dir,data:d,mon:newMonitor(), sessions:map[string]session{sid("bench"):{"csrf",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour),traffic:newTraffic(dir),clients:newRegistry(dir)}
- s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
+ s.events=openEvents(dir);s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
  s.mon.take(time.Now().Add(-2*time.Second));s.mon.take(time.Now())
  base:=s.base()
  req:=func(method,path,form string,auth bool)*httptest.ResponseRecorder{r:=httptest.NewRequest(method,base+path,strings.NewReader(form));r.Header.Set("Content-Type","application/x-www-form-urlencoded");if auth{r.AddCookie(&http.Cookie{Name:"s",Value:"bench"})};w:=httptest.NewRecorder();s.ServeHTTP(w,r);return w}

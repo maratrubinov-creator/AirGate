@@ -62,13 +62,11 @@ with sync_playwright() as pw:
  p.wait_for_timeout(700)
  assert not p.locator("#online-lost").is_visible()
  import base64
- p.goto(base+'user/aaaaaaaa')
- p.locator('.history summary').click()
- print("days",p.locator('.history .day').count(),flush=True)
- assert p.locator('.history .day').count()==7
- p.locator('.history').evaluate("e=>e.scrollIntoView()")
- p.wait_for_timeout(450)
- pic=base64.b64encode(p.locator('.history').screenshot(animations='disabled')).decode()
+ p.goto(base+'settings?part=diagnostics')
+ assert p.locator('#checks .record').count()>=5
+ assert p.locator('#events .record').count()>=3
+ p.wait_for_timeout(400)
+ pic=base64.b64encode(p.locator('.part').screenshot(animations='disabled')).decode()
  for i in range(0,len(pic),1800): print('PIC'+pic[i:i+1800])
  assert not errors
  print("monitor-ok",flush=True)
