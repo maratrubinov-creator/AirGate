@@ -37,6 +37,9 @@ type use struct {
 }
 
 type meter struct {
+	dayFile string
+	days    ledger
+
 	mu   sync.Mutex
 	path string
 	use  map[string]use
@@ -49,6 +52,7 @@ func newTraffic(dir string) *meter {
 			t.use = map[string]use{}
 		}
 	}
+	t.loadDays(dir)
 	return t
 }
 

@@ -101,6 +101,10 @@ func (s *server) count() {
 			writeAtomic(lastFile, j, 0o600)
 		}
 		s.traffic.add(d, now)
+		s.mu.Lock()
+		devices, current := s.data.Devices, s.online
+		s.mu.Unlock()
+		s.traffic.recordDay(now, d, devices, current)
 	}
 }
 

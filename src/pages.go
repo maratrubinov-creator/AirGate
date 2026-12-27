@@ -20,6 +20,8 @@ import (
 )
 
 type view struct {
+	History historyView
+
 	Base, CSRF, Message, Error, Status, Log string
 	Login                                   bool
 	Data                                    *Data
@@ -235,6 +237,13 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			v.Use[x.ID], v.Users[x.ID] = usage, info
 		}
 		v.Total = size(month)
+		if !list {
+			id := ""
+			if v.Device != nil {
+				id = v.Device.ID
+			}
+			v.History = s.traffic.history(now, id)
+		}
 	}
 	v.Base = s.base()
 	if !v.Login {

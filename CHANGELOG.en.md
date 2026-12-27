@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.111.0
+- The dashboard and user cards show daily traffic, 7- and 30-day totals and peak concurrent connections. This history stores no client addresses.
+
 ## 0.110.0
 - Users now supports search, filters, sorting, groups, notes and bulk changes. Duplicate a user with fresh credentials from their card. The list shows recent activity and warns seven days before expiry.
 
