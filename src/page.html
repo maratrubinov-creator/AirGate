@@ -90,6 +90,7 @@ button.ico.danger{color:var(--bad)}button.warn,button.warn:hover{background:var(
 .qr[data-lazy-qr] button{white-space:normal}.qr svg{width:100%;max-width:15rem;height:auto;background:#fff;border-radius:12px;padding:.4rem}
 textarea{width:100%;height:3.6rem;resize:vertical;background:var(--card);border:1px solid var(--stroke);border-bottom-color:var(--stroke-low);border-radius:4px;padding:.5rem .7rem;font:12px ui-monospace,monospace;word-break:break-all;margin:.75rem 0 .5rem}
 details.card{margin-bottom:.6rem}.cols details.card+details.card{margin-top:0}
+.p-sum{container-type:inline-size}
 .person .stats .card+.card{margin-top:0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:.9rem}
 code{word-break:break-all;font-size:.85em}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
@@ -221,6 +222,8 @@ body.app{display:flex}
 .density .muted{margin-top:.25rem}
 .density button.switch::before{content:"";position:absolute;inset:-13px -4px}
 .app .parts{flex-wrap:wrap}
+@container(max-width:22rem){.person .stats.three,.person .limits .fields{grid-template-columns:minmax(0,1fr)}}
+label>input[type=password]{display:block;margin-top:.25rem}
 @media(min-width:800px){
 .app .side{background:transparent;padding:1.25rem .75rem;gap:.25rem}
 .app .side a[aria-current]{background:var(--card);box-shadow:var(--shadow)}
