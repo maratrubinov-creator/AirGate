@@ -167,3 +167,27 @@ printf '## 2.0.0\n- Test\n\npanel 999.0\n## 1.0.0\n- Old\n' | release_notes 2.0.
 		t.Fatalf("release notes: %v %q", err, out)
 	}
 }
+
+func TestCheckSnapshot(t *testing.T) {
+	cmd := exec.Command("bash", "-c", `. ../maintain.sh
+OUT="$1"
+SRC="$OUT/source"
+BIN="$OUT/bin"
+MODULES=xray
+mkdir "$BIN"
+touch "$BIN/xray"
+chmod +x "$BIN/xray"
+timeout() { shift; "$@"; }
+apt-get() { :; }
+packages() { :; }
+latest() { echo 3.0.0; }
+installed() { echo 2.0.0; }
+fetch_panel() { mkdir "$SRC"; printf '## 9.0.0\n- News\n## 8.0.0\n- Old\n' >"$SRC/CHANGELOG.md"; }
+publish() { mv "$1" "$OUT/$2"; }
+do_check
+cat "$OUT/versions"`, "_", t.TempDir())
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "xray 3.0.0 2.0.0\npanel 9.0.0\nnote - News\n") || strings.Contains(string(out), "Old") {
+		t.Fatalf("snapshot: %v %q", err, out)
+	}
+}
