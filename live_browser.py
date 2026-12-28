@@ -19,6 +19,29 @@ with sync_playwright() as pw:
   p.wait_for_timeout(450)
   pic=base64.b64encode(p.locator('main').screenshot(animations="disabled")).decode()
   for i in range(0,len(pic),1800): print('PIC'+tag+'_'+pic[i:i+1800])
+ posts=[]
+ p.on('request',lambda r:posts.append(1) if r.method=='POST' and r.url.endswith('/maintain') else None)
+ p.goto(base+'settings?part=updates')
+ for width in [320,390,1280]:
+  p.set_viewport_size(dict(width=width,height=760))
+  assert p.locator('.side a[href$="settings"] .update-dot').count()==1
+  p.locator('button[popovertarget=up-panel]').first.click()
+  box=p.locator('#up-panel')
+  assert box.is_visible() and 'Пример описания' in box.inner_text()
+  assert box.locator('a').get_attribute('href').endswith('/v0.119.0')
+  assert box.evaluate('e=>e.scrollWidth<=e.clientWidth')
+  assert box.locator('input[name=do]').input_value()=='panel'
+  if width==390:
+   pic=base64.b64encode(box.screenshot(animations="disabled")).decode()
+   for i in range(0,len(pic),1800): print('PICNOTES_'+pic[i:i+1800])
+  box.get_by_text("Отмена",exact=True).click()
+  assert not box.is_visible()
+  if width==1280:
+   pic=base64.b64encode(p.locator('.side a[href$="settings"]').screenshot(animations="disabled")).decode()
+   for i in range(0,len(pic),1800): print('PICDOT_'+pic[i:i+1800])
+ assert not posts
+ print('preview ok',flush=True)
+ p.set_viewport_size(dict(width=390,height=800))
  for old in ['density','diagnostics']:
   p.goto(base+'settings?part='+old)
   assert p.locator('#density-label,#events,#checks,[href*="part=diagnostics"],[href*="part=density"]').count()==0
@@ -47,9 +70,7 @@ with sync_playwright() as pw:
  import subprocess
  demo=subprocess.check_output(['qrencode','-t','SVG','-o','-','AirGate demo']).decode()
  p.locator('.proto.sub .qr').first.evaluate("(el,s)=>el.replaceChildren(new DOMParser().parseFromString(s,'image/svg+xml').documentElement)",demo)
- snap('USER')
  p.set_viewport_size(dict(width=390,height=1200))
- snap('PHONE')
  p.set_viewport_size(dict(width=1120,height=710))
  def toggle(name):
   p.locator('form[action$="userproto"]').filter(has=p.locator('input[value="'+name+'"]')).locator('button.switch').click()
