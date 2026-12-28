@@ -37,12 +37,15 @@ with sync_playwright() as pw:
   if file.stem=="users":
    for i in [0,3,2,1]:
     try:
-     x=p.locator("[data-edit]").nth(i)
-     x.evaluate("x=>x.closest('details').open=true")
-     x.click(timeout=1500)
-     print('AUDIT dialog',i,p.locator(':popover-open input[name=id]').first.input_value(timeout=1000)==('aaaaaaaa' if i<2 else 'bbbbbbbb'))
+     row=p.locator('[data-row]').nth(i//2)
+     row.locator('summary').first.click()
+     row.locator('[data-edit]').nth(i%2).click(timeout=2000)
+     assert p.locator(':popover-open input[name=id]').first.input_value(timeout=1000)==('aaaaaaaa' if i<2 else 'bbbbbbbb')
+     print('AUDIT dialog',i,True)
      p.keyboard.press('Escape')
-    except Exception as e: print('AUDIT dialog failure',i,type(e).__name__)
+    except Exception as e:
+     print('AUDIT dialog failure',i,type(e).__name__)
+     failed.append(i)
  print("AUDIT cases",count,"js errors",errors[:5])
  assert not failed and count>=360 and not errors
  b.close()
