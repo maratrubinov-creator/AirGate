@@ -1,4 +1,4 @@
-name: AirGate 0.118.0 isolated QA
+name: AirGate 0.118.0 stability and performance
 on:
   push:
     branches: [audit/panel-performance-0105]
@@ -43,3 +43,53 @@ jobs:
           go test -count=1 -run '^TestAudit' -v -timeout=90s . || ok=1
           python3 ../../audit_browser.py
           exit "$ok"
+  timings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOTOOLCHAIN: go1.27.5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 066e6f8346523f7e8a2869bd4ed04bca9df829d9
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 805639a332fa37a119b32d8dbc4d77539be07d0b
+          path: before
+          persist-credentials: false
+      - run: |
+          echo "cores $(nproc)"
+          for dir in before product; do
+            cp measure.go.txt "$dir/src/measure_test.go"
+            (cd "$dir/src" && go test -c -o "$RUNNER_TEMP/$dir.test" .)
+          done
+          for dir in before product product before; do
+            (cd "$dir/src" && "$RUNNER_TEMP/$dir.test" -test.v -test.run '^TestMeasure$' -test.timeout=180s) | grep -E 'MEASURE|CACHE|FAIL|bad page|missing users|^PASS'
+          done
+          cd product/src
+          "$RUNNER_TEMP/product.test" -test.v -test.run '^TestConcurrentReadLoad$' -test.timeout=180s
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOTOOLCHAIN: go1.27.5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 066e6f8346523f7e8a2869bd4ed04bca9df829d9
+          path: product
+          persist-credentials: false
+      - working-directory: product/src
+        run: |
+          cp ../../measure.go.txt measure_test.go
+          go test -race -count=1 -short -run '^TestConcurrentReadLoad$' -v . 
+          go test -race -count=1 -run 'Test(PanelReadIsolation|UpdateIndicator|UpdateNotes|CheckSnapshot|Versions|RecoveryAndPendingTask|LegacyCompactSetting)' . 
+          go test -count=20 -shuffle=on -run 'Test(PanelReadIsolation|UpdateIndicator|UpdateNotes|CheckSnapshot|Versions|RecoveryAndPendingTask|LegacyCompactSetting)' .

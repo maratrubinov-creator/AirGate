@@ -1,0 +1,68 @@
+package main
+import("os";"strings";"testing";"time";"net/http";"net/http/httptest";"runtime";"bytes";"fmt";"sort";"sync";"sync/atomic";"compress/gzip")
+func perfSetup(t *testing.T,n int)*server{
+ dir:=t.TempDir()
+ taskDir,siteDir,certDir=t.TempDir(),t.TempDir(),dir
+ d:=NewData("example.org","demo")
+ on:=map[string]online{}
+ for i:=0;i<n;i++{
+ id:=fmt.Sprintf("%08x",i+1)
+ d.Devices=append(d.Devices,Device{ID:id,Name:fmt.Sprintf("Пользователь %04d",i),UUID:newUUID(),Token:randHex(16)})
+ if i%3==0{on[id]=online{VLESS:1}}
+ }
+ s:=&server{dir:dir,data:d,mon:newMonitor(), sessions:map[string]session{sid("bench"):{"csrf",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour),traffic:newTraffic(dir),clients:newRegistry(dir),online:on}
+ s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
+ s.mon.take(time.Now())
+ cache(t,4)
+ return s
+}
+func cache(t *testing.T,k int){
+ if k<0{os.Remove(taskDir+"/versions");return}
+ if err:=os.WriteFile(taskDir+"/versions",[]byte("checked 1796729000\npanel 0.119.0\nxray 2.0 1.0\n"+strings.Repeat("note - Тестовая строка описания изменений выпуска панели.\n",k)),0600);err!=nil{t.Fatal(err)}
+}
+func readPerf(s *server,path string)(*httptest.ResponseRecorder,bool){
+ r:=httptest.NewRequest("GET",s.base()+path,nil);r.AddCookie(&http.Cookie{Name:"s",Value:"bench"})
+ w:=httptest.NewRecorder();s.ServeHTTP(w,r)
+ ok:=w.Code==200
+ if path=="online"||path=="stats?q=cpu:120"{ok=ok&&w.Body.Len()>0&&w.Body.Bytes()[0]=='{'}else{ok=ok&&bytes.Contains(w.Body.Bytes(),[]byte("</html>"))&&!bytes.Contains(w.Body.Bytes(),[]byte("type=\"password\" name=\"login\""))}
+ return w,ok
+}
+func TestMeasure(t *testing.T){
+ for _,n:=range []int{10,100,500,1000}{
+ s:=perfSetup(t,n)
+ paths:=[]string{"users","online"}
+ if n==100 {paths=append(paths,"","stats?q=cpu:120","user/00000001","settings?part=password","settings?part=updates")}
+ for _,p:=range paths{
+ w,ok:=readPerf(s,p);if !ok{t.Fatalf("bad page %s status=%d size=%d",p,w.Code,w.Body.Len())}
+ if p=="users"&&bytes.Count(w.Body.Bytes(),[]byte("data-row="))<n&&bytes.Count(w.Body.Bytes(),[]byte("data-row "))<n{t.Fatal("missing users")}
+ var buf bytes.Buffer;g:=gzip.NewWriter(&buf);g.Write(w.Body.Bytes());g.Close()
+ times:=[]int64{};reps:=60;if n>100&&p=="users"{reps=25}
+ runtime.GC();var a,b runtime.MemStats;runtime.ReadMemStats(&a)
+ for j:=0;j<reps;j++{st:=time.Now();_,ok:=readPerf(s,p);times=append(times,time.Since(st).Microseconds());if !ok{t.Fatal("bad response")}}
+ runtime.ReadMemStats(&b)
+ sort.Slice(times,func(i,j int)bool{return times[i]<times[j]})
+ t.Logf("MEASURE %s n=%d path=/%s reps=%d med_us=%d p95_us=%d bytes=%d gzip=%d alloc=%d",release,n,p,reps,times[reps/2],times[(95*reps+99)/100-1],w.Body.Len(),buf.Len(),(b.TotalAlloc-a.TotalAlloc)/uint64(reps))
+ }
+ if n==100{for _,k:=range []int{-1,4,160}{
+ cache(t,k)
+ for _,p:=range []string{"settings?part=password","stats?q=cpu:120"}{
+ var runs []int64
+ for i:=0;i<7;i++{st:=time.Now();for j:=0;j<150;j++{if _,ok:=readPerf(s,p);!ok{t.Fatal("bad")}};runs=append(runs,time.Since(st).Nanoseconds()/150)}
+ sort.Slice(runs,func(i,j int)bool{return runs[i]<runs[j]})
+ t.Logf("CACHE %s %s notes=%d ns=%d",release,p,k,runs[3])
+ }}}
+ }
+}
+func TestConcurrentReadLoad(t *testing.T){
+ s:=perfSetup(t,100);paths:=[]string{"users","online","stats?q=cpu:120","user/00000001","settings?part=password","online","stats?q=cpu:120","online"}
+ var bad atomic.Int64;var wg sync.WaitGroup;var mu sync.Mutex;var durations []int64
+ rounds:=40;if testing.Short(){rounds=4}
+ runtime.GC();var a,b runtime.MemStats;runtime.ReadMemStats(&a)
+ for pass:=1;pass<=3;pass++{
+ st:=time.Now();durations=nil
+ for i:=0;i<8;i++{wg.Add(1);go func(i int){defer wg.Done();for j:=0;j<rounds*8;j++{start:=time.Now();_,ok:=readPerf(s,paths[(i+j)%len(paths)]);d:=time.Since(start).Microseconds();if !ok{bad.Add(1)};mu.Lock();durations=append(durations,d);mu.Unlock()}}(i)}
+ wg.Wait();sec:=time.Since(st).Seconds();sort.Slice(durations,func(i,j int)bool{return durations[i]<durations[j]});runtime.GC();runtime.ReadMemStats(&b)
+ t.Logf("LOAD %s pass=%d count=%d bad=%d rps=%.1f p95_us=%d max_us=%d heap_before=%d heap_after=%d",release,pass,len(durations),bad.Load(),float64(len(durations))/sec,durations[len(durations)*95/100],durations[len(durations)-1],a.HeapAlloc,b.HeapAlloc)
+ }
+ if bad.Load()!=0{t.Fatal("bad responses")}
+}
