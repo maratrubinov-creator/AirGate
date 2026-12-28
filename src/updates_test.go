@@ -191,3 +191,42 @@ cat "$OUT/versions"`, "_", t.TempDir())
 		t.Fatalf("snapshot: %v %q", err, out)
 	}
 }
+
+func TestVersionSnapshot(t *testing.T) {
+	old := taskDir
+	taskDir = t.TempDir()
+	defer func() { taskDir = old }()
+	path := taskDir + "/versions"
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(name, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(path, "panel 999.0\nnote first\n")
+	first := readVersions()
+	if !first.available() || len(first.notes) != 1 {
+		t.Fatal("missing initial version")
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(path+".new", "panel 0.0.0\nnote other\n")
+	if err := os.Chtimes(path+".new", info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(path+".new", path); err != nil {
+		t.Fatal(err)
+	}
+	next := readVersions()
+	if next.available() || len(next.notes) != 1 || next.notes[0] != "other" || first.notes[0] != "first" {
+		t.Fatal("stale or mutated snapshot")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if readVersions().panel() != "" {
+		t.Fatal("missing file returned cached data")
+	}
+}

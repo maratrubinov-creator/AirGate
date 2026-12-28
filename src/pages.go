@@ -54,7 +54,7 @@ type view struct {
 	AWGKey                                  string // vpn:// key for AmneziaVPN
 	AWGKeyQR                                template.HTML
 	AWGQR                                   template.HTML
-	Users                                   map[string]userView
+	Users                                   []userView
 	Online                                  int
 	Switches                                []switchView
 	Versions                                versions
@@ -70,13 +70,14 @@ type view struct {
 }
 
 type userView struct {
+	*Device
 	Month string
 	Last  string
 	Soon  bool
 
 	Now      string // how the user is connected, empty: not at all
 	Devices  int    // devices known from the subscription
-	Protocol []string
+	Protocol template.HTML
 }
 
 type switchView struct {
@@ -167,17 +168,20 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 		now, month := time.Now(), uint64(0)
 		list := v.Tab == "users"
 		var tags []string
+		var badges map[uint64]template.HTML
 		if list {
+			v.Users = make([]userView, 0, len(v.Data.Devices))
+			badges = make(map[uint64]template.HTML)
 			for _, name := range userProtocols {
 				if v.Data.serverHas(name) {
 					tags = append(tags, name)
 				}
 			}
 		}
-		v.Users = map[string]userView{}
 		local := now.In(v.Data.zone())
 		soon := local.AddDate(0, 0, 7).Format(time.DateOnly)
-		for _, x := range v.Data.Devices {
+		for i := range v.Data.Devices {
+			x := &v.Data.Devices[i]
 			u := s.traffic.get(x.ID, now)
 			month += u.MonthUp + u.MonthDown
 			var info userView
@@ -192,18 +196,36 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 			if v.Tab != "users" {
 				continue
 			}
+			info.Device = x
 			info.Month = size(u.MonthUp + u.MonthDown)
 			info.Soon = x.Expires != "" && x.Expires <= soon
 			if !u.Seen.IsZero() {
 				info.Last = u.Seen.In(local.Location()).Format("02.01.06 15:04")
 			}
 			info.Devices = s.clients.count(x.ID)
-			for _, name := range tags {
+			// Each row uses a subset of the same six server protocols.
+			var mask uint64
+			for i, name := range tags {
 				if x.Allows(name) {
-					info.Protocol = append(info.Protocol, protocolTags[name])
+					mask |= 1 << i
 				}
 			}
-			v.Users[x.ID] = info
+			if _, ok := badges[mask]; !ok {
+				var labels []string
+				for i, name := range tags {
+					if mask&(1<<i) != 0 {
+						labels = append(labels, protocolTags[name])
+					}
+				}
+				var html strings.Builder
+				if err := page.ExecuteTemplate(&html, "badges", labels); err != nil {
+					http.Error(w, "Ошибка отображения протоколов", http.StatusInternalServerError)
+					return
+				}
+				badges[mask] = template.HTML(html.String())
+			}
+			info.Protocol = badges[mask]
+			v.Users = append(v.Users, info)
 		}
 		v.Total = size(month)
 	}

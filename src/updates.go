@@ -11,11 +11,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.118.0"
+const release = "0.118.1"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -105,9 +106,31 @@ type versionCache struct {
 	notes  []string
 }
 
+// The helper publishes versions by atomic rename. Share only immutable
+// parsed results. Never cache a failed read or keep data after removal.
+var versionSnapshot struct {
+	sync.Mutex
+	file os.FileInfo
+	data versionCache
+}
+
 func readVersions() versionCache {
+	path := filepath.Join(taskDir, "versions")
+	info, err := os.Stat(path)
+	if err != nil {
+		return versionCache{}
+	}
+	s := &versionSnapshot
+	s.Lock()
+	defer s.Unlock()
+	if s.file != nil && os.SameFile(info, s.file) && info.Size() == s.file.Size() && info.ModTime().Equal(s.file.ModTime()) {
+		return s.data
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return versionCache{}
+	}
 	c := versionCache{fields: make(map[string][]string)}
-	b, _ := os.ReadFile(filepath.Join(taskDir, "versions"))
 	for _, line := range strings.Split(string(b), "\n") {
 		if note, ok := strings.CutPrefix(line, "note "); ok {
 			c.notes = append(c.notes, note)
@@ -115,6 +138,7 @@ func readVersions() versionCache {
 			c.fields[f[0]] = f[1:]
 		}
 	}
+	s.file, s.data = info, c
 	return c
 }
 

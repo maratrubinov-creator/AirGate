@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.118.1
+- User lists reuse a single action menu and render matching protocol badge sets once per page.
+- Parsed version checks are reused until the file changes.
+
 ## 0.118.0
 - A dot next to Settings indicates available panel, VPN module or system package updates.
 - Review release notes and open the GitHub release before confirming an AirGate update.
