@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f93c72095a107d1e35436446eb76d0c30edc483b
+          ref: 9644753b5b809528d7d0e6bf76c191462281f13d
           path: product
           persist-credentials: false
       - working-directory: product/src
@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f93c72095a107d1e35436446eb76d0c30edc483b
+          ref: 9644753b5b809528d7d0e6bf76c191462281f13d
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -84,7 +84,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f93c72095a107d1e35436446eb76d0c30edc483b
+          ref: 9644753b5b809528d7d0e6bf76c191462281f13d
           path: product
           persist-credentials: false
       - working-directory: product/src
@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f93c72095a107d1e35436446eb76d0c30edc483b
+          ref: 9644753b5b809528d7d0e6bf76c191462281f13d
           path: product
           persist-credentials: false
       - uses: actions/checkout@v4
