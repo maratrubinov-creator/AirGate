@@ -179,6 +179,8 @@ Update from the UI via **Settings → Check versions → Update panel**. Keys, u
 
 A dot next to Settings indicates a pending panel, module or package update. Select Update panel to review the release notes before confirming installation.
 
+Sample data — [indicator](docs/update-dot.png) · [confirmation dialog](docs/update-notes.png).
+
 Or from the shell:
 
 ```bash
