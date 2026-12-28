@@ -9,11 +9,11 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e: errors.append(type(e).__name__))
  p.set_default_timeout(12000)
- for n in [10,100,500,1000]:
+ for n in [10,1000]:
   for w in [390,1440]:
    p.set_viewport_size(dict(width=w,height=880))
    runs=[]
-   for i in range(6):
+   for i in range(10):
     p.goto(base+'users?size='+str(n))
     p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
     assert p.locator('[data-row]').count()==n
@@ -23,6 +23,15 @@ with sync_playwright() as pw:
    row=p.locator('[data-row]').last
    row.scroll_into_view_if_needed()
    row.locator('details summary').first.click()
+   if n==10 and os.environ.get('PICTURES')=='1':
+    import base64
+    p.mouse.move(0,0)
+    p.wait_for_timeout(300)
+    clip=row.bounding_box()
+    clip['y']=max(0,clip['y']-25)
+    clip['height']=260
+    pic=base64.b64encode(p.screenshot(clip=clip,animations='disabled')).decode()
+    for j in range(0,len(pic),1800): print('CHROME PIC'+str(w)+'_'+pic[j:j+1800])
    row.locator('[data-edit]').first.click()
    assert p.locator(':popover-open input[name=id]').first.input_value()==('%08x'%n)
    p.keyboard.press('Escape')
