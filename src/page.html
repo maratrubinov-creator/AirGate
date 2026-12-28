@@ -554,15 +554,15 @@ label>input[type=password]{display:block;margin-top:.25rem}
 </div>
 {{if .Data.Devices}}
 <div class="card list users"><noscript><style>.users .menu{display:none}</style>Чтобы изменить имя или удалить пользователя, откройте его карточку.</noscript>
-{{range .Users}}{{$u := .}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
-<a class="avatar{{if $u.Now}} live{{end}}" href="{{$.Base}}user/{{.ID}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
-<a class="name" href="{{$.Base}}user/{{.ID}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}{{if .Group}}<small>{{.Group}}</small>{{end}}{{if .Expires}}<small{{if $u.Soon}} class="due"{{end}}>До {{.Expires}}</small>{{end}}{{if $u.Last}}<small>Трафик · {{$u.Last}}</small>{{end}}</a>
-<a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Devices}}<small>устройства</small></a>
-<a class="num" href="{{$.Base}}user/{{.ID}}">{{$u.Month}}<small>за месяц</small></a>
+{{range $u := .Users}}{{with $u.Device}}<div class="row{{if .Disabled}} off{{end}}" data-row="{{.ID}}">
+<a class="avatar{{if $u.Now}} live{{end}}" href="{{$u.Link}}" tabindex="-1" aria-hidden="true">{{printf "%.1s" .Name}}</a>
+<a class="name" href="{{$u.Link}}"><b>{{.Name}}</b>{{if .Disabled}}<small>отключён</small>{{else if $u.Now}}<small class="live">в сети: {{$u.Now}}</small>{{else}}<small>не в сети</small>{{end}}{{if .Group}}<small>{{.Group}}</small>{{end}}{{if .Expires}}<small{{if $u.Soon}} class="due"{{end}}>До {{.Expires}}</small>{{end}}{{if $u.Last}}<small>Трафик · {{$u.Last}}</small>{{end}}</a>
+<a class="num" href="{{$u.Link}}">{{$u.Devices}}<small>устройства</small></a>
+<a class="num" href="{{$u.Link}}">{{$u.Month}}<small>за месяц</small></a>
 <form method="post" action="{{$.Base}}toggle" data-bg="user"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Disabled}}1{{else}}0{{end}}"><button class="switch" role="switch" aria-checked="{{not .Disabled}}" aria-label="Доступ: {{.Name}}" title="Доступ"></button></form>
 <details class="menu"><summary aria-label="Действия: {{.Name}}" title="Действия">⋮</summary></details>
-<span class="tags">{{.Protocol}}</span>
-</div>{{end}}
+<span class="tags">{{$u.Protocol}}</span>
+</div>{{end}}{{end}}
 </div>
 <template id="row-actions"><div>
 <button type="button" popovertarget="ren-list" data-edit>{{template "pen"}}Переименовать</button>

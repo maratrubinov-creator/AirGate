@@ -70,10 +70,11 @@ type view struct {
 }
 
 type userView struct {
-	*Device
-	Month string
-	Last  string
-	Soon  bool
+	Device *Device
+	Link   string
+	Month  string
+	Last   string
+	Soon   bool
 
 	Now      string // how the user is connected, empty: not at all
 	Devices  int    // devices known from the subscription
@@ -197,6 +198,7 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 				continue
 			}
 			info.Device = x
+			info.Link = s.base() + "user/" + x.ID
 			info.Month = size(u.MonthUp + u.MonthDown)
 			info.Soon = x.Expires != "" && x.Expires <= soon
 			if !u.Seen.IsZero() {

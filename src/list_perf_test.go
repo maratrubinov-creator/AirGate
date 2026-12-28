@@ -34,8 +34,16 @@ func TestSharedListDialogs(t *testing.T) {
 	w := httptest.NewRecorder()
 	s.show(w, httptest.NewRequest("GET", "/users", nil), view{Tab: "users", Data: d})
 	body := w.Body.String()
+	if strings.Count(body, `<template id="row-actions">`) != 1 || strings.Count(body, `<details class="menu">`) != len(d.Devices) {
+		t.Fatal("expected one set of actions and a menu on each row")
+	}
+	for _, device := range d.Devices {
+		if !strings.Contains(body, `data-row="`+device.ID+`"`) || !strings.Contains(body, `href="`+s.base()+"user/"+device.ID+`"`) {
+			t.Fatal("wrong list row", device.ID)
+		}
+	}
 	for _, id := range []string{"ren-list", "del-list"} {
-		if strings.Count(body, `id="`+id+`"`) != 1 || strings.Count(body, `popovertarget="`+id+`" data-edit`) != 2 {
+		if strings.Count(body, `id="`+id+`"`) != 1 || strings.Count(body, `popovertarget="`+id+`" data-edit`) != 1 {
 			t.Fatal("wrong dialog or trigger count", id)
 		}
 	}
