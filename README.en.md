@@ -177,6 +177,8 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 
 Update from the UI via **Settings → Check versions → Update panel**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
 
+A dot next to Settings indicates a pending panel, module or package update. Select Update panel to review the release notes before confirming installation.
+
 Or from the shell:
 
 ```bash

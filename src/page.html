@@ -18,9 +18,10 @@
 </div>{{end}}{{define "sure"}}<div class="pop" id="{{.ID}}" popover>
 <div class="pophead"><b>{{.Title}}</b><button type="button" popovertarget="{{.ID}}" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
 <p>{{.Text}}</p>
+{{template "confirmForm" .}}</div>{{end}}{{define "confirmForm"}}
 <form class="inline end" method="post" action="{{.Base}}{{.Action}}"{{if eq .Action "maintain"}} data-task{{end}}><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="{{.Field}}" value="{{.Value}}"><input type="hidden" name="sure" value="yes">
 <button type="button" popovertarget="{{.ID}}" popovertargetaction="hide">Отмена</button><button class="primary">{{.Button}}</button></form>
-</div>{{end}}{{define "overlay"}}<div id="busy" role="alertdialog" aria-modal="true" aria-labelledby="busy-title" data-url="{{.Base}}task"{{if .Task.Maintaining}} data-task="{{.Task.Name}}"{{else}} hidden{{end}}>
+{{end}}{{define "overlay"}}<div id="busy" role="alertdialog" aria-modal="true" aria-labelledby="busy-title" data-url="{{.Base}}task"{{if .Task.Maintaining}} data-task="{{.Task.Name}}"{{else}} hidden{{end}}>
 <div class="box"><svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="3"/><circle cx="20" cy="12" r="3" opacity=".7"/><circle cx="12" cy="20" r="3" opacity=".45"/><circle cx="4" cy="12" r="3" opacity=".25"/></svg>
 <div class="mark" aria-hidden="true"></div><b id="busy-title"></b><p class="muted" id="busy-text" aria-live="polite"></p><pre id="busy-log" hidden></pre><button type="button" class="primary" id="busy-ok" hidden></button></div></div>{{end}}{{define "pen"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg>{{end}}{{define "bin"}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>{{end}}{{define "task"}}{{if and .Task.State (not (and (eq .Tab "protocols") .Task.InRow))}}<div class="job{{if eq .Task.State "error"}} bad{{end}}" id="job"{{if and .Task.Running (not .Task.Maintaining)}} data-url="{{.Base}}task" data-reload="{{if or (eq .Tab "protocols") (eq .Tab "settings")}}yes{{end}}"{{end}}><div><i class="dot{{if .Task.Running}} run{{else if eq .Task.State "ok"}} ok{{end}}"></i><span>{{.Task.Title}}</span></div><small aria-live="polite">{{if .Task.Running}}выполняется{{else if eq .Task.State "ok"}}готово{{else}}не удалось{{end}}</small>{{if or .Task.Log .Task.Running}}<details><summary>Журнал</summary><pre>{{.Task.Log}}</pre></details>{{end}}</div>{{end}}{{end}}{{define "vless"}}<h3>Общее для обоих профилей VLESS</h3><div class="stack">
 <form class="inline" method="post" action="{{.Base}}fingerprint"><input type="hidden" name="csrf" value="{{.CSRF}}"><select name="fp" aria-label="Отпечаток браузера">{{range .Fingerprints}}<option {{if eq . $.Data.Fingerprint}}selected{{end}}>{{.}}</option>{{end}}</select><button>Сменить отпечаток</button></form>
@@ -144,6 +145,8 @@ body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:gr
 .brand{display:flex;align-items:center;gap:.75rem;padding:.5rem .5rem 1.25rem;overflow-wrap:anywhere}.brand>div{min-width:0}.brand>div b{display:block;font-size:1.25rem;font-weight:600}.brand>div span{color:var(--muted);font-size:.75rem}
 .side a{position:relative;display:flex;flex:none;align-items:center;gap:.75rem;height:2.5rem;padding:0 .75rem;border-radius:4px;color:var(--text)}.side a:hover{background:var(--hover)}
 .side a[aria-current]{background:var(--soft);font-weight:600}.side a[aria-current]::before{content:"";position:absolute;left:0;top:.6rem;bottom:.6rem;width:3px;border-radius:2px;background:var(--accent)}.side a[aria-current] svg{color:var(--accent)}
+.update-dot{margin-left:auto;flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--accent);border:1px solid transparent}
+.release-notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:.65rem 0}
 .side a svg{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .foot{margin-top:auto;padding-top:1rem;display:grid;gap:.75rem}
 .side .out{width:100%}
@@ -251,7 +254,7 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{if not .Login}}<input type="checkbox" id="nav" aria-label="Меню">
 <aside class="side">
 <div class="brand">{{template "logo"}}<div><b>AirGate</b><span>{{.Data.Domain}}</span></div></div>
-{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{template "icon" .ID}}{{.Title}}</a>{{end}}
+{{range .Tabs}}<a href="{{$.Base}}{{.ID}}"{{if eq .ID $.Tab}} aria-current="page"{{end}}>{{template "icon" .ID}}{{.Title}}{{if and (eq .ID "settings") $.UpdateAvailable}}<span class="update-dot" role="img" aria-label="Доступно обновление" title="Доступно обновление"></span>{{end}}</a>{{end}}
 <div class="foot">
 {{template "task" .}}
 <form method="post" action="{{.Base}}logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="out">Выйти</button></form>
@@ -525,7 +528,15 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{$c := .CSRF}}{{$base := .Base}}
 {{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
 {{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "nginx и certbot обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
-{{template "sure" (sure $base $c "up-panel" "Обновить панель?" "Сервер скачает новую версию из репозитория и установит её. При ошибке вернётся прежняя версия." "maintain" "do" "panel" "Обновить")}}
+<div class="pop" id="up-panel" popover>
+<div class="pophead"><b>Обновить панель?</b><button type="button" popovertarget="up-panel" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+{{if .Versions.Panel}}
+<b>Что нового в AirGate {{.Versions.Target}}</b>
+{{if .Versions.Notes}}<div class="release-notes">{{.Versions.Notes}}</div>{{else}}<p>Описание недоступно. Проверьте версии ещё раз или откройте выпуск на GitHub.</p>{{end}}
+<a href="https://github.com/maratrubinov-creator/AirGate/releases/tag/v{{.Versions.Target}}" target="_blank" rel="noopener noreferrer">Открыть выпуск на GitHub ↗</a>
+{{end}}
+<p class="muted">Сервер установит последнюю подписанную версию. При ошибке вернётся прежняя версия.</p>
+{{template "confirmForm" (sure $base $c "up-panel" "" "" "maintain" "do" "panel" "Обновить")}}</div>
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
 <div class="inline add"><h1>Пользователи</h1><button type="button" class="primary" popovertarget="add-user">Добавить</button></div>

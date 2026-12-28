@@ -177,13 +177,40 @@ do_modules() {
     echo "== $m $have -> $want"
     update_module "$m" "$want" || failed=1
   done
+  if [ -f "$OUT/versions" ]; then
+    local tmp
+    tmp="$(mktemp "$OUT/.versions.XXXXXX")"
+    module_snapshot <"$OUT/versions" >"$tmp"
+    publish "$tmp" versions
+  fi
   return "$failed"
+}
+
+# При переходах по панели не запускаем модули для определения их версий.
+module_snapshot() {
+  local line m have latest_version
+  while IFS= read -r line; do
+    m="${line%% *}"
+    case "$m" in
+      xray|hysteria|telemt)
+        have="$(installed "$m" </dev/null)" || have=""
+        read -r m latest_version _ <<<"$line"
+        printf '%s %s %s\n' "$m" "${latest_version:--}" "${have:--}" ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done
 }
 
 # Пакеты, которые панель обновляет.
 packages() { echo nginx; echo certbot; }
 
-repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p' | awk 'NR==1'; }
+repo_release() { { cat "$SRC/CHANGELOG.md" 2>/dev/null || git -C "$SRC" show HEAD:CHANGELOG.md; } | tee "${1:-/dev/null}" | sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p' | awk 'NR==1'; }
+
+# Префикс отделяет текст выпуска от полей файла версий.
+release_notes() {
+  awk -v version="$1" '/^## / { if (show) exit; show=($2==version && version!=""); next }
+    show && NF { if ((size+=length($0))>16384) exit; print "note " $0 }'
+}
 
 # fetch_panel light: только журнал изменений (для проверки версий), без файлов и
 # без огромной сборки; без слова light скачивается всё, как нужно для обновления.
@@ -212,7 +239,7 @@ do_check() {
       echo "$m $v" >"$w/m-$m"; echo "время: $m $SECONDS с") >"$w/log-$m" 2>&1 &
   done
   (v=-; SECONDS=0
-    if timeout 60 bash -c "$(declare -f fetch_panel repo_release); SRC='$SRC' REPO='$REPO'; fetch_panel light && repo_release" >"$w/p" 2>/dev/null; then
+    if timeout 60 bash -c "$(declare -f fetch_panel repo_release); SRC='$SRC' REPO='$REPO'; fetch_panel light && repo_release \"\$1\"" _ "$w/changelog" >"$w/p" 2>/dev/null; then
       v="$(cat "$w/p")"
     else echo "репозиторий панели недоступен"; fi
     rm -rf "$SRC"
@@ -220,7 +247,7 @@ do_check() {
   wait
   echo "checked $(date +%s)" >>"$tmp"
   for m in $MODULES; do
-    if [ -f "$w/m-$m" ]; then cat "$w/m-$m" >>"$tmp"; fi
+    if [ -f "$w/m-$m" ]; then module_snapshot <"$w/m-$m" >>"$tmp"; fi
   done
   for p in $(packages); do
     have="$(LC_ALL=C apt-cache policy "$p" | awk '$1=="Installed:" {print $2}')"
@@ -228,6 +255,9 @@ do_check() {
     echo "$p ${have:--} ${cand:--}" >>"$tmp"
   done
   cat "$w/panel" >>"$tmp"
+  if [ -s "$w/changelog" ]; then
+    release_notes "$(cat "$w/p")" <"$w/changelog" >>"$tmp"
+  fi
   cat "$w"/apt "$w"/log-* 2>/dev/null || true
   rm -rf "$w"
   publish "$tmp" versions

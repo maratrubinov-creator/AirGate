@@ -4,6 +4,10 @@
 
 Changes since 7 December 2026.
 
+## 0.118.0
+- A dot next to Settings indicates available panel, VPN module or system package updates.
+- Review release notes and open the GitHub release before confirming an AirGate update.
+
 ## 0.117.0
 - Removed 30-day history, group and note, duplication and the device list from user cards. Connection and protocols sit side by side on wide screens and stack on phones. Stored data is preserved.
 

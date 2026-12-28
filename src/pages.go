@@ -20,6 +20,8 @@ import (
 )
 
 type view struct {
+	UpdateAvailable bool
+
 	SubUnavailable bool
 
 	Alert alertView
@@ -207,6 +209,11 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, v view) {
 	}
 	v.Base = s.base()
 	if !v.Login {
+		if v.Tab == "settings" && v.Part == "updates" {
+			v.UpdateAvailable = v.Versions.Panel || v.Versions.System || v.Versions.Modules
+		} else {
+			v.UpdateAvailable = readVersions().available()
+		}
 		v.Task = s.taskNow(time.Now()) // shown in the side panel of every page
 	}
 	v.Nonce = randHex(16)

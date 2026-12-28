@@ -133,3 +133,37 @@ func TestMaintainCheckTelemt(t *testing.T) {
 		t.Fatalf("expected failure when telemt failed: %s", out)
 	}
 }
+
+func TestUpdateIndicator(t *testing.T) {
+	old := taskDir
+	taskDir = t.TempDir()
+	defer func() { taskDir = old }()
+	check := func(data string, want bool) {
+		t.Helper()
+		if err := os.WriteFile(taskDir+"/versions", []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if readVersions().available() != want {
+			t.Errorf("unexpected indicator for %q", data)
+		}
+	}
+	check("panel "+release, false)
+	check("panel 999.0.0", true)
+	check("panel 999.0.0/bad", false)
+	check("panel -\nnote panel 999.0.0", false)
+	check("xray 3.0 2.0", true)
+	check("telemt 3.0 3.0", false)
+	check("hysteria 3.0", false)
+	check("nginx 1.0-1 1.0-2", true)
+	check("certbot - 2.0", false)
+}
+
+func TestUpdateNotes(t *testing.T) {
+	out, err := exec.Command("bash", "-c", `. ../maintain.sh
+installed() { echo 1.0.0; }
+printf 'xray 2.0.0\n' | module_snapshot
+printf '## 2.0.0\n- Test\n\npanel 999.0\n## 1.0.0\n- Old\n' | release_notes 2.0.0 | module_snapshot`).CombinedOutput()
+	if err != nil || string(out) != "xray 2.0.0 1.0.0\nnote - Test\nnote panel 999.0\n" {
+		t.Fatalf("release notes: %v %q", err, out)
+	}
+}
