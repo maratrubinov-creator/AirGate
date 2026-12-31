@@ -1,11 +1,11 @@
-name: AirGate 0.118.1 stability and performance
+name: AirGate maintenance dispatch review
 on:
   push:
     branches: [audit/panel-performance-0105]
 permissions:
   contents: read
 jobs:
-  browser:
+  audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -19,16 +19,7 @@ jobs:
           ref: 9644753b5b809528d7d0e6bf76c191462281f13d
           path: product
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 066e6f8346523f7e8a2869bd4ed04bca9df829d9
-          path: before
-          persist-credentials: false
-      - run: |
-          python3 -m pip install -q playwright
-          for dir in before product product before; do
-            echo "Browser run $dir"
-            if [ ! -e "$dir/src/size_test.go" ]; then export PICTURES=1; else export PICTURES=0; fi
-            cp size.go.txt "$dir/src/size_test.go"
-            (cd "$dir/src" && go test -timeout=180s -count=1 -run '^TestBrowserSizes$' -v .)
-          done
+      - working-directory: product
+        run: |
+          grep -nE 'maintain|Maintaining|type task |taskNow\(' src/*.go | cut -c1-130
+          grep -nE 'maintain (modules|panel|system)|check\|modules|do_modules' *.sh tools/*.sh || true
