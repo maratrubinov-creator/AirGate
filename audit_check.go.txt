@@ -9,7 +9,9 @@ func TestAudit(t *testing.T){
  d:=NewData("example.org","demo")
  d.Devices=[]Device{{ID:"aaaaaaaa",Name:"Александр",UUID:newUUID(),Token:randHex(16)}, {ID:"bbbbbbbb",Name:"Анна",UUID:newUUID(),Token:randHex(16),Disabled:true}}
  s:=&server{dir:dir,data:d,mon:newMonitor(), sessions:map[string]session{sid("bench"):{"csrf",time.Now().Add(time.Hour)}},asked:time.Now().Add(time.Hour),traffic:newTraffic(dir),clients:newRegistry(dir)}
- if err:=os.WriteFile(taskDir+"/versions",[]byte("checked 1796729000\npanel 0.119.0\nnote - Пример описания выпуска AirGate.\nnote - Изменения можно прочитать до установки.\n"),0600);err!=nil{t.Fatal(err)}
+ if err:=os.WriteFile(taskDir+"/versions",[]byte("checked 1796729000\nxray 26.12.31 26.12.22\nhysteria 2.14.1 2.14.1\ntelemt 3.5.18 3.5.17\nnginx 1.28.3 1.28.3\ncertbot 4.0.0 4.0.0\npanel 0.120.0\nnote - Пример описания выпуска AirGate.\nnote - Изменения можно прочитать до установки.\n"),0600);err!=nil{t.Fatal(err)}
+ oldAsked:=asked;defer func(){asked=oldAsked}()
+ asked=func(name,_ string)string{if strings.Contains(name,"telemt"){return "3.5.17"};if strings.Contains(name,"hysteria"){return "2.14.1"};return "26.12.22"}
  s.events=openEvents(dir);s.mon.units=map[string]unit{"vpnpanel-xray":{Active:true}, "nginx":{Active:true}}
  s.mon.take(time.Now().Add(-2*time.Second));s.mon.take(time.Now())
  base:=s.base()

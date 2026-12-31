@@ -1,4 +1,4 @@
-name: AirGate maintenance dispatch review
+name: AirGate 0.119.0 individual updates
 on:
   push:
     branches: [audit/panel-performance-0105]
@@ -16,10 +16,49 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 9644753b5b809528d7d0e6bf76c191462281f13d
+          ref: dba5e5fb2614394afe24c3d668692d89129ccbdd
           path: product
           persist-credentials: false
-      - working-directory: product
+      - working-directory: product/src
         run: |
-          grep -nE 'maintain|Maintaining|type task |taskNow\(' src/*.go | cut -c1-130
-          grep -nE 'maintain (modules|panel|system)|check\|modules|do_modules' *.sh tools/*.sh || true
+          gofmt -d . | head -150 || true
+          test -z "$(gofmt -l .)"
+          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.119.0" for lang in ["",".en"])'
+          for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
+          go version
+          go test -count=1 -run '^Test(SelectedUpdates|UpdateDispatch)
+          go vet ./...
+          go test -count=1 -cover ./... >"$RUNNER_TEMP/results" 2>&1 || { grep -E '^--- FAIL|^    [a-z_]+.go:[0-9]+:' "$RUNNER_TEMP/results" | cut -d: -f1-2 | head -40; exit 1; }
+          tail -1 "$RUNNER_TEMP/results"
+          go build -o "$RUNNER_TEMP/panel" .
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qrencode
+          python3 -m pip install -q playwright
+      - working-directory: product/src
+        run: |
+          export UI_DIR=$(mktemp -d)
+          cp ../../audit_check.go.txt audit_check_test.go
+          gofmt -w audit_check_test.go
+          ok=0
+          go test -count=1 -run '^TestAudit' -v -timeout=90s . || ok=1
+          python3 ../../audit_browser.py
+          exit "$ok"
+ -v .
+          go vet ./...
+          go test -count=1 -cover ./... >"$RUNNER_TEMP/results" 2>&1 || { grep -E '^--- FAIL|^    [a-z_]+.go:[0-9]+:' "$RUNNER_TEMP/results" | cut -d: -f1-2 | head -40; exit 1; }
+          tail -1 "$RUNNER_TEMP/results"
+          go build -o "$RUNNER_TEMP/panel" .
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qrencode
+          python3 -m pip install -q playwright
+      - working-directory: product/src
+        run: |
+          export UI_DIR=$(mktemp -d)
+          cp ../../audit_check.go.txt audit_check_test.go
+          gofmt -w audit_check_test.go
+          ok=0
+          go test -count=1 -run '^TestAudit' -v -timeout=90s . || ok=1
+          python3 ../../audit_browser.py
+          exit "$ok"
