@@ -1,4 +1,4 @@
-name: AirGate 0.119.0 individual updates
+name: AirGate 0.119.1 individual updates
 on:
   push:
     branches: [audit/panel-performance-0105]
@@ -16,14 +16,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e93365ba68773222cf51f6f46467dbe0d80b926f
+          ref: 29f5fa204e26dd338388ba9f2c693ca59c0f5a9a
           path: product
           persist-credentials: false
       - working-directory: product/src
         run: |
           gofmt -d . | head -150 || true
           test -z "$(gofmt -l .)"
-          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.119.0" for lang in ["",".en"])'
+          python3 -c 'import runpy; m=runpy.run_path("../tools/releases.py"); assert all(max(m["sections"](open("../CHANGELOG"+lang+".md").read()),key=m["order"])=="0.119.1" for lang in ["",".en"])'
           for f in ../*.sh ../tools/*.sh; do if test -f "$f"; then bash -n "$f"; fi; done
           go version
           sed -n '/^# Всё в функции:/,/^main; exit/p' ../lib.sh | bash -n

@@ -26,6 +26,9 @@ with sync_playwright() as pw:
   p.set_viewport_size(dict(width=width,height=760))
   assert p.locator('.side a[href$="settings"] .update-dot').count()==1
   assert p.locator('.versions .upgrade').count()==3
+  assert p.locator('.versions .update-status').get_by_text('Актуальная',exact=True).count()==3
+  assert p.locator('.versions .upgrade').all_inner_texts()==['Обновить до 26.12.31','Обновить до 3.5.18','Обновить до 0.120.0']
+  assert p.locator('.versions>div:not(.th)').evaluate_all("rows=>rows.every(r=>r.children.length===3&&r.scrollWidth<=r.clientWidth+1)")
   for key in ['xray','telemt','all']:
    p.locator('button[popovertarget=up-'+key+']').first.click()
    dialog=p.locator('#up-'+key)
