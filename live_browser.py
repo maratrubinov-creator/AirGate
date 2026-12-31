@@ -37,7 +37,7 @@ with sync_playwright() as pw:
    if key=='all':
     assert 'Пример описания' in dialog.inner_text() and dialog.locator('li').count()==3
    dialog.get_by_text("Отмена",exact=True).click()
-  if width in [390,1280]:
+  if width in [320,390,1280]:
    pic=base64.b64encode(p.locator('.card').filter(has=p.locator('.versions')).first.screenshot(animations="disabled")).decode()
    for i in range(0,len(pic),1800): print('PICTABLE'+str(width)+'_'+pic[i:i+1800])
   p.locator('button[popovertarget=up-panel]').first.click()
