@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: dba5e5fb2614394afe24c3d668692d89129ccbdd
+          ref: e93365ba68773222cf51f6f46467dbe0d80b926f
           path: product
           persist-credentials: false
       - working-directory: product/src

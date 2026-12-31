@@ -28,6 +28,13 @@ func TestAudit(t *testing.T){
  if strings.Contains(req("GET","users","",true).Body.String(),"class=\"update-dot\""){t.Fatal("stale indicator")}
  os.WriteFile(path,cache,0600)
  t.Log("fallback ok")
+ for _,action:=range []string{"xray","telemt","nginx","certbot","hysteria","panel","all-xray-telemt-panel"}{
+  res:=req("POST","maintain","csrf=csrf&sure=yes&do="+action,true)
+  b,e:=os.ReadFile(dir+"/task")
+  if res.Code!=303||e!=nil||string(b)!="maintain "+action+"\n"{t.Fatalf("request %s: %d",action,res.Code)}
+  os.Remove(dir+"/task");s.wantedAt=time.Time{}
+ }
+ t.Log("update posts ok")
  srv:=httptest.NewServer(s)
  t.Setenv("AUDIT_BASE",srv.URL+base)
  cmd:=exec.Command("python3","../../live_browser.py")
