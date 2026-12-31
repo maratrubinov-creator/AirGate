@@ -179,6 +179,8 @@ Update from the UI via **Settings → Updates → Check versions → Update in t
 
 A dot next to Settings indicates a pending panel, module or package update. Update targets one row. Update all runs the listed modules, system packages and finally the panel. An error stops subsequent stages. Completed updates remain installed. System packages have no automatic rollback.
 
+Updates with sample data — [desktop](docs/updates.png) · [phone](docs/mobile-updates.png).
+
 Sample data — [indicator](docs/update-dot.png) · [confirmation dialog](docs/update-notes.png).
 
 Or from the shell:
