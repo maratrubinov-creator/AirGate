@@ -175,9 +175,9 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 
 ## Maintenance & Commands
 
-Update from the UI via **Settings → Check versions → Update panel**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
+Update from the UI via **Settings → Updates → Check versions → Update in the Panel row**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
 
-A dot next to Settings indicates a pending panel, module or package update. Select Update panel to review the release notes before confirming installation.
+A dot next to Settings indicates a pending panel, module or package update. Update targets one row. Update all runs the listed modules, system packages and finally the panel. An error stops subsequent stages. Completed updates remain installed. System packages have no automatic rollback.
 
 Sample data — [indicator](docs/update-dot.png) · [confirmation dialog](docs/update-notes.png).
 
@@ -208,7 +208,7 @@ git -C ~/AirGate pull && sudo bash ~/AirGate/update.sh
 ## Security & Privileges
 
 - **Privilege separation:** the panel runs without `root`. Installing Hysteria 2, AmneziaWG, and the Telegram proxy, updates, opening ports, and restarting the web server are handled by a dedicated helper that accepts only an allowlisted set of commands and validates all arguments.
-- **Signed binaries:** the prebuilt `vpnpanel` binary is built and signed on the `builds` branch (not `main`). The installer and the **Update panel** button verify the signature against `release.pub`, rejecting foreign or tampered builds.
+- **Signed binaries:** the prebuilt `vpnpanel` binary is built and signed on the `builds` branch (not `main`). The installer and panel updates verify the signature against `release.pub`, rejecting foreign or tampered builds.
 - **Stealth & CSP:** the panel is served only under a random secret path; the decoy site enforces a strict Content-Security-Policy with no script execution.
 
 ---

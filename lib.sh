@@ -812,7 +812,8 @@ case "$cmd" in
         run=(bash -c 'set -euo pipefail; . /usr/local/lib/vpnpanel/lib.sh; add_hysteria "$1" /usr/local/lib/vpnpanel' _ "$domain")
     fi ;;
   maintain)
-    if [[ "$a" =~ ^(check|modules|system|panel|restart)$ ]] && [ -z "$b" ]; then
+    batch='^all(-xray)?(-hysteria)?(-telemt)?(-nginx)?(-certbot)?(-panel)?$'
+    if [[ -z "$b" && ( "$a" =~ ^(check|modules|system|panel|restart|xray|hysteria|telemt|nginx|certbot)$ || ( "$a" != all && "$a" =~ $batch ) ) ]]; then
       run=(bash /usr/local/lib/vpnpanel/maintain.sh "$a")
     fi ;;
   swap)

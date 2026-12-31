@@ -1,4 +1,8 @@
-{{define "badges"}}{{range .}}<span class="tag">{{icon .}}{{.}}</span>{{end}}{{end}}{{define "clashBox"}}<div data-box="clash">{{if .Clash}}<details><summary>Ссылка для Clash / Mihomo</summary>{{template "share" (share "clash" .ClashQR .Clash "")}}<div class="muted">Только VLESS Vision и Hysteria 2: остальные профили эти клиенты не поддерживают. Обычная ссылка подписки в Clash-клиентах тоже отдаёт этот профиль.</div></details>{{end}}</div>{{end}}{{define "fragment"}}{{template "clashBox" .}}{{template "profiles" .}}{{end}}{{define "profiles"}}{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
+{{define "releaseNotes"}}{{if .Versions.Panel}}
+<b>Что нового в AirGate {{.Versions.Target}}</b>
+{{if .Versions.Notes}}<div class="release-notes">{{.Versions.Notes}}</div>{{else}}<p>Описание недоступно. Проверьте версии ещё раз или откройте выпуск на GitHub.</p>{{end}}
+<a href="https://github.com/maratrubinov-creator/AirGate/releases/tag/v{{.Versions.Target}}" target="_blank" rel="noopener noreferrer">Открыть выпуск на GitHub ↗</a>
+{{end}}{{end}}{{define "badges"}}{{range .}}<span class="tag">{{icon .}}{{.}}</span>{{end}}{{end}}{{define "clashBox"}}<div data-box="clash">{{if .Clash}}<details><summary>Ссылка для Clash / Mihomo</summary>{{template "share" (share "clash" .ClashQR .Clash "")}}<div class="muted">Только VLESS Vision и Hysteria 2: остальные профили эти клиенты не поддерживают. Обычная ссылка подписки в Clash-клиентах тоже отдаёт этот профиль.</div></details>{{end}}</div>{{end}}{{define "fragment"}}{{template "clashBox" .}}{{template "profiles" .}}{{end}}{{define "profiles"}}{{range .Switches}}<div class="proto"><div class="row"><div class="name{{if not .Usable}} dim{{end}}"><b>{{icon .ID}}{{.Name}}</b>{{if .Note}}<small>{{.Note}}</small>{{end}}</div>
 <form method="post" action="{{$.Base}}userproto" data-bg="proto"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{$.Device.ID}}"><input type="hidden" name="p" value="{{.ID}}"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button class="switch" role="switch" aria-checked="{{.On}}" aria-label="{{.Name}}"></button></form></div>
 <div data-box="{{.ID}}">{{if .Links}}<details><summary>{{if eq .ID "tg"}}Ссылки и QR-коды{{else}}Ссылка и QR-код{{end}}</summary>{{$p := .ID}}{{range $i, $l := .Links}}{{if eq $p "tg"}}<b>{{$l.Title}}</b>{{end}}{{template "share" (share (printf "%s-%d" $p $i) $l.QR $l.URL "")}}{{end}}{{if eq .ID "tg"}}<div class="muted">Отправьте ссылку себе в Telegram и нажмите на неё.</div>{{end}}</details>{{end}}{{if and (eq .ID "awg") $.AWGConf}}<details><summary>Конфигурация и ключ</summary><div class="pair"><div><b>Конфигурация</b>{{template "share" (share "awg" $.AWGQR $.AWGConf (printf "%sawgconf/%s" $.Base $.Device.ID))}}<div class="muted">Файл или QR-код для приложений AmneziaWG и AmneziaVPN. Одна конфигурация рассчитана на одно устройство.</div></div><div><b>Ключ</b>{{template "share" (share "awgkey" $.AWGKeyQR $.AWGKey "")}}<div class="muted">Для AmneziaVPN: «Добавить подключение» → «Ключ или файл». Подписка AmneziaWG не включает.</div></div></div></details>{{end}}</div></div>{{end}}{{end}}{{define "logo"}}<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0116 0v10M8.5 12.5h7c2 0 2-3 0-3M8.5 17h5"/></svg></span>{{end}}{{define "icon"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . ""}}<path d="M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01"/>{{else if eq . "protocols"}}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>{{else if eq . "users"}}<path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 7M18 15c2.500.800 4 2.800 4 6"/>{{else if eq . "site"}}<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>{{else}}<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 11-.01 0M8 17a2 2 0 11-.01 0"/>{{end}}</svg>{{end}}{{define "share"}}<div class="qrbox"><div class="qr"{{if not .QR}} data-lazy-qr="{{.ID}}"{{end}}>{{if .QR}}{{.QR}}{{else}}<noscript><a class="link" href="?codes=1">Показать QR-коды</a></noscript>{{end}}</div><div class="icons">
 <button type="button" class="ico" data-copy="{{.ID}}" title="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}" aria-label="{{if .File}}Скопировать конфигурацию{{else}}Скопировать ссылку{{end}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></svg></button>
@@ -124,7 +128,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 #busy .spin{width:3rem;height:3rem;fill:var(--accent);animation:turn 1.1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 #busy .mark{display:none;width:3rem;height:3rem;border-radius:50%;place-items:center;font-size:1.5rem;font-weight:700;color:var(--on);background:var(--ok)}
 #busy.over .spin{display:none}#busy.over .mark{display:grid}#busy.over .mark::before{content:"✓"}#busy.failed .mark{background:var(--bad)}#busy.failed .mark::before{content:"!"}
-.table.versions>div{grid-template-columns:minmax(0,1fr) 6.2rem 6.2rem;gap:.4rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.table .new{color:var(--accent)}
+.table.versions>div{grid-template-columns:minmax(0,1fr) 7rem 7rem 7rem;gap:.6rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.table .new{color:var(--accent)}
+.versions .upgrade{justify-self:end;min-height:2rem;padding:.3rem .8rem}.upgrade-plan{padding-left:1.3rem;overflow-wrap:anywhere;line-height:1.65}
+@media(max-width:640px){
+.table.versions>.th{display:none}
+.table.versions>div{grid-template-columns:auto minmax(0,1fr) auto;gap:.2rem .4rem;padding:.7rem 0}
+.table.versions>div:nth-child(2){border:0}
+.versions .component{grid-column:1/3;font-weight:600}
+.table.versions .val{grid-row:2;font-size:.8125rem;text-align:left;color:var(--muted)}
+.versions .new::before{content:"→ "}
+.versions .upgrade{grid-column:3;grid-row:1/3;min-height:2.4rem}
+}
 .hide code{filter:blur(6px);user-select:none}.mhead button{min-height:0;padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
 body:not(.app) main{padding:1rem}.gate{min-height:calc(100dvh - 2rem);display:grid;place-content:center;justify-items:center}
@@ -477,10 +491,12 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{if .Alert.Saved}}<form method="post" action="{{.Base}}alerts" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><input type="checkbox" name="sure" value="yes" required> Подтверждаю удаление</label><button name="mode" value="remove" class="danger">Удалить токен</button></form>{{end}}</div>
 {{else if eq .Part "updates"}}
 <div class="card stack">
-<div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="val">Свежая</span></div>
-{{range .Versions.List}}<div><span>{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span></div>{{end}}</div>
-<form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button><span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
-<div class="inline wrap"><button type="button" popovertarget="up-modules"{{if not .Versions.Modules}} disabled{{end}}>Обновить модули</button><button type="button" popovertarget="up-system"{{if not .Versions.System}} disabled{{end}}>Обновить пакеты</button><button type="button" popovertarget="up-panel"{{if not .Versions.Panel}} disabled{{end}}>Обновить панель</button></div>
+<div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="val">Свежая</span><span></span></div>
+{{range .Versions.List}}<div><span class="component">{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span>
+{{if .New}}<button type="button" class="upgrade" popovertarget="up-{{.Action}}" aria-label="Обновить {{.Name}}">Обновить</button>{{end}}</div>{{end}}</div>
+<form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button>
+<button type="button" popovertarget="up-all"{{if not .Versions.AllAction}} disabled{{end}}>Обновить всё</button>
+<span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
 </div>
 {{else if eq .Part "services"}}
 <div class="card acts">
@@ -526,17 +542,29 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{end}}
 </div>
 {{$c := .CSRF}}{{$base := .Base}}
-{{template "sure" (sure $base $c "up-modules" "Обновить модули?" "Xray, Hysteria 2 и telemt получат свежие выпуски. VPN ненадолго прервётся. Если новый выпуск не пройдёт проверку, вернётся прежний." "maintain" "do" "modules" "Обновить")}}
-{{template "sure" (sure $base $c "up-system" "Обновить пакеты системы?" "nginx и certbot обновятся из репозитория системы. Панель ненадолго пропадёт. Автоматического отката здесь нет." "maintain" "do" "system" "Обновить")}}
+{{if eq .Part "updates"}}
+{{range .Versions.List}}{{if and .New (ne .Action "panel")}}
+{{$warning := "Возможен короткий перерыв соединений этого модуля. При неудачной проверке вернётся прежняя версия."}}
+{{if eq .Group "system"}}{{$warning = "Будет обновлён системный пакет и необходимые зависимости. Возможен перерыв доступа к панели. Автоматического отката нет."}}{{end}}
+{{template "sure" (sure $base $c (printf "up-%s" .Action) (printf "Обновить %s?" .Name) (printf "%s → %s. %s" .Have .Latest $warning) "maintain" "do" .Action "Обновить")}}
+{{end}}{{end}}
+{{if .Versions.Panel}}
 <div class="pop" id="up-panel" popover>
 <div class="pophead"><b>Обновить панель?</b><button type="button" popovertarget="up-panel" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
-{{if .Versions.Panel}}
-<b>Что нового в AirGate {{.Versions.Target}}</b>
-{{if .Versions.Notes}}<div class="release-notes">{{.Versions.Notes}}</div>{{else}}<p>Описание недоступно. Проверьте версии ещё раз или откройте выпуск на GitHub.</p>{{end}}
-<a href="https://github.com/maratrubinov-creator/AirGate/releases/tag/v{{.Versions.Target}}" target="_blank" rel="noopener noreferrer">Открыть выпуск на GitHub ↗</a>
-{{end}}
+{{template "releaseNotes" .}}
 <p class="muted">Сервер установит последнюю подписанную версию. При ошибке вернётся прежняя версия.</p>
 {{template "confirmForm" (sure $base $c "up-panel" "" "" "maintain" "do" "panel" "Обновить")}}</div>
+{{end}}
+{{if .Versions.AllAction}}
+<div class="pop" id="up-all" popover>
+<div class="pophead"><b>Обновить всё?</b><button type="button" popovertarget="up-all" popovertargetaction="hide" aria-label="Закрыть">✕</button></div>
+<ul class="upgrade-plan">{{range .Versions.List}}{{if .New}}<li>{{.Name}} · {{.Have}} → {{.Latest}}</li>{{end}}{{end}}</ul>
+{{if .Versions.Modules}}<p>Возможен краткий перерыв VPN.</p>{{end}}
+{{if .Versions.System}}<p>Системные пакеты обновятся с зависимостями без автоматического отката. Возможен перерыв доступа к панели.</p>{{end}}
+{{if .Versions.Panel}}<p>Панель обновится последней из подписанной сборки.</p>{{template "releaseNotes" .}}{{end}}
+<p class="muted">При ошибке следующие этапы не запустятся. Завершённые обновления сохранятся.</p>
+{{template "confirmForm" (sure $base $c "up-all" "" "" "maintain" "do" .Versions.AllAction "Обновить всё")}}</div>
+{{end}}{{end}}
 {{if .Data.Paused}}{{template "sure" (sure $base $c "up-vpn" "Включить VPN?" "Подключения заработают снова с прежними настройками." "vpn" "on" "1" "Включить")}}{{else}}{{template "sure" (sure $base $c "up-vpn" "Выключить VPN?" "Все пользователи отключатся, в том числе вы, если открыли панель через этот VPN. Сайт и панель останутся доступны." "vpn" "on" "0" "Выключить")}}{{end}}
 {{else}}
 <div class="inline add"><h1>Пользователи</h1><button type="button" class="primary" popovertarget="add-user">Добавить</button></div>
@@ -728,10 +756,10 @@ again()})();
 // Updates and restarts are followed in an overlay until they end.
 (function(){
 var busy=document.getElementById('busy');if(!busy)return;
-var names={check:'Проверяем версии',key:'Создаём ключ',modules:'Обновляем модули',system:'Обновляем пакеты',panel:'Обновляем панель',restart:'Перезагружаем службы'};
+var names={xray:'Обновляем Xray',hysteria:'Обновляем Hysteria 2',telemt:'Обновляем telemt',nginx:'Обновляем nginx',certbot:'Обновляем certbot',check:'Проверяем версии',key:'Создаём ключ',modules:'Обновляем модули',system:'Обновляем пакеты',panel:'Обновляем панель',restart:'Перезагружаем службы'};
 var title=document.getElementById('busy-title'),text=document.getElementById('busy-text'),log=document.getElementById('busy-log'),ok=document.getElementById('busy-ok');
 var wait='Идёт работа. Не обновляйте страницу.',job,since;
-function open(what){job=what;since=Date.now();busy.className='';busy.hidden=false;title.textContent=names[what]||'Выполняется';text.textContent=wait;log.hidden=ok.hidden=true}
+function open(what){job=what;since=Date.now();busy.className='';busy.hidden=false;title.textContent=what.indexOf('all-')===0?'Обновляем компоненты':names[what]||'Выполняется';text.textContent=wait;log.hidden=ok.hidden=true}
 function end(head,body,button,bad,details){busy.className=bad?'over failed':'over';title.textContent=head;text.textContent=body;
 log.textContent=details||'';log.hidden=!details;ok.textContent=button;ok.hidden=false;ok.focus()}
 ok.onclick=function(){location.reload()};

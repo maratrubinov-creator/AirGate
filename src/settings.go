@@ -172,11 +172,14 @@ func (t task) Step() string {
 // Maintaining tells whether the overlay should follow the task.
 func (t task) Maintaining() bool { return t.Running() && strings.HasPrefix(t.Name, "maintain ") }
 
+var updateBatch = regexp.MustCompile(`^all(-xray)?(-hysteria)?(-telemt)?(-nginx)?(-certbot)?(-panel)?$`)
+
 // maintain asks the helper for a task. Everything but looking needs a confirmation.
 func (s *server) maintain(do, sure string) error {
 	switch {
 	case do == "check":
-	case slices.Contains([]string{"modules", "system", "panel", "restart"}, do) && sure == "yes":
+	case sure == "yes" && slices.Contains([]string{"modules", "system", "panel", "restart", "xray", "hysteria", "telemt", "nginx", "certbot"}, do):
+	case sure == "yes" && do != "all" && updateBatch.MatchString(do):
 	default:
 		return errors.New("действие не подтверждено")
 	}

@@ -230,3 +230,77 @@ func TestVersionSnapshot(t *testing.T) {
 		t.Fatal("missing file returned cached data")
 	}
 }
+
+func TestSelectedUpdates(t *testing.T) {
+	old := taskDir
+	taskDir = t.TempDir()
+	defer func() { taskDir = old }()
+	v := versions{List: []component{
+		{"Xray", "1", "2", "modules"},
+		{"Hysteria 2", "1", "1", "modules"},
+		{"telemt", "1", "2", "modules"},
+		{"nginx", "1", "2", "system"},
+		{"certbot", "1", "", "system"},
+		{"Панель", "1", "2", "panel"},
+	}}
+	if v.AllAction() != "all-xray-telemt-nginx-panel" || (versions{}).AllAction() != "" {
+		t.Fatal("wrong selection")
+	}
+	for _, action := range []string{"xray", "hysteria", "telemt", "nginx", "certbot", "panel", v.AllAction(), "all-panel"} {
+		s := &server{dir: t.TempDir()}
+		if s.maintain(action, "") == nil || s.maintain(action, "yes") != nil {
+			t.Fatal("confirmation", action)
+		}
+		b, err := os.ReadFile(s.dir + "/task")
+		if err != nil || string(b) != "maintain "+action+"\n" {
+			t.Fatal("request", action)
+		}
+	}
+	for _, bad := range []string{"all", "all-", "all-unknown", "all-panel-xray", "all-nginx-nginx", "xray telemt", "all-restart"} {
+		if (&server{dir: t.TempDir()}).maintain(bad, "yes") == nil {
+			t.Fatal("unexpected action", bad)
+		}
+	}
+}
+
+func TestUpdateDispatch(t *testing.T) {
+	const script = `. ../maintain.sh
+BIN="$2"; OUT="$2"
+touch "$BIN"/{xray,hysteria,telemt}
+chmod +x "$BIN"/{xray,hysteria,telemt}
+installed() { echo 1; }
+latest() { echo 2; }
+update_module() { echo "selected $1"; [ "$1" != "$fail" ]; }
+apt-get() { if [ "$1" = install ]; then echo "selected ${@:9}"; fi; }
+nginx() { :; }
+systemctl() { :; }
+sleep() { :; }
+panel() { :; }
+do_check() { :; }
+do_panel() { echo "selected panel"; }
+fail="$3"
+do_selected "$1"`
+	for _, tc := range []struct {
+		action, fail, want string
+	}{
+		{"xray", "", "xray"},
+		{"hysteria", "", "hysteria"},
+		{"telemt", "", "telemt"},
+		{"nginx", "", "nginx"},
+		{"certbot", "", "certbot"},
+		{"all-xray-telemt", "", "xray telemt"},
+		{"all-xray-hysteria-telemt-nginx-certbot-panel", "", "xray hysteria telemt nginx certbot panel"},
+		{"all-xray-telemt-nginx-panel", "xray", "xray"},
+	} {
+		out, err := exec.Command("bash", "-c", script, "_", tc.action, t.TempDir(), tc.fail).CombinedOutput()
+		var got []string
+		for _, line := range strings.Split(string(out), "\n") {
+			if id, ok := strings.CutPrefix(line, "selected "); ok {
+				got = append(got, id)
+			}
+		}
+		if (err != nil) != (tc.fail != "") || strings.Join(got, " ") != tc.want {
+			t.Fatalf("%s: %v %s", tc.action, err, out)
+		}
+	}
+}

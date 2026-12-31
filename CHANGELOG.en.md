@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.119.0
+- Update one component or select Update all in Settings. Review the list before confirming. The panel updates last.
+
 ## 0.118.1
 - User lists reuse a single action menu and render matching protocol badge sets once per page.
 - Parsed version checks are reused until the file changes.

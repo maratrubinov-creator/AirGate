@@ -2,6 +2,8 @@
 # Задачи со страницы «Настройки». Запускает root-помощник панели:
 #   check    узнать свежие версии
 #   key      создать ключ для чтения репозитория панели
+#   xray | hysteria | telemt | nginx | certbot    один компонент
+#   all-…    подтверждённый набор, панель последней
 #   modules  обновить Xray, Hysteria 2 и telemt, при сбое вернуть прежние
 #   system   обновить nginx и certbot из репозитория системы
 #   panel    обновить панель из репозитория (update.sh сам откатывается)
@@ -166,16 +168,22 @@ update_module() {
 
 do_modules() {
   local m have want failed=0
-  for m in $MODULES; do
-    [ -x "$BIN/$m" ] || continue
+  local -a selected=("$@")
+  if [ "$#" = 0 ]; then selected=(xray hysteria telemt); fi
+  for m in "${selected[@]}"; do
+    if [ ! -x "$BIN/$m" ]; then
+      if [ "$#" != 0 ]; then echo "$m: модуль не установлен"; failed=1; break; fi
+      continue
+    fi
     have="$(installed "$m")" || have=""
-    want="$(latest "$m")" || { echo "$m: не удалось узнать свежую версию"; failed=1; continue; }
-    if [ -z "$have" ] || ! newer "$want" "$have"; then
+    want="$(latest "$m")" || { echo "$m: не удалось узнать свежую версию"; failed=1; break; }
+    if [ -z "$have" ]; then echo "$m: не удалось определить версию"; failed=1; break; fi
+    if ! newer "$want" "$have"; then
       echo "$m $have: обновление не нужно"
       continue
     fi
     echo "== $m $have -> $want"
-    update_module "$m" "$want" || failed=1
+    update_module "$m" "$want" || { failed=1; break; }
   done
   if [ -f "$OUT/versions" ]; then
     local tmp
@@ -265,14 +273,16 @@ do_check() {
 }
 
 do_system() {
-  local pkgs
+  local -a pkgs=("$@")
   apt-get update -qq
-  mapfile -t pkgs < <(packages)
+  if [ "$#" = 0 ]; then mapfile -t pkgs < <(packages); fi
   DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade -y -qq \
     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${pkgs[@]}"
-  nginx -t -q
-  systemctl restart nginx
-  sleep 3
+  if [[ " ${pkgs[*]} " == *" nginx "* ]]; then
+    nginx -t -q
+    systemctl restart nginx
+    sleep 3
+  fi
   local rc=0
   panel selftest || rc=$?
   do_check
@@ -340,10 +350,34 @@ do_restart() {
   return "$failed"
 }
 
+# Используем только проверенные имена. Ошибка останавливает следующие этапы.
+do_selected() {
+  local selection="$1" id
+  local -a ids=() mods=() pkgs=()
+  local batch='^all(-xray)?(-hysteria)?(-telemt)?(-nginx)?(-certbot)?(-panel)?$'
+  case "$selection" in
+    xray|hysteria|telemt|nginx|certbot) ids=("$selection") ;;
+    all-*)
+      [[ "$selection" =~ $batch ]] || return 2
+      IFS=- read -ra ids <<<"${selection#all-}" ;;
+    *) return 2 ;;
+  esac
+  for id in "${ids[@]}"; do
+    case "$id" in
+      xray|hysteria|telemt) mods+=("$id") ;;
+      nginx|certbot) pkgs+=("$id") ;;
+    esac
+  done
+  if (( ${#mods[@]} )); then do_modules "${mods[@]}"; fi
+  if (( ${#pkgs[@]} )); then do_system "${pkgs[@]}"; fi
+  if [[ "$selection" == *-panel ]]; then do_panel; fi
+}
+
 # Тесты подключают файл ради функций.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   case "${1:-}" in
     check | key | modules | system | panel | restart) "do_$1" ;;
+    xray | hysteria | telemt | nginx | certbot | all-*) do_selected "$1" ;;
     swap) do_swap "${2:-}" ;;
     *) echo "использование: maintain.sh check|modules|system|panel|restart" >&2; exit 2 ;;
   esac

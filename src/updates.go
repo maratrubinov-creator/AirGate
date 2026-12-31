@@ -16,10 +16,39 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.118.1"
+const release = "0.119.0"
 
 type component struct {
 	Name, Have, Latest, Group string
+}
+
+// Action is a fixed helper token, independent of version strings.
+func (c component) Action() string {
+	switch c.Name {
+	case "Xray":
+		return "xray"
+	case "Hysteria 2":
+		return "hysteria"
+	case "telemt", "nginx", "certbot":
+		return c.Name
+	case "Панель":
+		return "panel"
+	}
+	return ""
+}
+
+// AllAction freezes the displayed selection, even if a later check finds more.
+func (v versions) AllAction() string {
+	var ids []string
+	for _, c := range v.List {
+		if c.New() && c.Action() != "" {
+			ids = append(ids, c.Action())
+		}
+	}
+	if len(ids) == 0 {
+		return ""
+	}
+	return "all-" + strings.Join(ids, "-")
 }
 
 // New tells whether there is something to update to.
@@ -226,10 +255,15 @@ var taskTitles = map[string]string{
 	"net": "настройка портов", "hysteria install": "установка Hysteria 2", "hysteria": "установка Hysteria 2", "awg install": "установка AmneziaWG", "awg": "установка AmneziaWG", "web": "перезапуск веб-сервера",
 	"telegram": "прокси Telegram", "maintain check": "проверка версий", "maintain key": "ключ репозитория",
 	"maintain modules": "обновление модулей", "maintain system": "обновление пакетов", "maintain panel": "обновление панели",
+	"maintain xray": "обновление Xray", "maintain hysteria": "обновление Hysteria 2", "maintain telemt": "обновление telemt",
+	"maintain nginx": "обновление nginx", "maintain certbot": "обновление certbot",
 	"maintain restart": "перезапуск служб",
 }
 
 func (t task) Title() string {
+	if strings.HasPrefix(t.Name, "maintain all-") {
+		return "обновление всех компонентов"
+	}
 	if s := taskTitles[t.Name]; s != "" {
 		return s
 	}
