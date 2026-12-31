@@ -4,6 +4,9 @@
 
 Changes since 7 December 2026.
 
+## 0.119.1
+- The Updates page now shows the current status or an update button with the target version in one column.
+
 ## 0.119.0
 - Update one component or select Update all in Settings. Review the list before confirming. The panel updates last.
 

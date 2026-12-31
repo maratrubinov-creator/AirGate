@@ -175,9 +175,9 @@ The `tg://` link appears on every user's page. Disabling or deleting a user revo
 
 ## Maintenance & Commands
 
-Update from the UI via **Settings → Updates → Check versions → Update in the Panel row**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
+Update from the UI via **Settings → Updates → Check versions → Update to … in the Panel row**. Keys, users, and the admin password are preserved, and failures roll back to the previous version.
 
-A dot next to Settings indicates a pending panel, module or package update. Update targets one row. Update all runs the listed modules, system packages and finally the panel. An error stops subsequent stages. Completed updates remain installed. System packages have no automatic rollback.
+A dot next to Settings indicates a pending panel, module or package update. The Status column shows whether each component is up to date or offers an update to the displayed version. Update all runs the listed modules, system packages and finally the panel. An error stops subsequent stages. Completed updates remain installed. System packages have no automatic rollback.
 
 Updates with sample data — [desktop](docs/updates.png) · [phone](docs/mobile-updates.png).
 

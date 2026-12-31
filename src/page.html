@@ -128,16 +128,16 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 #busy .spin{width:3rem;height:3rem;fill:var(--accent);animation:turn 1.1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 #busy .mark{display:none;width:3rem;height:3rem;border-radius:50%;place-items:center;font-size:1.5rem;font-weight:700;color:var(--on);background:var(--ok)}
 #busy.over .spin{display:none}#busy.over .mark{display:grid}#busy.over .mark::before{content:"✓"}#busy.failed .mark{background:var(--bad)}#busy.failed .mark::before{content:"!"}
-.table.versions>div{grid-template-columns:minmax(0,1fr) 7rem 7rem 7rem;gap:.6rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.table .new{color:var(--accent)}
-.versions .upgrade{justify-self:end;min-height:2rem;padding:.3rem .8rem}.upgrade-plan{padding-left:1.3rem;overflow-wrap:anywhere;line-height:1.65}
+.table.versions>div{grid-template-columns:minmax(0,1fr) 8rem 14rem;gap:.6rem}.table.versions .val{white-space:normal;overflow-wrap:anywhere}.versions .update-status{text-align:center;min-width:0}
+.versions .upgrade{width:100%;min-height:2rem;padding:.35rem .5rem;white-space:normal;overflow-wrap:anywhere;color:var(--accent)}.upgrade-plan{padding-left:1.3rem;overflow-wrap:anywhere;line-height:1.65}
 @media(max-width:640px){
 .table.versions>.th{display:none}
-.table.versions>div{grid-template-columns:auto minmax(0,1fr) auto;gap:.2rem .4rem;padding:.7rem 0}
+.table.versions>div{grid-template-columns:minmax(0,1fr) min(56%,14rem);gap:.2rem .4rem;padding:.7rem 0}
 .table.versions>div:nth-child(2){border:0}
-.versions .component{grid-column:1/3;font-weight:600}
+.versions .component{grid-column:1;overflow-wrap:anywhere;font-weight:600}
 .table.versions .val{grid-row:2;font-size:.8125rem;text-align:left;color:var(--muted)}
-.versions .new::before{content:"→ "}
-.versions .upgrade{grid-column:3;grid-row:1/3;min-height:2.4rem}
+.versions .update-status{grid-column:2;grid-row:1/3}
+.versions .upgrade{min-height:2.5rem;font-size:.8125rem}
 }
 .hide code{filter:blur(6px);user-select:none}.mhead button{min-height:0;padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
@@ -491,9 +491,10 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{if .Alert.Saved}}<form method="post" action="{{.Base}}alerts" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><label><input type="checkbox" name="sure" value="yes" required> Подтверждаю удаление</label><button name="mode" value="remove" class="danger">Удалить токен</button></form>{{end}}</div>
 {{else if eq .Part "updates"}}
 <div class="card stack">
-<div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="val">Свежая</span><span></span></div>
-{{range .Versions.List}}<div><span class="component">{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span>
-{{if .New}}<button type="button" class="upgrade" popovertarget="up-{{.Action}}" aria-label="Обновить {{.Name}}">Обновить</button>{{end}}</div>{{end}}</div>
+<div class="table versions"><div class="th"><span>Компонент</span><span class="val">Установлено</span><span class="update-status">Статус</span></div>
+{{range .Versions.List}}<div><span class="component">{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><div class="update-status">{{if .New}}
+<button type="button" class="upgrade" popovertarget="up-{{.Action}}" aria-label="{{.Name}} — {{.UpdateLabel}}">{{.UpdateLabel}}</button>
+{{else if and .Latest .Have}}<span class="muted">Актуальная</span>{{else}}<span class="muted" title="Нет данных о версии">—</span>{{end}}</div></div>{{end}}</div>
 <form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button>
 <button type="button" {{if .Versions.AllAction}}popovertarget="up-all"{{else}}disabled{{end}}>Обновить всё</button>
 <span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>

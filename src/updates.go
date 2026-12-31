@@ -16,7 +16,7 @@ import (
 )
 
 // release is the version of this build; CHANGELOG.md starts with the same.
-const release = "0.119.0"
+const release = "0.119.1"
 
 type component struct {
 	Name, Have, Latest, Group string
@@ -76,6 +76,13 @@ func (c component) Next() string {
 		return "исправления"
 	}
 	return short(c.Latest)
+}
+
+func (c component) UpdateLabel() string {
+	if c.Next() == "исправления" {
+		return "Установить исправления"
+	}
+	return "Обновить до " + c.Next()
 }
 
 type versions struct {
