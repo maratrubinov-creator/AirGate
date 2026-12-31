@@ -132,12 +132,15 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0}
 .versions .upgrade{width:100%;min-height:2rem;padding:.35rem .5rem;white-space:normal;overflow-wrap:anywhere;color:var(--accent)}.upgrade-plan{padding-left:1.3rem;overflow-wrap:anywhere;line-height:1.65}
 @media(max-width:640px){
 .table.versions>.th{display:none}
-.table.versions>div{grid-template-columns:minmax(0,1fr) min(56%,14rem);gap:.2rem .4rem;padding:.7rem 0}
+.table.versions>div{grid-template-columns:minmax(0,1fr) min(59%,14rem);gap:.2rem .4rem;padding:.7rem 0}
 .table.versions>div:nth-child(2){border:0}
 .versions .component{grid-column:1;overflow-wrap:anywhere;font-weight:600}
 .table.versions .val{grid-row:2;font-size:.8125rem;text-align:left;color:var(--muted)}
 .versions .update-status{grid-column:2;grid-row:1/3}
-.versions .upgrade{min-height:2.5rem;font-size:.8125rem}
+.versions .upgrade{min-height:2.5rem;font-size:.8125rem;padding-inline:.25rem;text-wrap:balance}
+}
+@media(max-width:370px){
+.versions .upgrade{min-height:3.25rem}
 }
 .hide code{filter:blur(6px);user-select:none}.mhead button{min-height:0;padding:.2rem .35rem;border:0;background:none;color:var(--muted)}.mhead button svg{display:block;color:inherit}
 .card>button+.muted{margin-top:.7rem}
