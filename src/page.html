@@ -495,7 +495,7 @@ label>input[type=password]{display:block;margin-top:.25rem}
 {{range .Versions.List}}<div><span class="component">{{icon .Name}}{{.Name}}</span><span class="val" title="{{.Have}}">{{or .Shown "—"}}</span><span class="val">{{if .New}}<b class="new">{{.Next}}</b>{{else if .Latest}}<span class="muted">актуальна</span>{{else}}<span class="muted">—</span>{{end}}</span>
 {{if .New}}<button type="button" class="upgrade" popovertarget="up-{{.Action}}" aria-label="Обновить {{.Name}}">Обновить</button>{{end}}</div>{{end}}</div>
 <form class="inline wrap" method="post" action="{{.Base}}maintain" data-task><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="do" value="check"><button class="primary">Проверить версии</button>
-<button type="button" popovertarget="up-all"{{if not .Versions.AllAction}} disabled{{end}}>Обновить всё</button>
+<button type="button" {{if .Versions.AllAction}}popovertarget="up-all"{{else}}disabled{{end}}>Обновить всё</button>
 <span class="muted">{{if .Versions.Checked}}проверено {{.Versions.Checked}}{{else}}ещё не проверялись{{end}}</span></form>
 </div>
 {{else if eq .Part "services"}}
